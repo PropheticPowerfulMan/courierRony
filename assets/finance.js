@@ -143,6 +143,7 @@
   const bureaus = [...new Set(USERS.map(user => user.prof?.bureau).filter(Boolean))];
   const money = (amount, currency) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100) + ' ' + currency;
   const moneyInput = amount => (amount / 100).toFixed(2);
+  const balanceSign = amount => amount < 0 ? 'negative' : amount > 0 ? 'positive' : 'zero';
   const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
   const monthLabel = month => new Date(month + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const actorName = id => USERS.find(user => user.id === id)?.name || id;
@@ -187,18 +188,18 @@
     const values = summary();
     return CURRENCIES.map(currency => {
       const value = values[currency], used = value.paid + value.committed, percent = value.allocated ? Math.min(100, Math.round(used / value.allocated * 100)) : 0;
-      return `<article class="finance-currency-card"><div class="finance-currency-top"><span class="finance-currency-tag">${currency}</span><small>${currency === 'CDF' ? 'Franc congolais' : 'Dollar américain'}</small><span class="finance-percent">${percent} % engagés</span></div><p class="finance-kpi-label">Budget alloué</p><strong class="finance-main-amount">${money(value.allocated, currency)}</strong><div class="finance-budget-track" role="progressbar" aria-label="Part du budget engagée en ${currency}" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div><dl class="finance-kpis"><div><dt>Payé · simulation</dt><dd>${money(value.paid, currency)}</dd></div><div><dt>Engagements validés</dt><dd>${money(value.committed, currency)}</dd></div><div class="finance-available"><dt>Disponible</dt><dd>${money(value.available, currency)}</dd></div></dl></article>`;
+      return `<article class="finance-currency-card" data-currency="${currency}"><div class="finance-currency-top"><span class="finance-currency-tag">${currency}</span><small>${currency === 'CDF' ? 'Franc congolais' : 'Dollar américain'}</small><span class="finance-percent">${percent} % engagés</span></div><p class="finance-kpi-label">Budget alloué</p><strong class="finance-main-amount">${money(value.allocated, currency)}</strong><div class="finance-budget-track" role="progressbar" aria-label="Part du budget engagée en ${currency}" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div><dl class="finance-kpis"><div><dt>Payé · simulation</dt><dd>${money(value.paid, currency)}</dd></div><div><dt>Engagements validés</dt><dd>${money(value.committed, currency)}</dd></div><div class="finance-available"><dt>Disponible</dt><dd data-sign="${balanceSign(value.available)}">${money(value.available, currency)}</dd></div></dl></article>`;
     }).join('');
   }
   function expenseHTML() {
     const expenses = visibleExpenses();
     if (!expenses.length) return `<div class="finance-empty">${smallIcon('mail')}<h3>Aucune dépense dans cette sélection</h3><p>Adaptez les filtres ou enregistrez un nouveau brouillon.</p></div>`;
-    return `<div class="finance-list-heading" aria-hidden="true"><span>Dépense</span><span>Montant</span><span>Statut</span><span>Suivi</span></div>` + expenses.map(item => `<article class="finance-expense-row"><div class="finance-expense-main"><span class="finance-expense-icon">${smallIcon(item.category === 'Transport' ? 'grid' : 'file')}</span><div><span class="finance-ref">${escape(item.ref)} · ${new Date(item.date + 'T12:00:00').toLocaleDateString('fr-FR')}</span><h3>${escape(item.description)}</h3><p>${escape(item.category)}${item.vendor ? ' · ' + escape(item.vendor) : ''}</p><small>${escape(item.bureau)}</small></div></div><strong class="finance-row-amount">${money(item.amount, item.currency)}</strong><div class="finance-row-status">${statusBadge(item.status)}</div><div class="finance-row-actions"><button class="btn alt" type="button" data-finance-action="view" data-finance-id="${escape(item.id)}" aria-label="Détail de ${escape(item.description)}">Détail</button></div></article>`).join('');
+    return `<div class="finance-list-heading" aria-hidden="true"><span>Dépense</span><span>Montant</span><span>Statut</span><span>Suivi</span></div>` + expenses.map(item => `<article class="finance-expense-row" data-currency="${item.currency}"><div class="finance-expense-main"><span class="finance-expense-icon">${smallIcon(item.category === 'Transport' ? 'grid' : 'file')}</span><div><span class="finance-ref">${escape(item.ref)} · ${new Date(item.date + 'T12:00:00').toLocaleDateString('fr-FR')}</span><h3>${escape(item.description)}</h3><p>${escape(item.category)}${item.vendor ? ' · ' + escape(item.vendor) : ''}</p><small>${escape(item.bureau)}</small></div></div><strong class="finance-row-amount">${money(item.amount, item.currency)}</strong><div class="finance-row-status">${statusBadge(item.status)}</div><div class="finance-row-actions"><button class="btn alt" type="button" data-finance-action="view" data-finance-id="${escape(item.id)}" aria-label="Détail de ${escape(item.description)}">Détail</button></div></article>`).join('');
   }
   function budgetsHTML() {
     const budgets = visibleBudgets().filter(item => !filters.currency || item.currency === filters.currency);
     if (!budgets.length) return `<div class="finance-empty"><h3>Aucune enveloppe pour ce mois</h3><p>Le secrétariat ou la direction peut allouer un budget pour chaque bureau et chaque devise.</p></div>`;
-    return `<div class="finance-budget-grid">${budgets.map(item => { const totals = amounts(store.read(), item); return `<article class="finance-budget-card"><div><span class="finance-currency-tag">${item.currency}</span><h4>${escape(item.bureau)}</h4><strong>${money(item.amount, item.currency)}</strong><p>Disponible : <b>${money(totals.available, item.currency)}</b></p></div>${canBudget(U) ? `<div class="finance-budget-actions"><button class="ghost" type="button" data-finance-action="edit-budget" data-finance-id="${escape(item.id)}">Modifier</button><button class="finance-delete" type="button" data-finance-action="delete-budget" data-finance-id="${escape(item.id)}" aria-label="Supprimer le budget ${item.currency} de ${escape(item.bureau)}">Supprimer</button></div>` : ''}</article>`; }).join('')}</div>`;
+    return `<div class="finance-budget-grid">${budgets.map(item => { const totals = amounts(store.read(), item); return `<article class="finance-budget-card" data-currency="${item.currency}"><div><span class="finance-currency-tag">${item.currency}</span><h4>${escape(item.bureau)}</h4><strong>${money(item.amount, item.currency)}</strong><p>Disponible : <b data-sign="${balanceSign(totals.available)}">${money(totals.available, item.currency)}</b></p></div>${canBudget(U) ? `<div class="finance-budget-actions"><button class="ghost" type="button" data-finance-action="edit-budget" data-finance-id="${escape(item.id)}">Modifier</button><button class="finance-delete" type="button" data-finance-action="delete-budget" data-finance-id="${escape(item.id)}" aria-label="Supprimer le budget ${item.currency} de ${escape(item.bureau)}">Supprimer</button></div>` : ''}</article>`; }).join('')}</div>`;
   }
   function renderFinance() {
     if (!U) return '';
@@ -272,7 +273,7 @@
     if (!expense || !canSee(U, expense)) return notify('Cette dépense n’est pas accessible.');
     const dialog = dialogElement(); dialogMode = 'view'; dialogId = id; dialogVersion = expense.updatedAt; opener = document.activeElement;
     const editing = canEdit(U, expense), director = U.role === 'dir' && expense.status === 'a_valider', payment = U.role === 'sec' && expense.status === 'valide';
-    dialog.innerHTML = `<div class="finance-dialog-heading"><div><p class="eyebrow">${escape(expense.ref)}</p><h2 id="finance-dialog-title">${escape(expense.description)}</h2></div><button class="finance-close" type="button" data-finance-action="close" aria-label="Fermer le détail">×</button></div><div class="finance-detail-amount"><strong>${money(expense.amount, expense.currency)}</strong>${statusBadge(expense.status)}</div><dl class="finance-detail-grid"><div><dt>Bureau</dt><dd>${escape(expense.bureau)}</dd></div><div><dt>Date et catégorie</dt><dd>${new Date(expense.date + 'T12:00:00').toLocaleDateString('fr-FR')} · ${escape(expense.category)}</dd></div><div><dt>Enregistrée par</dt><dd>${escape(actorName(expense.owner))}</dd></div><div><dt>Fournisseur / bénéficiaire</dt><dd>${escape(expense.vendor || 'Non renseigné')}</dd></div><div><dt>Pièce justificative</dt><dd>${escape(expense.receipt || 'Non renseignée')}</dd></div></dl>${expense.note ? `<p class="finance-detail-note">${escape(expense.note)}</p>` : ''}${director || payment ? '<label>Remarque de suivi (obligatoire pour renvoyer)<textarea name="financeRemark" maxlength="1000" placeholder="Votre remarque pour le journal de suivi"></textarea></label>' : ''}<p class="finance-form-error" id="finance-error" role="alert"></p><div class="finance-dialog-actions">${editing ? `<button class="btn alt" type="button" data-finance-action="edit-expense" data-finance-id="${id}">Modifier</button><button class="finance-delete" type="button" data-finance-action="delete-expense" data-finance-id="${id}">Supprimer le brouillon</button><button class="btn" type="button" data-finance-action="submit" data-finance-id="${id}">Soumettre à la direction</button>` : ''}${director ? `<button class="btn alt" type="button" data-finance-action="return" data-finance-id="${id}">Renvoyer en brouillon</button><button class="btn" type="button" data-finance-action="approve" data-finance-id="${id}">Valider l’engagement</button>` : ''}${payment ? `<button class="btn" type="button" data-finance-action="pay" data-finance-id="${id}">Enregistrer le paiement simulé</button>` : ''}</div><section class="finance-audit"><h3>Journal de la dépense</h3><ol>${[...expense.log].reverse().map(entry => `<li><b>${escape(entry.action)}</b><span>${escape(entry.by)} · ${new Date(entry.at).toLocaleString('fr-FR')}</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ol></section><p class="note">Démonstration : aucun paiement réel et aucune transmission bancaire.</p>`;
+    dialog.innerHTML = `<div class="finance-dialog-heading"><div><p class="eyebrow">${escape(expense.ref)}</p><h2 id="finance-dialog-title">${escape(expense.description)}</h2></div><button class="finance-close" type="button" data-finance-action="close" aria-label="Fermer le détail">×</button></div><div class="finance-detail-amount" data-currency="${expense.currency}"><strong>${money(expense.amount, expense.currency)}</strong>${statusBadge(expense.status)}</div><dl class="finance-detail-grid"><div><dt>Bureau</dt><dd>${escape(expense.bureau)}</dd></div><div><dt>Date et catégorie</dt><dd>${new Date(expense.date + 'T12:00:00').toLocaleDateString('fr-FR')} · ${escape(expense.category)}</dd></div><div><dt>Enregistrée par</dt><dd>${escape(actorName(expense.owner))}</dd></div><div><dt>Fournisseur / bénéficiaire</dt><dd>${escape(expense.vendor || 'Non renseigné')}</dd></div><div><dt>Pièce justificative</dt><dd>${escape(expense.receipt || 'Non renseignée')}</dd></div></dl>${expense.note ? `<p class="finance-detail-note">${escape(expense.note)}</p>` : ''}${director || payment ? '<label>Remarque de suivi (obligatoire pour renvoyer)<textarea name="financeRemark" maxlength="1000" placeholder="Votre remarque pour le journal de suivi"></textarea></label>' : ''}<p class="finance-form-error" id="finance-error" role="alert"></p><div class="finance-dialog-actions">${editing ? `<button class="btn alt" type="button" data-finance-action="edit-expense" data-finance-id="${id}">Modifier</button><button class="finance-delete" type="button" data-finance-action="delete-expense" data-finance-id="${id}">Supprimer le brouillon</button><button class="btn" type="button" data-finance-action="submit" data-finance-id="${id}">Soumettre à la direction</button>` : ''}${director ? `<button class="btn alt" type="button" data-finance-action="return" data-finance-id="${id}">Renvoyer en brouillon</button><button class="btn" type="button" data-finance-action="approve" data-finance-id="${id}">Valider l’engagement</button>` : ''}${payment ? `<button class="btn" type="button" data-finance-action="pay" data-finance-id="${id}">Enregistrer le paiement simulé</button>` : ''}</div><section class="finance-audit"><h3>Journal de la dépense</h3><ol>${[...expense.log].reverse().map(entry => `<li><b>${escape(entry.action)}</b><span>${escape(entry.by)} · ${new Date(entry.at).toLocaleString('fr-FR')}</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ol></section><p class="note">Démonstration : aucun paiement réel et aucune transmission bancaire.</p>`;
     dialogBaseline = formSnapshot(); if (!dialog.open) dialog.showModal();
   }
   function displayError(message) {
@@ -338,5 +339,59 @@
   }
   document.addEventListener('input', event => { if (event.target.dataset.financeFilter === 'search') handleFilter(event); });
   document.addEventListener('change', handleFilter);
-  window.CourierFinance = Object.freeze({ render: renderFinance, afterRender: () => { window.PalatinCurrency?.mount(); }, hasUnsaved: hasUnsavedFinance, close: closeDialog, getSummary: () => ({ month: filters.month, ...summary() }) });
+  const recoveryFields = { bureau: 250, month: 16, date: 24, currency: 12, amount: 80, description: 600, category: 100, vendor: 400, receipt: 400, note: 4000, financeRemark: 4000 };
+  function draftFields() {
+    const dialog = document.querySelector('#finance-dialog'), fields = {};
+    if (!dialog) return fields;
+    for (const field of dialog.querySelectorAll('input,select,textarea')) {
+      if (!Object.hasOwn(recoveryFields, field.name) || ['password', 'file'].includes(field.type)) continue;
+      fields[field.name] = String(field.value);
+    }
+    return fields;
+  }
+  function captureDraft() {
+    const dialog = document.querySelector('#finance-dialog');
+    if (!U || !dialog?.open || !['budget', 'expense', 'view'].includes(dialogMode)) return null;
+    const active = document.activeElement, focus = active && dialog.contains(active) && Object.hasOwn(recoveryFields, active.name) ? { name: active.name, start: active.selectionStart, end: active.selectionEnd } : null;
+    return { version: 1, userId: U.id, context: { mode: dialogMode, id: dialogId, recordVersion: dialogVersion }, fields: draftFields(), baseline: dialogBaseline, filters: copy(filters), focus, scrollTop: dialog.scrollTop || 0 };
+  }
+  function restoreDraft(snapshot) {
+    const fail = message => ({ ok: false, message });
+    if (!U || !snapshot || snapshot.version !== 1 || snapshot.userId !== U.id || !snapshot.context || !['budget', 'expense', 'view'].includes(snapshot.context.mode)) return fail('Le brouillon financier appartient à un autre compte ou n’est pas valide.');
+    const { mode, id, recordVersion } = snapshot.context;
+    if (id !== null && (typeof id !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(id))) return fail('Référence du brouillon financier invalide.');
+    if (!snapshot.fields || typeof snapshot.fields !== 'object' || Array.isArray(snapshot.fields) || typeof snapshot.baseline !== 'string' || snapshot.baseline.length > 30000) return fail('Les champs du brouillon financier ne sont pas valides.');
+    for (const [name, value] of Object.entries(snapshot.fields)) if (!Object.hasOwn(recoveryFields, name) || typeof value !== 'string' || value.length > recoveryFields[name]) return fail('Un champ du brouillon financier dépasse sa limite.');
+    const collection = mode === 'budget' ? 'budgets' : 'expenses', record = id ? store.read()[collection].find(item => item.id === id) : null;
+    if (id && (!record || record.updatedAt !== recordVersion)) return fail('La fiche financière a changé. La sauvegarde du brouillon est conservée pour export.');
+    if (mode === 'budget' && !canBudget(U) || mode === 'expense' && (id ? !canEdit(U, record) : !globalAccess(U) && !userBureau(U)) || mode === 'view' && (!id || !canSee(U, record))) return fail('Votre compte ne peut plus rouvrir cette fiche financière.');
+    const current = document.querySelector('#finance-dialog');
+    if (current?.open && dialogMode === mode && dialogId === id && JSON.stringify(draftFields()) === JSON.stringify(snapshot.fields)) return { ok: true };
+    if (hasUnsavedFinance()) return fail('Une autre saisie financière est ouverte. Elle est conservée.');
+    const recoveredFilters = snapshot.filters;
+    if (recoveredFilters && typeof recoveredFilters === 'object' && !Array.isArray(recoveredFilters)) {
+      if (monthValid(recoveredFilters.month)) filters.month = recoveredFilters.month;
+      for (const key of ['bureau', 'currency', 'category', 'status', 'search']) if (typeof recoveredFilters[key] === 'string' && recoveredFilters[key].length <= 400) filters[key] = recoveredFilters[key];
+    }
+    closeDialog(true);
+    if (typeof render === 'function' && typeof V !== 'undefined' && V.screen === 'finance') render();
+    if (mode === 'view') openDetail(id); else openForm(mode, id);
+    const dialog = document.querySelector('#finance-dialog');
+    if (!dialog?.open) return fail('Le formulaire financier n’a pas pu être rouvert.');
+    for (const [name, value] of Object.entries(snapshot.fields)) {
+      const field = [...dialog.querySelectorAll('input,select,textarea')].find(element => element.name === name && !['password', 'file'].includes(element.type));
+      if (!field) return fail('La structure du formulaire a changé. Le brouillon reste sauvegardé.');
+      field.value = value;
+      if (field.value !== value) return fail('Un champ ne peut plus être affiché tel quel. Le brouillon reste sauvegardé.');
+    }
+    dialogBaseline = snapshot.baseline;
+    dialog.scrollTop = Number.isFinite(snapshot.scrollTop) ? Math.max(0, snapshot.scrollTop) : 0;
+    if (snapshot.focus && typeof snapshot.focus.name === 'string') {
+      const field = [...dialog.querySelectorAll('input,select,textarea')].find(element => element.name === snapshot.focus.name);
+      field?.focus({ preventScroll: true });
+      try { if (Number.isInteger(snapshot.focus.start) && Number.isInteger(snapshot.focus.end)) field?.setSelectionRange(snapshot.focus.start, snapshot.focus.end); } catch (_) {}
+    }
+    return { ok: true };
+  }
+  window.CourierFinance = Object.freeze({ render: renderFinance, afterRender: () => { window.PalatinCurrency?.mount(); }, hasUnsaved: hasUnsavedFinance, close: closeDialog, captureDraft, restoreDraft, getSummary: () => ({ month: filters.month, ...summary() }) });
 })();

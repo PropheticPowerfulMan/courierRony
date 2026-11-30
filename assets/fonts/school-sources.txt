@@ -1,0 +1,25 @@
+Reference HTML: https://kinshasachristianschool.org/
+Reference CSS: https://kinshasachristianschool.org/assets/index-LvQ0GHR7.css
+Reference Google Fonts request: https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800;900&display=swap
+Observed body/html/.font-sans: Inter first; h1-h6/.font-display: Poppins first; buttons/inputs/selects/textarea inherit.
+Inter weights300 400 500 600 700 800; Poppins300 400 500 600 700 800 900.
+Modern Chrome response: WOFF2 Latin and Latin Extended, unchanged. Inter source URLs shared across weights; variable faces deduplicated.
+Static Inter400/700 TTF retained only for PDF embedding.
+Licenses: https://github.com/google/fonts/blob/main/ofl/inter/OFL.txt and https://github.com/google/fonts/blob/main/ofl/poppins/OFL.txt
+
+school-inter-latin-ext.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2
+school-inter-latin.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2
+school-poppins-300-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLDz8Z1JlFc-K.woff2
+school-poppins-300-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLDz8Z1xlFQ.woff2
+school-poppins-400-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiEyp8kv8JHgFVrJJnecmNE.woff2
+school-poppins-400-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiEyp8kv8JHgFVrJJfecg.woff2
+school-poppins-500-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLGT9Z1JlFc-K.woff2
+school-poppins-500-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLGT9Z1xlFQ.woff2
+school-poppins-600-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLEj6Z1JlFc-K.woff2
+school-poppins-600-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2
+school-poppins-700-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7Z1JlFc-K.woff2
+school-poppins-700-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7Z1xlFQ.woff2
+school-poppins-800-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLDD4Z1JlFc-K.woff2
+school-poppins-800-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLDD4Z1xlFQ.woff2
+school-poppins-900-latin-ext.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLBT5Z1JlFc-K.woff2
+school-poppins-900-latin.woff2 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLBT5Z1xlFQ.woff2

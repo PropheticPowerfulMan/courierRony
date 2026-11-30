@@ -30,7 +30,9 @@ Palatin possède son identité propre (`/courierRony/`), ses icônes, son périm
 
 Sur un navigateur compatible, le bouton **Installer** apparaît lorsque l’installation est disponible. Le bouton d’aide à l’installation reste accessible. Sur iPhone/iPad, ouvrir le site dans Safari puis utiliser **Partager → Sur l’écran d’accueil**. Le navigateur décide de la disponibilité de l’installation.
 
-Après un premier chargement complet en ligne, l’interface, les polices et les modèles restent disponibles hors connexion. Les données du bureau restent dans le navigateur ; il n’y a pas de synchronisation serveur. Une mise à jour attend une action explicite et ne recharge pas un courrier comportant des modifications non enregistrées.
+Après un premier chargement complet en ligne, l’interface, les polices et les modèles restent disponibles hors connexion. Les données du bureau restent dans le navigateur ; il n’y a pas de synchronisation serveur.
+
+Lorsqu’une nouvelle version est réellement prête, une fenêtre obligatoire apparaît au centre de l’écran. Le bouton d’installation protège les saisies avant l’activation, puis les sauvegarde à nouveau juste avant le rechargement. Les courriers, remarques de contrôle et formulaires incomplets des frais ou du bureau sont restaurés pour le même compte et le même onglet, sans soumission, visa ou paiement automatique. Les mots de passe et PIN sont exclus. Si la sauvegarde échoue, le rechargement est bloqué et un export JSON local reste disponible. Une sauvegarde dont le courrier a changé est conservée plutôt que d’écraser sa nouvelle version.
 
 Le service worker utilise une liste fermée de ressources de l’application. Il ne supprime que les caches Palatin et ne met pas en cache les ressources d’autres applications. Pour une prochaine livraison, changer `CACHE_NAME` dans `sw.js` afin de conserver des versions cohérentes. L’enregistrement nécessite HTTPS (ou localhost en développement).
 
@@ -73,9 +75,15 @@ L’emblème d’origine fourni par l’utilisateur est conservé dans `assets/e
 
 ## Polices
 
-[Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) et [Lora](https://github.com/google/fonts/tree/main/ofl/lora) sont incluses localement avec leurs licences SIL OFL dans `assets/fonts/`. Aucun appel à un service de polices externe n’est nécessaire.
+[Inter](https://github.com/google/fonts/tree/main/ofl/inter) pour les textes et contrôles, et [Poppins](https://github.com/google/fonts/tree/main/ofl/poppins) pour les titres, reprennent les familles et affectations exactes vérifiées dans la [feuille de style de Kinshasa Christian School](https://kinshasachristianschool.org/assets/index-LvQ0GHR7.css). Les fichiers officiels Google Fonts sont inclus localement sous licence SIL OFL dans `assets/fonts/` ; les URL et provenances sont consignées dans `school-sources.txt`. Aucun appel à un service de polices externe n’est nécessaire. Les fichiers WOFF2 Latin et Latin Extended couvrent notamment les accents français, Œ/œ et le symbole €.
 
-L’impression utilise deux variantes statiques de Manrope afin de préserver le texte sélectionnable et les accents dans les PDF. Elles sont incluses dans le cache hors ligne ; le script optionnel `scripts/generate-print-fonts.py` permet de les régénérer avec FontTools à partir de la fonte source fournie. Le fonctionnement normal de l’application ne nécessite ni Python ni FontTools.
+L’impression utilise deux variantes statiques officielles d’Inter afin de préserver le texte sélectionnable et les accents dans les PDF. Elles sont incluses dans le cache hors ligne. Le fonctionnement de l’application ne nécessite ni Python ni FontTools.
+
+## Fenêtres et présentation
+
+Les actions **Voir**, **Modifier**, **Examiner** et **Nouveau courrier** ouvrent une fenêtre dédiée au centre de l’écran. Le fond reste en place, le clavier est contenu dans la fenêtre et les saisies modifiées demandent confirmation à la fermeture. Les validations de démonstration restent accessibles au-dessus du courrier.
+
+Les surfaces de verre et le rouge discret complètent les thèmes graphite et clair adouci. Les indicateurs numériques utilisent des couleurs lisibles ; les montants USD et CDF restent identifiables par leur libellé, avec une couleur distincte et des soldes signalés selon leur signe. Les animations restent limitées et respectent la préférence de réduction des mouvements. Un fond opaque est prévu si la transparence est réduite ou indisponible.
 
 ## Conversion USD / CDF
 

@@ -121,7 +121,9 @@ function normalizeDB(value){
  for(const key of Object.keys(PERS))if(!value.pres[key]||typeof value.pres[key].in!=='boolean')return null;
  value.n=Math.max(Number.isSafeInteger(value.n)?value.n:1,1,...value.list.map(r=>r.id+1));return value;
 }
-try{DB=normalizeDB(JSON.parse(localStorage.getItem(KEY)))}catch(e){}if(!DB)DB=normalizeDB(seed());
+let initialRegistry;
+try{initialRegistry=localStorage.getItem(KEY);DB=normalizeDB(JSON.parse(initialRegistry))}catch(e){}
+if(!DB){DB=normalizeDB(seed());if(initialRegistry===null){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}}
 let savedState=JSON.stringify(DB);
 const save=()=>{try{const state=JSON.stringify(DB);localStorage.setItem(KEY,state);savedState=state;return true}catch(e){DB=JSON.parse(savedState);return false}};
 const byId=id=>DB.list.find(r=>r.id===id),refOf=r=>`DANTIC/${String(r.id).padStart(4,'0')}/${r.year||Y}`,lastOf=r=>r.log[r.log.length-1]||{t:Date.now()};

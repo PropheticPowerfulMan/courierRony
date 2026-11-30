@@ -74,6 +74,6 @@ function buildForm(){
 }
 
 async function printLetter(){
- if(document.fonts){try{await Promise.all([document.fonts.load('400 11pt "Manrope Print"'),document.fonts.load('700 11pt "Manrope Print"')]);await document.fonts.ready}catch(_){}}
+ if(document.fonts){try{await Promise.all([document.fonts.load('400 11pt "Inter Print"'),document.fonts.load('700 11pt "Inter Print"')]);await document.fonts.ready}catch(_){}}
  print();
 }

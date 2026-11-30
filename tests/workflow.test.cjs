@@ -16,6 +16,17 @@ function setup() {
  }
  return{context,nodes,storage,run:source=>vm.runInContext(source,context)};
 }
+test('first-run example records retain their revision across reloads before a business action',()=>{
+ const {storage,run}=setup();
+ const raw=storage.get(run('KEY'));
+ assert.ok(raw);
+ assert.equal(JSON.parse(raw).list[0].log.at(-1).t,run('DB.list[0].log.at(-1).t'));
+ const context={Date,console,sessionStorage:{getItem(){return null}},localStorage:{getItem:k=>storage.get(k)||null,setItem(){throw Error('Existing records must not be overwritten at startup')}}};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/data.js'),'utf8'),context);
+ assert.equal(vm.runInContext('JSON.stringify(DB)',context),raw);
+});
+
 test('business-day dates reject malformed ranges and count weekends correctly',()=>{
  const{run}=setup();
  assert.equal(run("work('2026-11-27','2026-11-30')"),2);

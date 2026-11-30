@@ -1,0 +1,202 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const { KEY, TAB_KEY, MAX_LENGTH, parse, stringify, createRecovery } = require('../assets/recovery.js');
+function storage() {
+  const map = new Map();
+  return { map, failGet: false, failSet: false, writes: 0,
+    getItem(key) { if (this.failGet) throw Error('denied'); return map.get(key) ?? null; },
+    setItem(key, value) { if (this.failSet) throw Error('quota'); this.writes++; map.set(key, String(value)); },
+    removeItem(key) { map.delete(key); }
+  };
+}
+function fixture(options = {}) {
+  const session = options.session || storage(), local = options.local || storage(), calls = [], downloads = [];
+  const data = { user: { id: 'grace', role: 'agent' }, route: { screen: 'office', tab: 2 }, draft: { version: 1, userId: 'grace', fields: { title: '', body: 'Saisie incomplète\n' } }, windowName: '', active: false };
+  let sequence = 0;
+  const modules = { correspondence: { captureDraft: () => null, restoreDraft: value => { calls.push(['correspondence', value]); return { ok: true }; } },
+    finance: { captureDraft: () => null, restoreDraft: value => { calls.push(['finance', value]); return { ok: true }; } },
+    office: { captureDraft: () => data.draft, restoreDraft: value => { calls.push(['office', value]); return { ok: true }; } } };
+  const env = { sessionStorage: session, localStorage: local, getUser: () => data.user, getRoute: () => data.route,
+    getModules: () => modules, getWindowName: () => data.windowName, setWindowName: value => { data.windowName = value; },
+    token: () => 'nonce-test-' + String(++sequence).padStart(12, '0'), now: () => 1000,
+    hasActiveWork: () => data.active, restoreRoute: route => { calls.push(['route', route]); },
+    download: (value, filename) => downloads.push({ value, filename }) };
+  return { session, local, data, modules, env, calls, downloads, api: createRecovery(env) };
+}
+test('prepare twice stores the latest incomplete draft and excludes credentials', async () => {
+  const f = fixture();
+  f.data.draft.fields.password = 'secret-credential'; f.data.draft.fields.pin = '1234';
+  assert.equal((await f.api.prepare()).ok, true);
+  f.data.draft.fields.body = 'Dernière ligne, montant 12,';
+  assert.equal((await f.api.prepare()).ok, true);
+  const raw = f.session.getItem(KEY), value = parse(raw);
+  assert.equal(value.drafts.office.fields.body, 'Dernière ligne, montant 12,');
+  assert.equal(value.sequence, 2); assert.doesNotMatch(raw, /secret-credential|"pin"|"password"/);
+  assert.equal(f.calls.length, 0);
+});
+test('reload restores exactly once for the same account, without a model commit', async () => {
+  const f = fixture(); await f.api.prepare();
+  const reloaded = createRecovery(f.env);
+  const [one, two] = await Promise.all([reloaded.restore(), reloaded.restore()]);
+  assert.equal(one.restored, true); assert.equal(two.restored, true);
+  assert.equal(f.calls.filter(call => call[0] === 'office').length, 1);
+  assert.equal(f.calls.find(call => call[0] === 'office')[1].fields.title, '');
+  assert.equal(f.session.getItem(KEY), null); assert.ok(f.session.getItem(TAB_KEY));
+  assert.equal((await reloaded.restore()).skipped, 'empty');
+});
+test('another account cannot restore or export the pending account draft', async () => {
+  const f = fixture(); await f.api.prepare(); const raw = f.session.getItem(KEY);
+  f.data.user = { id: 'patrick', role: 'agent' }; f.data.draft = null;
+  assert.equal((await createRecovery(f.env).restore()).skipped, 'account');
+  assert.equal(f.session.getItem(KEY), raw); assert.equal(f.calls.length, 0);
+  f.api.exportDrafts(); assert.doesNotMatch(f.downloads[0].value, /Saisie incompl/);
+  f.data.user = { id: 'grace', role: 'agent' };
+  assert.equal((await createRecovery(f.env).restore()).restored, true);
+});
+test('storage fallback is per tab and preserves unrelated application data', async () => {
+  const local = storage(); local.setItem('other-app-cache', 'retain');
+  const one = fixture({ local }), two = fixture({ local });
+  one.session.failGet = one.session.failSet = two.session.failGet = two.session.failSet = true;
+  one.env.token = () => 'first-tab-token-1234'; two.env.token = () => 'second-tab-token-5678';
+  assert.equal((await one.api.prepare()).storage, 'local'); assert.equal((await two.api.prepare()).storage, 'local');
+  assert.equal([...local.map.keys()].filter(key => key.startsWith(KEY + ':')).length, 2);
+  assert.equal((await createRecovery(one.env).restore()).restored, true);
+  assert.equal([...local.map.keys()].filter(key => key.startsWith(KEY + ':')).length, 1);
+  assert.equal(local.getItem('other-app-cache'), 'retain');
+});
+test('a newer fallback is selected over a stale session copy even within one millisecond', async () => {
+  const f = fixture(); await f.api.prepare(); f.session.failSet = true;
+  f.data.draft.fields.body = 'Version la plus récente';
+  assert.equal((await f.api.prepare()).storage, 'local');
+  assert.equal((await createRecovery(f.env).restore()).restored, true);
+  assert.equal(f.calls.find(call => call[0] === 'office')[1].fields.body, 'Version la plus récente');
+  assert.equal(f.local.map.size, 0); assert.equal(f.session.getItem(KEY), null);
+});
+test('failed storage blocks reload preparation and export still keeps the draft locally', async () => {
+  const f = fixture(); f.session.failSet = f.local.failSet = true;
+  assert.equal((await f.api.prepare()).ok, false); assert.equal(f.calls.length, 0);
+  assert.equal(f.api.exportDrafts().ok, true);
+  assert.equal(JSON.parse(f.downloads[0].value).active.drafts.office.fields.body, 'Saisie incomplète\n');
+});
+test('an older un-restored backup is never replaced by a fresh page capture', async () => {
+  const f = fixture(); await f.api.prepare(); const original = f.session.getItem(KEY);
+  f.data.draft.fields.body = 'Nouvelle saisie'; const reloaded = createRecovery(f.env);
+  assert.equal((await reloaded.prepare()).ok, false); assert.equal(f.session.getItem(KEY), original);
+  reloaded.exportDrafts(); const exported = JSON.parse(f.downloads[0].value);
+  assert.equal(exported.pending.drafts.office.fields.body, 'Saisie incomplète\n');
+  assert.equal(exported.active.drafts.office.fields.body, 'Nouvelle saisie');
+});
+test('partial restore preserves the backup and retries only remaining editors', async () => {
+  const f = fixture(); f.modules.correspondence.captureDraft = () => ({ version: 1, userId: 'grace', editor: { text: 'Lettre' } });
+  await f.api.prepare(); let allow = false;
+  f.modules.office.restoreDraft = value => { f.calls.push(['office', value]); return { ok: allow, message: 'retry' }; };
+  const reloaded = createRecovery(f.env);
+  assert.equal((await reloaded.restore()).ok, false); assert.ok(f.session.getItem(KEY));
+  f.data.active = true; allow = true;
+  assert.equal((await reloaded.restore()).restored, true);
+  assert.equal(f.calls.filter(call => call[0] === 'correspondence').length, 1);
+  assert.equal(f.calls.filter(call => call[0] === 'route').length, 1);
+});
+test('invalid or oversized backups are retained and no editor is called', async () => {
+  const f = fixture(); await f.api.prepare(); const valid = JSON.parse(f.session.getItem(KEY));
+  for (const raw of ['{broken', JSON.stringify({ ...valid, version: 20 }), 'x'.repeat(MAX_LENGTH + 1)]) {
+    f.session.setItem(KEY, raw); const result = await createRecovery(f.env).restore();
+    assert.equal(result.ok, false); assert.equal(f.session.getItem(KEY), raw);
+  }
+  assert.equal(f.calls.length, 0); assert.throws(() => stringify({ ['__proto__']: {} }));
+});
+test('active new work prevents an automatic overwrite and logged-out updates capture no login fields', async () => {
+  const f = fixture(); await f.api.prepare(); f.data.active = true;
+  assert.equal((await createRecovery(f.env).restore()).ok, false); assert.ok(f.session.getItem(KEY));
+  f.data.user = null;
+  assert.deepEqual(await f.api.prepare(), { ok: true, empty: true });
+});
+/* Native form adapters are exercised in a small DOM harness without ledger writes. */
+function browserModule(filename, role = 'agent') {
+  const disk = storage(), listeners = {}, nodes = new Map();
+  const decode = text => String(text || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  let document;
+  class Field {
+    constructor(name, type, value, owner, options = null) { this.name = name; this.type = type; this.owner = owner; this.options = options; this._value = value; this.checked = false; this.selectionStart = null; this.selectionEnd = null; }
+    get value() { return this._value; }
+    set value(value) { this._value = this.options && !this.options.includes(String(value)) ? '' : String(value); }
+    focus() { document.activeElement = this; }
+    setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
+    setAttribute() {} removeAttribute() {}
+  }
+  class Element {
+    constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.id = ''; this.open = false; this.fields = []; this.listeners = {}; this.scrollTop = 0; this.isConnected = true; this._html = ''; this.elements = { namedItem: name => this.fields.find(field => field.name === name) || null }; }
+    set innerHTML(html) {
+      this._html = String(html); this.fields = [];
+      for (const match of this._html.matchAll(/<(input|select|textarea)\b([^>]*)(?:>([\s\S]*?)<\/\1>)?/gi)) {
+        const [, tag, attrs, body = ''] = match, attr = name => decode((attrs.match(new RegExp('\\b' + name + '="([^"]*)"')) || [])[1]);
+        const name = attr('name'); if (!name) continue;
+        let value = attr('value'), options = null;
+        if (tag.toLowerCase() === 'select') {
+          const choices = [...body.matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map(item => ({ value: decode((item[1].match(/\bvalue="([^"]*)"/) || [])[1] ?? item[2]), selected: /\bselected\b/.test(item[1]) }));
+          options = choices.map(choice => choice.value); value = (choices.find(choice => choice.selected) || choices[0])?.value || '';
+        } else if (tag.toLowerCase() === 'textarea') value = decode(body);
+        const field = new Field(name, attr('type') || tag.toLowerCase(), value, this, options); field.checked = /\bchecked\b/.test(attrs); this.fields.push(field);
+      }
+      const formId = (this._html.match(/<form[^>]*\bid="([^"]+)"/) || [])[1];
+      if (formId) { const form = new Element('form'); form.id = formId; form.fields = this.fields; nodes.set(formId, form); }
+    }
+    get innerHTML() { return this._html; }
+    querySelectorAll(selector) { return selector === 'input,select,textarea' ? this.fields : []; }
+    querySelector(selector) { if (selector === 'input,select') return this.fields[0] || null; return nodes.get(selector.replace(/^#/, '')) || null; }
+    contains(field) { return field === this || this.fields.includes(field); }
+    showModal() { this.open = true; } close() { this.open = false; for (const fn of this.listeners.close || []) fn({ target: this }); }
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+    setAttribute() {} removeAttribute() {} focus() { document.activeElement = this; } scrollIntoView() {}
+  }
+  const body = new Element('body'); body.append = element => { nodes.set(element.id, element); };
+  nodes.set('office-root', new Element());
+  document = { body, activeElement: body, createElement: tag => new Element(tag), querySelector(selector) {
+    const key = selector.replace(/^#/, ''); if (nodes.has(key)) return nodes.get(key);
+    if (key === 'office-title') return nodes.get('office-form')?.elements.namedItem('title') || null;
+    return null;
+  }, querySelectorAll() { return []; }, getElementById: id => nodes.get(id), addEventListener(type, fn) { (listeners[type] ||= []).push(fn); } };
+  const users = [{ id: 'grace', name: 'Grace', role: 'agent', prof: { bureau: 'Bureau A' } }, { id: 'patrick', name: 'Patrick', role: 'agent', prof: { bureau: 'Bureau B' } }, { id: 'dir', name: 'Direction', role: 'dir' }, { id: 'sec1', name: 'Secrétariat', role: 'sec' }];
+  const context = { console, document, localStorage: disk, USERS: users, U: users.find(user => user.role === role), V: { screen: filename === 'finance.js' ? 'finance' : 'office' },
+    Date, Math, Intl, Object, JSON, setTimeout, clearTimeout, confirm: () => true, render() {}, toast() {}, esc: value => String(value ?? '').replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char])),
+    addEventListener() {}, matchMedia: () => ({ matches: true }) };
+  context.window = context; vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', filename), 'utf8'), context, { filename });
+  const click = (data, kind) => {
+    const button = { dataset: data, hasAttribute() { return false; } }, target = { closest(selector) { if (selector === '[data-finance-jump]') return null; return selector === '[data-finance-action]' || selector === 'button' ? button : null; } };
+    for (const listener of listeners.click || []) listener({ target, preventDefault() {} });
+  };
+  return { context, disk, document, nodes, click, api: context[filename === 'finance.js' ? 'CourierFinance' : 'CourierOffice'] };
+}
+test('finance adapter restores incomplete money and empty fields without an expense write', () => {
+  const f = browserModule('finance.js'); f.click({ financeAction: 'new-expense' });
+  const form = f.nodes.get('finance-form'); form.elements.namedItem('amount').value = '12,'; form.elements.namedItem('description').value = '';
+  const snapshot = f.api.captureDraft(); assert.equal(snapshot.fields.amount, '12,');
+  f.api.close(true); assert.equal(f.api.restoreDraft(snapshot).ok, true);
+  assert.equal(f.nodes.get('finance-form').elements.namedItem('amount').value, '12,');
+  assert.equal(f.nodes.get('finance-form').elements.namedItem('description').value, '');
+  assert.equal(f.api.hasUnsaved(), true); assert.equal(f.disk.writes, 0);
+  assert.equal(f.api.restoreDraft({ ...snapshot, userId: 'patrick' }).ok, false);
+});
+test('finance restores a direction remark but never approves or pays the expense', () => {
+  const f = browserModule('finance.js', 'dir'); f.click({ financeAction: 'view', financeId: 'seed-f-3' });
+  const dialog = f.nodes.get('finance-dialog'), remark = dialog.fields.find(field => field.name === 'financeRemark');
+  remark.value = 'Préciser le justificatif\n'; const snapshot = f.api.captureDraft(); f.api.close(true);
+  assert.equal(f.api.restoreDraft(snapshot).ok, true);
+  assert.equal(f.nodes.get('finance-dialog').fields.find(field => field.name === 'financeRemark').value, 'Préciser le justificatif\n');
+  assert.equal(f.disk.writes, 0); f.api.close(true);
+  snapshot.context.recordVersion -= 1; assert.equal(f.api.restoreDraft(snapshot).ok, false);
+});
+test('office adapter preserves raw note, empty title and checkbox without committing', () => {
+  const f = browserModule('office.js'); f.click({ officeNew: 'notes' });
+  const form = f.nodes.get('office-form'); form.elements.namedItem('title').value = ''; form.elements.namedItem('body').value = 'Note non terminée\n'; form.elements.namedItem('pinned').checked = true;
+  const snapshot = f.api.captureDraft(); f.api.close(true);
+  assert.equal(f.api.restoreDraft(snapshot).ok, true);
+  const restored = f.nodes.get('office-form');
+  assert.equal(restored.elements.namedItem('title').value, ''); assert.equal(restored.elements.namedItem('body').value, 'Note non terminée\n'); assert.equal(restored.elements.namedItem('pinned').checked, true);
+  assert.equal(f.disk.writes, 0); assert.equal(f.api.hasUnsaved(), true);
+  assert.equal(f.api.restoreDraft({ ...snapshot, userId: 'patrick' }).ok, false);
+});

@@ -62,14 +62,15 @@ const loginHTML=()=>`<div class="login-layout"><section class="login-story"><p c
 function render(){
  if(U&&!window.courierLaunchHandled){const requested=new URLSearchParams(window.location.search).get('section');if(['finance','office'].includes(requested))V.screen=requested;window.courierLaunchHandled=true}
  document.body.classList.toggle('authenticated',!!U);
- if(!U){$('#roles').innerHTML='';$('#app').innerHTML=loginHTML();document.title='Palatin · Bureau administratif';window.CourierExperience?.refreshUI();window.CourierPWA?.refreshUI();return}
+ if(!U){window.PalatinCorrespondence?.dismiss();$('#roles').innerHTML='';$('#app').innerHTML=loginHTML();document.title='Palatin · Bureau administratif';window.CourierExperience?.refreshUI();window.CourierPWA?.refreshUI();return}
  $('#roles').innerHTML=sidebarHTML();
  const content=V.screen==='finance'?window.CourierFinance?.render():V.screen==='office'?window.CourierOffice?.render():{agent:vAgent,sec:vSec,hier:vHier,dir:vDir}[U.role]();
- $('#app').innerHTML=workspaceTopbar()+(content||'<div class="page">Chargement de cet espace…</div>');
+ const inWindow=['edit','review','view'].includes(V.screen)&&window.PalatinCorrespondence?.isActive();
+ if(inWindow)window.PalatinCorrespondence.paint(content);else{window.PalatinCorrespondence?.dismiss();$('#app').innerHTML=workspaceTopbar()+(content||'<div class="page">Chargement de cet espace…</div>')}
  if(V.screen==='finance')window.CourierFinance?.afterRender?.();if(V.screen==='office')window.CourierOffice?.afterRender?.();
  if(V.screen==='list'){const page=$('.page');if(page)page.insertAdjacentHTML('afterbegin',welcomeHTML())}
  if(['edit','review','view'].includes(V.screen)){document.body.dataset.editorView=V.screen==='view'?'preview':'form';$('.bar')?.insertAdjacentHTML('afterend',editorSwitchHTML())}
  if(V.screen==='edit'){buildForm();fillPaper(E)}else if(V.id&&V.screen!=='list')fillPaper(byId(V.id));
  const heading=$('#app h2')||$('#app h3');const currentRecord=V.id?byId(V.id):null;document.title=(currentRecord&&['view','review'].includes(V.screen)?T[currentRecord.tpl].l:V.screen==='edit'?'Rédaction du courrier':heading?heading.textContent:'Bureau administratif')+' · Palatin';
  window.CourierExperience?.refreshUI();window.CourierPWA?.refreshUI();
- scrollTo(0,0)}
+ if(!inWindow)scrollTo(0,0)}

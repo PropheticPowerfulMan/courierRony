@@ -194,7 +194,7 @@
     const record = id ? store.getUser(user.id)[kind].find(item => item.id === id) : null;
     if (id && !record) return tell('Cet élément n’est plus disponible.');
     const value = record || { title: '', due: '', priority: 'normal', status: 'todo', date: state.day || today(), time: '', place: '', note: '', body: '', pinned: false };
-    editing = { kind, id: id || '', owner: user.id };
+    editing = { kind, id: id || '', owner: user.id, version: record?.updatedAt ?? null };
     let dialog = $office('#office-dialog');
     if (!dialog) {
       dialog = document.createElement('dialog'); dialog.id = 'office-dialog'; dialog.className = 'office-dialog'; dialog.setAttribute('aria-labelledby', 'office-dialog-title');
@@ -290,5 +290,49 @@
     store.reload();
     if (hasUnsaved()) tell('Le bureau a changé dans un autre onglet. Votre saisie reste ouverte.'); else refresh();
   });
-  root.CourierOffice = Object.freeze({ render: renderOffice, hasUnsaved, close, afterRender() {} });
+  const recoveryLimits = { title: 400, due: 24, priority: 24, status: 24, date: 24, time: 24, place: 600, note: 6000, body: 20000 };
+  function captureDraft() {
+    const user = actor(), dialog = $office('#office-dialog');
+    if (!user || !dialog?.open || !editing || editing.owner !== user.id) return null;
+    const active = document.activeElement, focus = active && dialog.contains(active) && Object.hasOwn(recoveryLimits, active.name) ? { name: active.name, start: active.selectionStart, end: active.selectionEnd } : null;
+    return { version: 1, userId: user.id, context: clone(editing), fields: formValues(), baseline, state: clone(state), focus, scrollTop: dialog.scrollTop || 0 };
+  }
+  function restoreDraft(snapshot) {
+    const user = actor(), fail = message => ({ ok: false, message });
+    if (!user || !snapshot || snapshot.version !== 1 || snapshot.userId !== user.id || !snapshot.context || snapshot.context.owner !== user.id || !KINDS.includes(snapshot.context.kind)) return fail('Le brouillon du bureau n’appartient pas au compte actif.');
+    const { kind, id, version } = snapshot.context;
+    if (typeof id !== 'string' || id && !/^[a-z0-9_-]{1,80}$/i.test(id) || !snapshot.fields || typeof snapshot.fields !== 'object' || Array.isArray(snapshot.fields) || typeof snapshot.baseline !== 'string' || snapshot.baseline.length > 40000) return fail('Le brouillon du bureau n’est pas valide.');
+    const allowed = kind === 'tasks' ? ['title', 'due', 'priority', 'status'] : kind === 'events' ? ['title', 'date', 'time', 'place', 'note'] : ['title', 'body', 'pinned'];
+    for (const [name, value] of Object.entries(snapshot.fields)) {
+      if (!allowed.includes(name) || (name === 'pinned' ? typeof value !== 'boolean' : typeof value !== 'string' || value.length > recoveryLimits[name])) return fail('Un champ du brouillon du bureau n’est pas valide.');
+    }
+    const record = id ? store.getUser(user.id)[kind].find(item => item.id === id) : null;
+    if (id && (!record || record.updatedAt !== version)) return fail('Cet élément du bureau a changé. Votre brouillon reste sauvegardé pour export.');
+    if ($office('#office-dialog')?.open && editing?.owner === user.id && editing.kind === kind && editing.id === id && JSON.stringify(formValues()) === JSON.stringify(snapshot.fields)) return { ok: true };
+    if (hasUnsaved()) return fail('Une autre saisie du bureau est ouverte. Elle est conservée.');
+    const saved = snapshot.state;
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      if (['tasks', 'events', 'notes', 'directory'].includes(saved.tab)) state.tab = saved.tab;
+      for (const key of ['query', 'filter', 'priority', 'bureau', 'day']) if (typeof saved[key] === 'string' && saved[key].length <= 500) state[key] = saved[key];
+      if (Number.isInteger(saved.year) && saved.year >= 1900 && saved.year <= 2200) state.year = saved.year;
+      if (Number.isInteger(saved.month) && saved.month >= 0 && saved.month < 12) state.month = saved.month;
+      actorId = user.id;
+    }
+    close(true); refresh(); openEditor(kind, id || undefined);
+    const form = $office('#office-form'), dialog = $office('#office-dialog');
+    if (!form || !dialog?.open) return fail('Le formulaire du bureau n’a pas pu être rouvert.');
+    for (const [name, value] of Object.entries(snapshot.fields)) {
+      const field = form.elements.namedItem(name);
+      if (!field || ['password', 'file'].includes(field.type)) return fail('La structure du formulaire a changé. La sauvegarde est conservée.');
+      if (name === 'pinned') field.checked = value; else { field.value = value; if (field.value !== value) return fail('Un champ ne peut plus être affiché tel quel. La sauvegarde est conservée.'); }
+    }
+    baseline = snapshot.baseline;
+    dialog.scrollTop = Number.isFinite(snapshot.scrollTop) ? Math.max(0, snapshot.scrollTop) : 0;
+    if (snapshot.focus && typeof snapshot.focus.name === 'string') {
+      const field = form.elements.namedItem(snapshot.focus.name); field?.focus({ preventScroll: true });
+      try { if (Number.isInteger(snapshot.focus.start) && Number.isInteger(snapshot.focus.end)) field?.setSelectionRange(snapshot.focus.start, snapshot.focus.end); } catch (_) {}
+    }
+    return { ok: true };
+  }
+  root.CourierOffice = Object.freeze({ render: renderOffice, hasUnsaved, close, captureDraft, restoreDraft, afterRender() {} });
 })(typeof window === 'object' ? window : globalThis);
