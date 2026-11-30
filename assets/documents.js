@@ -59,8 +59,21 @@ function fld(f){const[k,l,t,o]=f;
  if(t==='items')return `<div class="items">${l}<div style="height:6px"></div>${S.items.map((x,i)=>`<div class="it"><input data-i="${i}" data-j="0" placeholder="Désignation" value="${esc(x[0])}"><input data-i="${i}" data-j="1" placeholder="Qté" value="${esc(x[1])}"><button class="x" data-del="${i}" aria-label="Retirer">×</button></div>`).join('')}<button class="ghost" id="add">Ajouter un article</button></div>`;
  return inp(k,l,t)}
 function buildForm(){
+ const previousSections=new Set([...$('#form').querySelectorAll('details[open]')].map(x=>x.dataset.formSection));
  $('#tabs').innerHTML=Object.entries(T).map(([x,t])=>`<button class="tab" data-t="${x}" aria-pressed="${x===E.tpl}">${t.l}</button>`).join('');
  $('#form').innerHTML=`${E.tpl==='conge'?`<div id="bal">${balHTML()}</div>`:''}<fieldset><legend>Contenu de la lettre</legend>${T[E.tpl].f.map(fld).join('')}</fieldset>
  <fieldset><legend>Destinataire et copie</legend>${inp('dest','Destinataire','text','','dl')}${area('destAdr','Adresse du destinataire')}${area('copies','Transmis copie pour information à (un par ligne)')}${inp('qual','Qualité du signataire (facultatif)','text','Ex. Le Chef de Bureau')}</fieldset>
  <fieldset><legend>Annexes et visa</legend>${area('annexe','Annexes (une par ligne)','Ex. Facture des frais')}</fieldset>
- <fieldset><legend>Mes informations</legend>${ME.map(m=>inp(m[0],m[1],'text',m[2],null,['bureau','division'].includes(m[0]))).join('')}${inp('date','Date de la lettre','date')}</fieldset>`}
+ <fieldset><legend>Mes informations</legend>${ME.map(m=>inp(m[0],m[1],'text',m[2],null,['bureau','division'].includes(m[0]))).join('')}${inp('date','Date de la lettre','date')}</fieldset>`;
+ const labels=['Contenu de la lettre','Destinataire et copie','Annexes et visa','Mes informations'];
+ const hints=['Votre demande et ses dates','Adresses et transmission','Pièces et informations utiles',S.nom||'Identité et coordonnées'];
+ [...$('#form').querySelectorAll(':scope > fieldset')].forEach((fieldset,index)=>{
+  const details=document.createElement('details');details.className='form-section';details.dataset.formSection=String(index);details.open=previousSections.size?previousSections.has(String(index)):index===0;
+  const summary=document.createElement('summary');summary.innerHTML='<span>'+labels[index]+'</span><small>'+esc(hints[index])+'</small>';fieldset.before(details);details.append(summary,fieldset);
+ });
+}
+
+async function printLetter(){
+ if(document.fonts){try{await Promise.all([document.fonts.load('400 11pt "Manrope Print"'),document.fonts.load('700 11pt "Manrope Print"')]);await document.fonts.ready}catch(_){}}
+ print();
+}

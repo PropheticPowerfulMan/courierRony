@@ -1,6 +1,6 @@
 {
-  "name": "courier-rony",
-  "version": "1.0.0",
+  "name": "palatin-bureau",
+  "version": "2.0.0",
   "private": true,
   "description": "Démonstration de gestion des courriers de service DANTIC",
   "scripts": {

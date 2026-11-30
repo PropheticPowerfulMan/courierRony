@@ -3,32 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#8f2335">
-  <meta name="description" content="Courier Rony — espace de démonstration pour la rédaction, le suivi et le visa des courriers de service de la DANTIC.">
-  <title>Courier Rony · Courriers de service</title>
-  <link rel="icon" type="image/jpeg" href="./assets/emblem-rdc.jpg">
+  <meta name="theme-color" content="#161b22">
+  <meta name="description" content="Palatin — courriers de service, frais de fonctionnement en CDF et USD, tâches et agenda du bureau.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="application-name" content="Palatin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Palatin">
+  <title>Palatin · Bureau administratif</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/courier-rony.svg">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <script src="./assets/theme-init.js"></script>
+  <link rel="preload" href="./assets/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./assets/fonts/lora-variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./assets/fonts.css">
   <link rel="stylesheet" href="./assets/legacy.css">
   <link rel="stylesheet" href="./assets/styles.css">
+  <link rel="stylesheet" href="./assets/experience.css">
+  <link rel="stylesheet" href="./assets/forms.css">
+  <link rel="stylesheet" href="./assets/finance.css">
+  <link rel="stylesheet" href="./assets/office.css">
+  <link rel="stylesheet" href="./assets/brand.css">
   <script defer src="./assets/data.js"></script>
   <script defer src="./assets/documents.js"></script>
   <script defer src="./assets/workflow.js"></script>
+  <script defer src="./assets/finance.js"></script>
+  <script defer src="./assets/office.js"></script>
   <script defer src="./assets/views.js"></script>
   <script defer src="./assets/actions.js"></script>
   <script defer src="./assets/ui.js"></script>
+  <script defer src="./assets/experience.js"></script>
+  <script defer src="./assets/pwa.js"></script>
 </head>
-<body>
+<body data-density="compact">
   <a class="skip-link" href="#app">Aller au contenu principal</a>
   <header class="public-header">
-    <a class="brand" href="./" aria-label="Courier Rony, accueil">
+    <a class="brand" href="./" aria-label="Palatin, accueil">
       <img src="./assets/emblem-rdc.jpg" alt="Emblème de la Présidence de la République démocratique du Congo" width="56" height="56">
-      <span><strong>Courier<span class="wordmark-accent">Rony</span></strong><small>COURRIERS DE SERVICE · DANTIC</small></span>
+      <span><strong>Palatin</strong><small>L’ESSENTIEL DU BUREAU</small></span>
     </a>
     <div class="institution-label">RÉPUBLIQUE DÉMOCRATIQUE DU CONGO<span>Présidence de la République</span></div>
-    <span class="demo-badge">Espace de démonstration</span>
+    <div class="public-actions"><span class="demo-badge">Démonstration</span><span class="connection-pill public-connection" data-connection-status aria-live="polite">En ligne</span><button class="theme-toggle icon-button" data-theme-toggle type="button" aria-label="Activer le mode sombre" aria-pressed="false"><svg class="theme-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2 9 9 0 1 0 20.8 13.1Z"/></svg><svg class="theme-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><button class="icon-button" data-install-help aria-label="Installer Palatin" title="Installer Palatin" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button><button class="btn" data-install data-pwa-install hidden type="button" aria-label="Installer Palatin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span class="control-label">Installer</span></button></div>
   </header>
+  <button id="nav-backdrop" data-menu-close hidden aria-label="Fermer le menu" tabindex="-1"></button>
   <nav id="roles" aria-label="Navigation principale"></nav>
   <main id="app" tabindex="-1"></main>
-  <footer class="site-footer"><span>Courier Rony <span aria-hidden="true">·</span> Justice, Paix, Travail</span><span>Données fictives, enregistrées dans ce navigateur.</span><button class="text-button" data-act="reset">Réinitialiser la démonstration</button></footer>
+  <aside id="pwa-update-notice" class="pwa-update-notice" role="status" hidden><span>Une nouvelle version de Palatin est prête.</span><button class="btn" data-update hidden>Mettre à jour</button></aside>
+  <footer class="site-footer"><span>Palatin <span aria-hidden="true">·</span> Justice, Paix, Travail</span><span>Données fictives, enregistrées dans ce navigateur.</span><button class="text-button" data-act="reset">Réinitialiser les courriers</button></footer>
   <div id="modal" hidden></div>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <datalist id="dl"><option value="Monsieur le Secrétaire Général auprès du Président de la République"><option value="Monsieur le Directeur de la Direction"><option value="Monsieur le Chef de Division"><option value="Monsieur le Chef de Bureau"></datalist>

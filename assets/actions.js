@@ -1,6 +1,6 @@
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,6500)};
 let editBaseline='',reviewDirty=false,lastFocus=null;
-const hasUnsaved=()=>Boolean((V.screen==='edit'&&E&&JSON.stringify(E)!==editBaseline)||reviewDirty);
+const hasUnsaved=()=>Boolean((V.screen==='edit'&&E&&JSON.stringify(E)!==editBaseline)||reviewDirty||globalThis.CourierFinance?.hasUnsaved?.()||globalThis.CourierOffice?.hasUnsaved?.());
 const confirmLeave=()=>!hasUnsaved()||confirm('Des modifications ne sont pas enregistrées. Quitter cet écran ?');
 const clearApprovals=r=>{delete r.visa;delete r.sig;delete r.agsig;delete r.saved};
 const done=m=>{if(!save()){toast('Enregistrement impossible. Vos modifications ne sont pas sauvegardées. Vérifiez le stockage du navigateur, puis réessayez.');return false}reviewDirty=false;editBaseline='';V.screen='list';V.tab=0;V.id=null;render();toast(m);return true};
@@ -42,7 +42,7 @@ function validateLetter(r){
 function commit(sub){
  if(!U||!E||E.owner!==U.id)return;
  const error=sub?validateLetter(E):!String(E.v.nom||'').trim()?{key:'nom',message:'Indiquez votre nom dans « Mes informations ».'}:null;
- if(error){toast(error.message);const field=error.key==='items'?$('[data-i="0"]'):$(`[data-k="${error.key}"]`);if(field){field.setAttribute('aria-invalid','true');field.focus()}return}
+ if(error){toast(error.message);const field=error.key==='items'?$('[data-i="0"]'):$(`[data-k="${error.key}"]`);if(field){field.setAttribute('aria-invalid','true');const section=field.closest?.('details');if(section)section.open=true;field.focus()}return}
  const record=JSON.parse(JSON.stringify(E));
  if(record.id==null){record.id=DB.n++;record.year=Y;DB.list.unshift(record);lg(record,U.name,'Création du courrier')}
  else{const index=DB.list.findIndex(x=>x.id===record.id&&x.owner===U.id&&['brouillon','retourne'].includes(x.status));if(index<0)return toast('Ce courrier ne peut plus être modifié. Rechargez la page.');DB.list[index]=record}
@@ -71,10 +71,10 @@ function act(a){
  const r=V.id?byId(V.id):null,c=$('[data-c]'),note=c?c.value.trim():'';
  if(a==='verify')return verify();
  if(a==='closemodal')return closeModal();
- if(a==='logout'){if(!confirmLeave())return;U=null;try{sessionStorage.removeItem('courier_rony_user_v1')}catch(e){}reviewDirty=false;V={role:'agent',screen:'list',tab:0,id:null,me:'cb1'};closeModal();return render()}
+ if(a==='logout'){if(!confirmLeave())return;globalThis.CourierFinance?.close?.(true);globalThis.CourierOffice?.close?.(true);U=null;try{sessionStorage.removeItem('courier_rony_user_v1')}catch(e){}reviewDirty=false;V={role:'agent',screen:'list',tab:0,id:null,me:'cb1'};closeModal();return render()}
  if(a==='draft'||a==='submit')return commit(a==='submit');
  if(a==='reset'){
-  if(!confirm('Réinitialiser la démonstration ? Tous les courriers et modifications de ce navigateur seront remplacés par les exemples.'))return;
+  if(!confirm('Réinitialiser les courriers de démonstration ? Les courriers locaux seront remplacés par les exemples. Les frais et outils du bureau sont conservés.'))return;
   DB=normalizeDB(seed());if(!save())return toast('Réinitialisation impossible : le stockage du navigateur est indisponible.');reviewDirty=false;editBaseline='';V={role:V.role,screen:'list',tab:0,id:null,me:V.me};render();return toast('Démonstration réinitialisée.');
  }
  if(a==='dosign'){
@@ -98,7 +98,7 @@ function act(a){
  if(a==='toagent'){r.status='agsign';lg(r,U.name,'Envoyé à l’agent pour signature finale');return done('Courrier envoyé à l’agent pour sa signature finale.')}
  if(a==='agsign')return openSign('agent');
  if(a==='printed'){r.status='imprime';lg(r,U.name,'Imprimé et remis');return done('Courrier marqué comme imprimé et remis.')}
- if(a==='print')return print();
+ if(a==='print')return typeof printLetter==='function'?printLetter():print();
 }
 function startEditor(record){E=JSON.parse(JSON.stringify(record));S=E.v;editBaseline=JSON.stringify(E);reviewDirty=false;V.screen='edit';render()}
 document.addEventListener('click',e=>{

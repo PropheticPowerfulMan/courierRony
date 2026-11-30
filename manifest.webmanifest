@@ -1,0 +1,64 @@
+{
+  "id": "/courierRony/",
+  "name": "Palatin — Bureau administratif",
+  "short_name": "Palatin",
+  "description": "Courriers, frais de fonctionnement, tâches et agenda dans votre espace de bureau.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./?source=courier-rony-pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#161b22",
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./assets/icons/courier-rony.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Frais de fonctionnement",
+      "short_name": "Fonctionnement",
+      "url": "./?source=courier-rony-shortcut&section=finance",
+      "description": "Budgets, dépenses et validations séparés en CDF et USD."
+    },
+    {
+      "name": "Organisation du bureau",
+      "short_name": "Mon bureau",
+      "url": "./?source=courier-rony-shortcut&section=office",
+      "description": "Tâches, agenda, notes et annuaire."
+    },
+    {
+      "name": "Mes courriers",
+      "short_name": "Courriers",
+      "url": "./?source=courier-rony-shortcut",
+      "description": "Retrouver le circuit de correspondance."
+    }
+  ]
+}
