@@ -6,6 +6,7 @@ Application de démonstration en français pour préparer et suivre les courrier
 
 ## Fonctionnalités
 
+- Mode clair minéral adouci, emblème RDC dans l’icône PWA et effets finis sur les cartes, onglets, formulaires et notifications.
 - Thèmes clair et sombre, préférence mémorisée et prise en compte du thème système.
 - Menu réduit sur ordinateur, tiroir de navigation sur tablette/mobile et bascule rédaction/aperçu A4.
 - Typographie Manrope et Lora auto-hébergée, disponible hors connexion ; animations respectant la réduction des mouvements.
@@ -75,3 +76,9 @@ L’emblème d’origine fourni par l’utilisateur est conservé dans `assets/e
 [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) et [Lora](https://github.com/google/fonts/tree/main/ofl/lora) sont incluses localement avec leurs licences SIL OFL dans `assets/fonts/`. Aucun appel à un service de polices externe n’est nécessaire.
 
 L’impression utilise deux variantes statiques de Manrope afin de préserver le texte sélectionnable et les accents dans les PDF. Elles sont incluses dans le cache hors ligne ; le script optionnel `scripts/generate-print-fonts.py` permet de les régénérer avec FontTools à partir de la fonte source fournie. Le fonctionnement normal de l’application ne nécessite ni Python ni FontTools.
+
+## Conversion USD / CDF
+
+Le convertisseur utilise les taux quotidiens indicatifs de [ExchangeRate-API](https://www.exchangerate-api.com/docs/free), avec attribution visible, date de mise à jour et cache local autorisé par le fournisseur. Une seule requête de taux USD fixe est envoyée ; les montants et les données du bureau ne sont pas transmis. Un dernier taux réel enregistré peut être utilisé hors ligne avec son statut affiché. Sans taux enregistré, aucune conversion fictive n’est proposée. Le convertisseur ne modifie pas les écritures ni les budgets séparés en CDF/USD.
+
+Les icônes Palatin intègrent l’emblème original fourni. Le script optionnel `node scripts/generate-icons.cjs` produit le SVG et le rend fidèlement en PNG avec un navigateur Chromium installé (chemin configurable par `PALATIN_BROWSER`, Node.js 22 ou ultérieur pour cet outil optionnel). Le build courant ne lance pas cet outil.

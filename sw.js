@@ -1,20 +1,20 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-11-30-v6';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-11-30-v7';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
 const SHELL_FILES = [
   'index.html', 'offline.html', 'manifest.webmanifest',
-  'assets/legacy.css', 'assets/styles.css', 'assets/experience.css', 'assets/brand.css', 'assets/finance.css', 'assets/office.css', 'assets/forms.css', 'assets/fonts.css',
+  'assets/legacy.css', 'assets/styles.css', 'assets/experience.css', 'assets/brand.css', 'assets/refinements.css', 'assets/currency.css', 'assets/finance.css', 'assets/office.css', 'assets/forms.css', 'assets/fonts.css',
   'assets/fonts/manrope-variable.ttf', 'assets/fonts/lora-variable.ttf',
   'assets/fonts/lora-italic-variable.ttf', 'assets/fonts/manrope-print-regular.ttf', 'assets/fonts/manrope-print-bold.ttf',
   'assets/theme-init.js', 'assets/data.js', 'assets/documents.js',
-  'assets/workflow.js', 'assets/finance.js', 'assets/office.js', 'assets/views.js', 'assets/actions.js',
+  'assets/workflow.js', 'assets/currency.js', 'assets/finance.js', 'assets/office.js', 'assets/views.js', 'assets/actions.js',
   'assets/ui.js', 'assets/experience.js', 'assets/pwa.js',
-  'assets/emblem-rdc.jpg', 'assets/icons/courier-rony.svg',
-  'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
-  'assets/icons/maskable-512.png', 'assets/icons/apple-touch-icon.png'
+  'assets/emblem-rdc.jpg', 'assets/icons/palatin-rdc.svg',
+  'assets/icons/palatin-rdc-192.png', 'assets/icons/palatin-rdc-512.png',
+  'assets/icons/palatin-rdc-maskable.png', 'assets/icons/palatin-rdc-apple.png'
 ];
 const SHELL_URLS = SHELL_FILES.map(path => new URL(path, BASE_URL).href);
 const ALLOWED_ASSETS = new Set(SHELL_URLS);
