@@ -17,4 +17,4 @@ http.createServer((req, res) => {
     if (error) { res.writeHead(404).end('Introuvable'); return; }
     res.writeHead(200, {'Content-Type':mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control':'no-store'}).end(data);
   });
-}).listen(port, '127.0.0.1', () => console.log(`Palatin : http://127.0.0.1:${port}/courierRony/`));
+}).listen(port, '127.0.0.1', () => console.log(`SIGA : http://127.0.0.1:${port}/courierRony/`));

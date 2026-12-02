@@ -12,6 +12,14 @@ function storage() {
     removeItem(key) { map.delete(key); }
   };
 }
+test('SIGA backup preparation preserves an unrelated Palatin migration backup', async () => {
+  const f = fixture();
+  f.session.setItem('palatin_update_recovery_v1', '{"legacy":"untouched"}');
+  assert.equal((await f.api.prepare()).ok, true);
+  assert.equal(KEY, 'siga_update_recovery_v1');
+  assert.equal(f.session.getItem('palatin_update_recovery_v1'), '{"legacy":"untouched"}');
+  assert.ok(f.session.getItem(KEY));
+});
 function fixture(options = {}) {
   const session = options.session || storage(), local = options.local || storage(), calls = [], downloads = [];
   const data = { user: { id: 'grace', role: 'agent' }, route: { screen: 'office', tab: 2 }, draft: { version: 1, userId: 'grace', fields: { title: '', body: 'Saisie incomplète\n' } }, windowName: '', active: false };

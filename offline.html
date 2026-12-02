@@ -1,5 +1,33 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#161b22"><title>Palatin · Hors ligne</title>
-<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#e0e4e2;color:#24302b;font:16px/1.7 system-ui,sans-serif}main{max-width:500px;text-align:center;background:#eef0eb;border:1px solid #c2ccc5;border-radius:24px;padding:40px 30px;box-shadow:0 22px 70px #2021260d}.mark{width:86px;height:86px;border-radius:24px;background:#161b22;color:#f5d792;display:grid;place-items:center;margin:0 auto 24px;font:bold 30px Georgia,serif;border:6px solid #0b0f14}.eyebrow{color:#967438;font-size:13px;font-weight:700;letter-spacing:2px}h1{font:500 34px/1.2 Georgia,serif;margin:14px 0}p{color:#656a76}a{display:inline-block;text-decoration:none;background:#161b22;color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;margin-top:12px}a:focus-visible{outline:3px solid #c29e54;outline-offset:5px}small{display:block;color:#7d818b;margin-top:26px}@media(prefers-color-scheme:dark){body{background:#0b0f14;color:#eff0f6}main{background:#141a22;border-color:#353847}p,small{color:#b4b8c6}}
-</style></head><body><main><div class="mark" aria-hidden="true">P</div><div class="eyebrow">PALATIN</div><h1>La connexion fait une pause.</h1><p>Reconnectez-vous une première fois pour préparer l’application à un usage hors ligne. Vos données déjà enregistrées restent dans ce navigateur.</p><a href="./">Réessayer</a><small>Démonstration locale · aucune synchronisation avec un serveur.</small></main></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15171b">
+  <title>SIGA · Hors ligne</title>
+  <style>
+    :root{color-scheme:light dark;font-family:Inter,"Segoe UI",Arial,sans-serif;background:#eeeae3;color:#22252a}
+    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:28px}
+    main{width:min(100%,560px);background:#faf8f3;border:1px solid #d2cdc4;border-radius:18px;padding:38px;box-shadow:0 24px 70px #24252c0c;position:relative;overflow:hidden}
+    main::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:#a9434b}
+    .brand{display:flex;align-items:center;gap:14px;margin-bottom:38px}.brand img{width:62px;height:62px;border-radius:14px}.brand b{display:block;font-size:23px;letter-spacing:.1em}.brand small{display:block;font-size:11px;letter-spacing:.15em;color:#69676c;margin-top:5px}
+    .status{display:inline-flex;align-items:center;gap:8px;color:#8a3941;font-size:12px;font-weight:650;letter-spacing:.03em}.status::before{content:"";width:7px;height:7px;border-radius:50%;background:#a9434b}
+    h1{font-size:clamp(27px,6vw,34px);font-weight:550;line-height:1.18;letter-spacing:-.035em;margin:17px 0}p{font-size:15px;line-height:1.7;color:#64626a;margin:0 0 14px}
+    a{display:inline-flex;align-items:center;justify-content:center;gap:18px;background:#22252a;color:#faf8f3;font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;padding:14px 18px;margin-top:13px}a:hover{background:#383b42}a:focus-visible{outline:3px solid #a9434b;outline-offset:4px}
+    footer{border-top:1px solid #ded9d0;margin-top:35px;padding-top:20px;font-size:11px;color:#79757b;line-height:1.7}
+    @media(max-width:420px){body{padding:16px}main{padding:28px 24px}.brand{margin-bottom:30px}footer{margin-top:28px}}
+    @media(prefers-color-scheme:dark){:root{background:#15171b;color:#f0ede7}main{background:#1e2025;border-color:#393b40;box-shadow:0 24px 70px #0002}.brand small,p{color:#b2afb5}.status{color:#d9949a}a{background:#eeeae3;color:#202228}a:hover{background:#fff}footer{border-color:#3b3c42;color:#aaa6ae}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><img src="./assets/icons/siga-rdc-192.png" alt="" width="62" height="62"><div><b>SIGA</b><small>BUREAU ADMINISTRATIF · DANTIC</small></div></div>
+    <div class="status">Connexion interrompue</div>
+    <h1>Retrouvons votre<br>espace de travail.</h1>
+    <p>Une première ouverture avec une connexion est nécessaire pour préparer SIGA à un usage hors ligne.</p>
+    <p>Vos données déjà enregistrées restent dans ce navigateur. Dès que la connexion revient, vous pouvez rouvrir votre bureau.</p>
+    <a href="./">Réessayer <span aria-hidden="true">↗</span></a>
+    <footer>Démonstration locale · Aucune synchronisation avec un serveur.<br>Système intégré de gestion administrative</footer>
+  </main>
+</body>
+</html>

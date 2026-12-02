@@ -1,4 +1,4 @@
-/* Dedicated install, offline and mandatory safe-update lifecycle for Palatin. */
+/* Dedicated install, offline and mandatory safe-update lifecycle for SIGA. */
 (() => {
   'use strict';
   const scriptURL = document.currentScript?.src || new URL('assets/pwa.js', document.baseURI).href;
@@ -24,7 +24,7 @@
       dialog = document.createElement('dialog');
       dialog.id = 'pwa-update-dialog'; dialog.className = 'pwa-update-dialog';
       dialog.setAttribute('aria-labelledby', 'pwa-update-title'); dialog.setAttribute('aria-describedby', 'pwa-update-description'); dialog.setAttribute('closedby', 'none');
-      dialog.innerHTML = `<div class="pwa-update-content"><div class="pwa-update-symbol" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></div><p class="eyebrow">PALATIN · MISE À JOUR</p><h2 id="pwa-update-title">Une nouvelle version est prête.</h2><p id="pwa-update-description">Installez cette mise à jour pour poursuivre avec la dernière version de Palatin.</p><div class="pwa-update-version">Version prête à installer</div><div class="pwa-update-work">Vos brouillons et votre espace sont protégés avant le rechargement.</div><p class="pwa-update-message" data-pwa-update-message role="alert"></p><div class="pwa-update-actions"><button class="btn pwa-update-primary" type="button" data-update><span class="pwa-update-spinner" data-pwa-update-spinner hidden aria-hidden="true"></span><span data-pwa-update-label>Installer la mise à jour</span></button><button class="btn alt" type="button" data-pwa-export hidden>Exporter les brouillons</button></div></div>`;
+      dialog.innerHTML = `<div class="pwa-update-content"><div class="pwa-update-symbol" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></div><p class="eyebrow">SIGA · MISE À JOUR</p><h2 id="pwa-update-title">Une nouvelle version est prête.</h2><p id="pwa-update-description">Installez cette mise à jour pour poursuivre avec la dernière version de SIGA.</p><div class="pwa-update-version">Version prête à installer</div><div class="pwa-update-work">Vos brouillons et votre espace sont protégés avant le rechargement.</div><p class="pwa-update-message" data-pwa-update-message role="alert"></p><div class="pwa-update-actions"><button class="btn pwa-update-primary" type="button" data-update><span class="pwa-update-spinner" data-pwa-update-spinner hidden aria-hidden="true"></span><span data-pwa-update-label>Installer la mise à jour</span></button><button class="btn alt" type="button" data-pwa-export hidden>Exporter les brouillons</button></div></div>`;
       document.body.append(dialog);
       dialog.addEventListener('cancel', event => { event.preventDefault(); event.stopPropagation(); });
       dialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); } }, true);
@@ -66,8 +66,8 @@
   async function install() {
     if (!deferredInstall || state.installed) return false;
     const prompt = deferredInstall; deferredInstall = null; state.installable = false; refreshUI();
-    try { await prompt.prompt(); const result = await prompt.userChoice; if (result.outcome === 'accepted') notify('Installation demandée. Retrouvez Palatin parmi vos applications.'); return result.outcome === 'accepted'; }
-    catch { notify('Vous pouvez installer Palatin depuis le menu de votre navigateur.'); return false; }
+    try { await prompt.prompt(); const result = await prompt.userChoice; if (result.outcome === 'accepted') notify('Installation demandée. Retrouvez SIGA parmi vos applications.'); return result.outcome === 'accepted'; }
+    catch { notify('Vous pouvez installer SIGA depuis le menu de votre navigateur.'); return false; }
   }
   function editsOrDialogOpen() { return (typeof hasUnsaved === 'function' && hasUnsaved()) || Boolean(document.querySelector('#modal:not([hidden]), dialog[open]:not(#pwa-update-dialog)')); }
   async function prepareBackup() {
@@ -118,7 +118,7 @@
       dialog.id = 'pwa-help-dialog';
       dialog.className = 'pwa-help-dialog';
       dialog.setAttribute('aria-labelledby', 'pwa-help-title');
-      dialog.innerHTML = `<div class="pwa-help-content"><div class="pwa-help-brand"><img src="${new URL('assets/icons/palatin-rdc-192.png', baseURL).href}" alt="" width="56" height="56"><span>PALATIN</span></div><h2 id="pwa-help-title">Votre application, à portée de main.</h2><p>Une icône graphite et or, un espace distinct, et vos espaces de travail accessibles hors ligne après une première ouverture connectée.</p><ol><li><b>Chrome ou Edge</b><span>Ouvrez le menu du navigateur et choisissez « Installer Palatin » ou « Installer cette application » lorsque cette option est proposée.</span></li><li><b>iPhone ou iPad</b><span>Ouvrez le menu Partager, puis « Ajouter à l’écran d’accueil ». L’intitulé dépend de votre navigateur.</span></li></ol><p class="note">L’installation ne synchronise pas les données entre appareils. Les courriers et signatures restent une démonstration dans ce navigateur.</p><div class="pwa-help-actions"><button class="btn" type="button" data-pwa-close>J’ai compris</button></div></div>`;
+      dialog.innerHTML = `<div class="pwa-help-content"><div class="pwa-help-brand"><img src="${new URL('assets/icons/siga-rdc-192.png', baseURL).href}" alt="" width="56" height="56"><span>SIGA</span></div><h2 id="pwa-help-title">Votre application, à portée de main.</h2><p>Votre bureau administratif dans une application dédiée, avec vos espaces de travail accessibles hors ligne après une première ouverture connectée.</p><ol><li><b>Chrome ou Edge</b><span>Ouvrez le menu du navigateur et choisissez « Installer SIGA » ou « Installer cette application » lorsque cette option est proposée.</span></li><li><b>iPhone ou iPad</b><span>Ouvrez le menu Partager, puis « Ajouter à l’écran d’accueil ». L’intitulé dépend de votre navigateur.</span></li></ol><p class="note">L’installation ne synchronise pas les données entre appareils. Les courriers et signatures restent une démonstration dans ce navigateur.</p><div class="pwa-help-actions"><button class="btn" type="button" data-pwa-close>J’ai compris</button></div></div>`;
       document.body.append(dialog);
       dialog.addEventListener('close', () => { if (helpFocus?.isConnected) helpFocus.focus(); });
       dialog.addEventListener('click', event => {
@@ -131,7 +131,7 @@
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal();
     } else {
-      window.alert('Installer Palatin : utilisez le menu de votre navigateur, ou Partager puis Ajouter à l’écran d’accueil sur iPhone et iPad.');
+      window.alert('Installer SIGA : utilisez le menu de votre navigateur, ou Partager puis Ajouter à l’écran d’accueil sur iPhone et iPad.');
     }
   }
 

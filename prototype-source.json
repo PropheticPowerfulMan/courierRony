@@ -1,0 +1,16 @@
+{
+  "source": "DANTIC_SIGA_prototype_v8.html",
+  "sha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f",
+  "bytes": 231787,
+  "integratedOn": "2026-12-02",
+  "runtime": [
+    "assets/siga-core.js",
+    "assets/siga-base.css"
+  ],
+  "changes": [
+    "SIGA shell and design",
+    "Absences module disabled",
+    "transactional storage and validation",
+    "finance, office, PWA and recovery retained"
+  ]
+}

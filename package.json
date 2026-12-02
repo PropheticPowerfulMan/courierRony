@@ -1,13 +1,15 @@
 {
-  "name": "palatin-bureau",
-  "version": "2.2.0",
+  "name": "siga-dantic",
+  "version": "3.0.0",
   "private": true,
-  "description": "Démonstration de gestion des courriers de service DANTIC",
+  "description": "SIGA — système intégré de gestion administrative DANTIC, fondé sur le prototype v8",
   "scripts": {
     "dev": "node scripts/serve.cjs",
     "test": "node --test tests/*.test.cjs",
     "check": "node scripts/check.cjs",
     "build": "node scripts/build.cjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

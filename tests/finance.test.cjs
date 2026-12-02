@@ -75,7 +75,7 @@ test('malformed persisted data is rejected before use',()=>{
 
 test('local persistence failures roll back both money and audit changes and allow retry',()=>{
  let fail=true,saved=null;
- const storage={getItem:()=>null,setItem:(key,value)=>{assert.equal(key,'courier_rony_finance_v1');if(fail)throw Error('quota exceeded');saved=value}};
+ const storage={getItem:()=>null,setItem:(key,value)=>{assert.equal(key,'siga_finance_v1');if(fail)throw Error('quota exceeded');saved=value}};
  const store=finance.createStore(storage,state(),bureaus,users),before=JSON.stringify(store.read());
  const first=store.transact(data=>finance.saveExpense(data,agent,input(),bureaus));
  assert.equal(first.ok,false);assert.match(first.error,/Enregistrement local impossible/);assert.equal(JSON.stringify(store.read()),before);assert.equal(saved,null);
@@ -83,12 +83,12 @@ test('local persistence failures roll back both money and audit changes and allo
  const malformed=finance.createStore({getItem:()=>'{invalid',setItem(){}},state(),bureaus,users);assert.ok(malformed.issue());assert.equal(malformed.read().budgets.length,2);
 });
 
-test('finance loads before views/actions and renders every account without DOM side effects',()=>{
+test('finance integrates with the SIGA v8 core and renders every account without DOM side effects',()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  const storage=new Map();
- const context={Date,console,Intl,window:{},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
+ const context={Date,console,Intl,setTimeout:()=>0,clearTimeout(){},addEventListener(){},window:{},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
  vm.createContext(context);
- for(const file of ['data.js','workflow.js','finance.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file),'utf8'),context,{filename:file});
+ for(const file of ['siga-core.js','finance.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file),'utf8'),context,{filename:file});
  const ids=vm.runInContext('USERS.map(user=>user.id)',context);
  for(const id of ids){vm.runInContext(`U=USERS.find(user=>user.id===${JSON.stringify(id)})`,context);const html=context.window.CourierFinance.render();assert.match(html,/Frais de fonctionnement/);assert.match(html,/CDF/);assert.match(html,/USD/);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('undefined'))}
 });

@@ -1,0 +1,153 @@
+/* SIGA : espace de travail, navigation et intégration du prototype v8. */
+let editBaseline = '', reviewDirty = false, sigaTrackedEditor = null;
+const themeButton = () => `<button class="theme-toggle icon-button" data-theme-toggle type="button" aria-label="Changer le thème" aria-pressed="false"><span class="theme-moon">${icon('moon')}</span><span class="theme-sun">${icon('sun')}</span><span class="theme-label">Apparence</span></button>`;
+const hasUnsaved = () => Boolean(V.screen === 'edit' && E && JSON.stringify(E) !== editBaseline || reviewDirty || window.CourierFinance?.hasUnsaved?.() || window.CourierOffice?.hasUnsaved?.());
+const confirmLeave = () => !hasUnsaved() || confirm('Des modifications ne sont pas enregistrées. Quitter cette fenêtre ?');
+function closeModal() { const modal = document.getElementById('modal'); if (!modal) return; modal.hidden = true; if (modal.open) modal.close(); }
+const sigaModuleNames = { courrier: 'Courriers', personnel: 'Personnel', organigramme: 'Organigramme', 'agent-bureau': 'Mon bureau', archives: 'Archives', workflow: 'Circuits de validation', reporting: 'Rapports & activité', administration: 'Administration', finance: 'Frais de fonctionnement', office: 'Organisation du bureau' };
+const sigaModuleIcons = { courrier: 'mail', personnel: 'user', organigramme: 'grid', 'agent-bureau': 'grid', archives: 'file', workflow: 'shield', reporting: 'chart', administration: 'grid', finance: 'wallet', office: 'briefcase' };
+function sigaAvailableModules() {
+  const common = U?.role === 'agent' ? ['courrier', 'agent-bureau'] : U?.role === 'hier' ? ['courrier', 'organigramme'] : ['courrier', 'personnel', 'organigramme', 'archives', 'workflow', 'reporting', 'administration'];
+  return common.concat('finance', 'office');
+}
+const sigaInitials = () => U.name.replace(/^(Mr|Mme|Dr)\s+/, '').split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('');
+function sigaSidebar() {
+  const module = ['finance', 'office'].includes(V.screen) ? V.screen : SIGA_MOD;
+  const button = key => `<button data-siga="${key}" title="${sigaModuleNames[key]}" aria-label="${sigaModuleNames[key]}" ${module === key ? 'aria-current="page"' : ''}>${icon(sigaModuleIcons[key])}<span>${sigaModuleNames[key]}</span>${key === 'courrier' && cnt(U.role) ? `<b class="siga-nav-count">${cnt(U.role)}</b>` : ''}</button>`;
+  return `<div class="siga-sidebar sidebar"><div class="siga-logo"><img src="./assets/emblem-rdc.jpg" alt="Emblème de la RDC" width="44" height="44"><span><strong>SIGA<span class="siga-logo-dot">.</span></strong><small>DANTIC · ADMINISTRATION</small></span><button class="sidebar-collapse icon-button" data-menu-toggle aria-label="Réduire le menu" aria-controls="roles">${icon('menu')}</button></div><p class="siga-nav-label">ESPACE ADMINISTRATIF</p><nav class="siga-nav" aria-label="Modules SIGA">${sigaAvailableModules().filter(key => !['finance', 'office'].includes(key)).map(button).join('')}</nav><p class="siga-nav-label">MON QUOTIDIEN</p><nav class="siga-nav" aria-label="Outils du bureau">${button('finance')}${button('office')}</nav><div class="siga-sidebar-bottom"><div class="siga-side-tools">${themeButton()}<button class="icon-button" data-install-help aria-label="Installer SIGA" title="Installer SIGA">${icon('download')}</button></div><div class="siga-local-note">${icon('shield', 16)}<span>Espace de démonstration<small>Données conservées sur cet appareil</small></span></div><div class="siga-profile"><span class="siga-avatar">${esc(sigaInitials())}</span><span><b>${esc(U.name.replace(/^(Mr|Mme|Dr)\s+/, ''))}</b><small>${esc(ROLES[U.role].n)}</small></span><button class="icon-button" data-act="logout" title="Se déconnecter" aria-label="Se déconnecter">${icon('logout')}</button></div></div></div>`;
+}
+function sigaTopbar() {
+  const module = ['finance', 'office'].includes(V.screen) ? V.screen : SIGA_MOD;
+  return `<div class="siga-topbar workspace-topbar"><div class="siga-topbar-leading"><button class="menu-toggle icon-button" data-menu-toggle aria-controls="roles" aria-label="Ouvrir le menu">${icon('menu')}</button><span class="siga-breadcrumb">Espace DANTIC <span>/</span> <b>${sigaModuleNames[module] || 'Courriers'}</b></span></div><button class="siga-search-launch" data-command-open>${icon('search', 18)}<span>Rechercher ou accéder à un module</span><kbd>Ctrl K</kbd></button><div class="siga-topbar-tools"><span class="connection-pill" data-connection-status>En ligne</span>${themeButton()}<button class="icon-button" data-install-help title="Installer SIGA" aria-label="Installer SIGA">${icon('download')}</button><span class="siga-avatar" aria-hidden="true">${esc(sigaInitials())}</span></div></div>`;
+}
+function sigaWelcome() {
+  const records = vis(), pending = cnt(U.role), drafts = records.filter(r => ['brouillon', 'retourne'].includes(r.status)).length, completed = records.filter(r => SIGNED.includes(r.status)).length;
+  const first = U.prof?.nom?.split(/\s+/).at(-1) || U.name.replace(/^(Mr|Mme|Dr)\s+/, '').split(/\s+/).at(-1);
+  const metrics = [['mail', records.length, 'Courriers suivis', 'Dans votre périmètre'], ['clock', pending, 'Actions en attente', 'À traiter dans votre rôle'], ['file', drafts, 'Brouillons & retours', 'Prêts à reprendre'], ['check', completed, 'Courriers validés', 'Signature de direction reçue']];
+  return `<section class="siga-overview"><div class="siga-overview-copy"><p class="eyebrow">VOTRE ESPACE DE TRAVAIL</p><h1>Bonjour, ${esc(first)}<span>.</span></h1><p>Les bons dossiers, au bon endroit. Retrouvez l’essentiel de votre activité administrative.</p><div class="siga-quick-actions">${U.prof && U.role !== 'dir' ? `<button class="btn" data-go="new">${icon('plus', 18)} Nouveau courrier</button>` : ''}<button class="btn alt" data-route-search>${icon('search', 18)} Rechercher un dossier</button></div></div><aside class="siga-overview-aside"><span class="siga-date">${icon('calendar', 18)}${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span><strong>Une vue claire.<br>Une action à la fois.</strong><span class="siga-role-pill">${esc(ROLES[U.role].n)}</span><span class="siga-overview-art" aria-hidden="true"></span></aside></section><section class="siga-metrics" aria-label="Indicateurs de votre espace">${metrics.map(([name, value, label, hint], index) => `<article class="siga-metric" data-tone="${['blue', 'red', 'gold', 'green'][index]}"><span class="siga-metric-label">${label}${icon(name, 18)}</span><b>${String(value).padStart(2, '0')}</b><small>${hint}</small></article>`).join('')}</section>`;
+}
+function sigaLogin() {
+  const defaultUser = USERS[0];
+  return `<div class="siga-login"><section class="siga-login-intro"><img class="siga-login-watermark" src="./assets/emblem-rdc.jpg" alt="" aria-hidden="true"><div class="siga-login-brand"><img src="./assets/emblem-rdc.jpg" alt="Emblème de la République démocratique du Congo" width="60" height="60"><span><strong>SIGA<span>.</span></strong><small>DANTIC</small></span></div><p class="eyebrow">SYSTÈME INTÉGRÉ DE GESTION ADMINISTRATIVE</p><h1>L’administration,<br>en <em>clair.</em></h1><p class="siga-login-description">Courriers, personnel et ressources du bureau. Un espace cohérent pour organiser le travail et suivre chaque dossier.</p><div class="siga-login-preview" aria-hidden="true"><div><span>VOTRE BUREAU, CONNECTÉ</span><i>Démo</i></div><strong>Chaque dossier<br>trouve sa place.</strong><div class="siga-preview-lines"><span></span><span></span><span></span></div><div class="siga-preview-modules"><b>${icon('mail', 19)} Courriers</b><b>${icon('grid', 19)} Personnel</b><b>${icon('wallet', 19)} Ressources</b></div></div><div class="siga-login-motto"><span>JUSTICE</span><span>PAIX</span><span>TRAVAIL</span></div></section><section class="siga-login-main"><div class="siga-login-utilities">${themeButton()}<button class="icon-button" data-install-help title="Installer SIGA" aria-label="Installer SIGA">${icon('download')}</button></div><div class="siga-login-card"><p class="eyebrow">BIENVENUE DANS SIGA</p><h2>Ouvrir mon espace</h2><p>Choisissez un profil pour découvrir son espace de travail.</p><div class="siga-role-options">${[['agent1', 'Agent', 'user'], ['sec1', 'Secrétariat', 'mail'], ['cb1', 'Supérieur', 'shield'], ['dir', 'Direction', 'briefcase']].map(([id, label, name], i) => `<button type="button" data-fill="${id}" aria-pressed="${i === 0}">${icon(name, 19)}<span>${label}</span></button>`).join('')}</div><form id="lf"><label for="lu">Identifiant de démonstration<input id="lu" value="${defaultUser.u}" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label for="lp">Mot de passe<span class="siga-password"><input id="lp" value="${defaultUser.p}" type="password" autocomplete="current-password" required><button type="button" data-password aria-label="Afficher le mot de passe">${icon('eye', 18)}</button></span></label><p class="err" id="lerr" role="alert"></p><button class="btn siga-login-submit" type="submit">Accéder à mon espace</button></form><div class="siga-login-notice">${icon('shield', 18)}<p><b>Une démonstration à explorer.</b><br>Identifiants de test uniquement. Courriers, signatures et paiements simulés ; données locales à ce navigateur.</p></div><details class="siga-demo-accounts"><summary>Tous les profils de démonstration</summary><div>${USERS.map(u => `<article><span><b>${esc(u.name)}</b><small>${esc(ROLES[u.role].n)}</small><code>${u.u}</code></span><button class="btn alt" data-fill="${u.id}">Utiliser</button></article>`).join('')}</div></details></div><span class="siga-login-footer">RÉPUBLIQUE DÉMOCRATIQUE DU CONGO · DANTIC</span></section></div>`;
+}
+function sigaEditorSwitch() { return `<div class="editor-view-switch" role="group" aria-label="Affichage du courrier"><button data-editor-view="form" aria-pressed="${V.screen !== 'view'}">${icon('file', 17)} ${V.screen === 'edit' ? 'Rédaction' : 'Suivi & contrôles'}</button><button data-editor-view="preview" aria-pressed="${V.screen === 'view'}">${icon('eye', 17)} Aperçu A4</button></div>`; }
+function sigaLibraryStatus() {
+  const input = document.querySelector('[data-dfile]'); if (!input) return;
+  let status = document.getElementById('siga-file-status');
+  if (!status) { status = document.createElement('p'); status.id = 'siga-file-status'; status.className = 'note'; status.setAttribute('role', 'status'); input.after(status); }
+  status.textContent = LIBF.loading ? 'Lecture de la pièce en cours…' : LIBF.loadError ? LIBF.loadError : LIBF.data && LIBF.name ? 'Pièce prête à enregistrer : ' + LIBF.name : '';
+}
+window.SigaLibraryStatus = sigaLibraryStatus;
+function sigaLegacyData() {
+  const records = {};
+  try {
+    for (const key of ['courier_rony_v1', 'courier_rony_finance_v1', 'courier_rony_office_v1']) { const raw = localStorage.getItem(key); if (raw) { try { records[key] = JSON.parse(raw); } catch (_) { records[key] = raw; } } }
+    const pending = sessionStorage.getItem('palatin_update_recovery_v1'); if (pending) { try { records.pendingDraft = JSON.parse(pending); } catch (_) { records.pendingDraft = pending; } }
+  } catch (_) {}
+  return records;
+}
+function sigaPostProcess(container) {
+  container.querySelectorAll('.siga-table').forEach(table => { if (!table.parentElement.classList.contains('siga-table-scroll')) { const wrapper = document.createElement('div'); wrapper.className = 'siga-table-scroll'; table.before(wrapper); wrapper.append(table); } });
+  container.querySelectorAll('.card').forEach(card => { const button = card.querySelector('[data-open]'); if (button) { const record = byId(Number(button.dataset.open)); if (record) { card.dataset.status = record.status; const label = card.querySelector('.ct > b'); if (label) label.insertAdjacentHTML('afterbegin', `<span class="siga-document-icon">${icon(record.tpl === 'conge' ? 'calendar' : 'file', 19)}</span>`); } } });
+  container.querySelectorAll('iframe').forEach(frame => { frame.title ||= 'Aperçu du document'; frame.setAttribute('sandbox', 'allow-same-origin'); });
+  window.SigaTables?.mount(container);
+  sigaLibraryStatus();
+  if (SIGA_MOD === 'administration' && SIGA_ADMIN_TAB === 'cadre') container.querySelectorAll('.siga-page > fieldset').forEach(fieldset => {
+    const section = document.createElement('details'), summary = document.createElement('summary');
+    section.className = 'siga-form-section'; summary.textContent = fieldset.querySelector('legend')?.textContent || 'Référentiel';
+    fieldset.before(section); section.append(summary, fieldset);
+  });
+  if (SIGA_MOD === 'administration' && SIGA_ADMIN_TAB === 'backup' && Object.keys(sigaLegacyData()).length) container.querySelector('.siga-page')?.insertAdjacentHTML('beforeend', '<fieldset><legend>Votre ancienne version</legend><p>Les données de Palatin sont conservées séparément sur cet appareil. Téléchargez-les pour les récupérer sans les mélanger aux nouvelles identités SIGA.</p><button class="btn alt" data-export-legacy>Exporter les données de Palatin</button></fieldset>');
+}
+const sigaOriginalBuildForm = buildForm;
+buildForm = function () {
+  sigaOriginalBuildForm();
+  const tabs = document.getElementById('tabs');
+  if (tabs) tabs.innerHTML = `<label class="siga-template-label">Type de courrier<select data-siga-template>${allowedDraftTypes().map(key => `<option value="${key}"${E.tpl === key ? ' selected' : ''}>${T[key].l}</option>`).join('')}</select></label>`;
+  document.querySelectorAll('#form > fieldset').forEach((fieldset, index) => { const detail = document.createElement('details'); detail.className = 'siga-form-section form-section'; detail.open = index === 0; const title = fieldset.querySelector('legend')?.textContent || 'Informations'; const summary = document.createElement('summary'); summary.textContent = title; fieldset.before(detail); detail.append(summary, fieldset); });
+};
+const sigaOriginalAutoSave = sigaAutoSaveDraft;
+sigaAutoSaveDraft = function () { const result = sigaOriginalAutoSave(); if (result !== false && E && V.screen === 'edit') { editBaseline = JSON.stringify(E); const badge = document.querySelector('[data-draft-status]'); if (badge) badge.textContent = 'Brouillon enregistré'; } return result; };
+render = function () {
+  const allowed = sigaAvailableModules();
+  if (U && !allowed.includes(SIGA_MOD)) SIGA_MOD = 'courrier';
+  if (U && !window.sigaLaunchHandled) { const requested = new URLSearchParams(location.search).get('section'); if (['finance', 'office'].includes(requested)) { SIGA_MOD = requested; V.screen = requested; } window.sigaLaunchHandled = true; }
+  document.body.classList.toggle('authenticated', Boolean(U));
+  document.body.dataset.sigaModule = SIGA_MOD;
+  if (!U) { window.PalatinCorrespondence?.dismiss(); document.getElementById('roles').innerHTML = ''; document.getElementById('app').className = ''; document.getElementById('app').innerHTML = sigaLogin(); document.title = 'SIGA · DANTIC'; window.CourierExperience?.refreshUI(); window.CourierPWA?.refreshUI(); return; }
+  if (['finance', 'office'].includes(V.screen)) SIGA_MOD = V.screen;
+  document.getElementById('roles').innerHTML = sigaSidebar();
+  const inRecord = SIGA_MOD === 'courrier' && ['edit', 'view', 'review'].includes(V.screen);
+  if (inRecord && !window.PalatinCorrespondence?.isActive()) window.PalatinCorrespondence?.begin();
+  if (inRecord) {
+    if (V.screen === 'edit' && E !== sigaTrackedEditor) { sigaTrackedEditor = E; editBaseline = JSON.stringify(E); reviewDirty = false; }
+    const content = { agent: vAgent, sec: vSec, hier: vHier, dir: vDir }[U.role]();
+    const dialog = window.PalatinCorrespondence.paint(content); dialog.classList.add('siga-record-dialog');
+    document.body.dataset.editorView = V.screen === 'view' ? 'preview' : 'form';
+    dialog.querySelector('.bar')?.insertAdjacentHTML('afterend', sigaEditorSwitch());
+    if (V.screen === 'edit') { buildForm(); fillPaper(E); dialog.querySelector('.correspondence-dialog-tools')?.insertAdjacentHTML('afterbegin', '<small data-draft-status>Brouillon local</small>'); } else fillPaper(byId(V.id));
+    sigaPostProcess(dialog);
+    document.title = (V.screen === 'edit' ? 'Rédaction du courrier' : T[byId(V.id).tpl].l) + ' · SIGA';
+  } else {
+    window.PalatinCorrespondence?.dismiss(); reviewDirty = false; editBaseline = ''; sigaTrackedEditor = null;
+    const content = SIGA_MOD === 'finance' ? window.CourierFinance?.render() : SIGA_MOD === 'office' ? window.CourierOffice?.render() : SIGA_MOD === 'courrier' ? { agent: vAgent, sec: vSec, hier: vHier, dir: vDir }[U.role]() : sigaRenderModule();
+    const app = document.getElementById('app'); app.className = 'siga-workspace'; app.innerHTML = sigaTopbar() + `<div class="siga-workspace-content">${SIGA_MOD === 'courrier' && V.tab === 0 ? sigaWelcome() : ''}${content || '<div class="page"><p>Cet espace n’est pas disponible.</p></div>'}</div>`;
+    sigaPostProcess(app);
+    if (SIGA_MOD === 'finance') window.CourierFinance?.afterRender();
+    if (SIGA_MOD === 'office') window.CourierOffice?.afterRender();
+    document.title = (sigaModuleNames[SIGA_MOD] || 'Bureau administratif') + ' · SIGA';
+    scrollTo(0, 0);
+  }
+  window.CourierExperience?.refreshUI(); window.CourierPWA?.refreshUI();
+};
+function sigaNavigate(module, search = false) {
+  if (!U || !sigaAvailableModules().includes(module) || !confirmLeave()) return;
+  clearTimeout(SIGA_draftTimer); closeModal(); window.CourierFinance?.close(true); window.CourierOffice?.close(true); window.PalatinCorrespondence?.dismiss();
+  SIGA_MOD = module; V.screen = ['finance', 'office'].includes(module) ? module : 'list'; V.id = null; V.tab = 0; reviewDirty = false;
+  if (module === 'administration') SIGA_ADMIN_TAB = 'cadre';
+  render();
+  if (search) [...document.querySelectorAll('.page [data-tab]')].find(button => /recherche/i.test(button.textContent))?.click();
+  return true;
+}
+function sigaCommand(query = '') {
+  let dialog = document.getElementById('siga-command-dialog');
+  if (!dialog) { dialog = document.createElement('dialog'); dialog.id = 'siga-command-dialog'; dialog.className = 'siga-command-dialog'; dialog.setAttribute('aria-labelledby', 'siga-command-title'); dialog.innerHTML = `<div class="siga-command-head"><h2 id="siga-command-title">Accès rapide</h2><button class="icon-button" data-command-close aria-label="Fermer">${icon('close')}</button></div><label class="sr-only" for="siga-command-input">Rechercher un module ou un courrier</label><input id="siga-command-input" placeholder="Un module, un nom, une référence…" autocomplete="off"><div id="siga-command-results"></div><small>Échap pour fermer · Accès limité à votre périmètre</small>`; document.body.append(dialog); dialog.addEventListener('click', event => { if (event.target.closest('[data-command-close]')) dialog.close(); }); dialog.querySelector('input').addEventListener('input', event => sigaCommandResults(event.target.value)); }
+  dialog.querySelector('input').value = query; sigaCommandResults(query); if (!dialog.open) dialog.showModal(); dialog.querySelector('input').focus();
+}
+function sigaCommandResults(query) {
+  const q = query.trim().toLocaleLowerCase('fr-FR');
+  const modules = sigaAvailableModules().filter(key => !q || sigaModuleNames[key].toLocaleLowerCase('fr-FR').includes(q));
+  const records = q ? vis().filter(r => `${refOf(r)} ${T[r.tpl].l} ${r.v.nom}`.toLocaleLowerCase('fr-FR').includes(q)).slice(0, 6) : [];
+  document.getElementById('siga-command-results').innerHTML = modules.map(key => `<button data-command-module="${key}">${icon(sigaModuleIcons[key])}<span>${sigaModuleNames[key]}</span><small>Module</small></button>`).join('') + records.map(r => `<button data-command-record="${r.id}">${icon('file')}<span>${esc(T[r.tpl].l)}<small>${esc(refOf(r))} · ${esc(r.v.nom)}</small></span></button>`).join('') + (!modules.length && !records.length ? '<p>Aucun résultat dans votre espace.</p>' : '');
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('button'); if (!button) return;
+  const d = button.dataset;
+  if (button.hasAttribute('data-export-legacy')) { event.stopImmediatePropagation(); if (!U || !['sec', 'dir'].includes(U.role)) return; sigaDownload('SIGA_ancienne_version_' + todayS() + '.json', JSON.stringify({ application: 'Palatin', exportedAt: new Date().toISOString(), data: sigaLegacyData() }, null, 2)); return; }
+  if (d.siga) { event.stopImmediatePropagation(); sigaNavigate(d.siga); return; }
+  if (button.hasAttribute('data-route-search')) { event.stopImmediatePropagation(); sigaNavigate('courrier', true); return; }
+  if (button.hasAttribute('data-command-open')) { event.stopImmediatePropagation(); sigaCommand(); return; }
+  if (d.commandModule || d.commandRecord) { event.stopImmediatePropagation(); document.getElementById('siga-command-dialog').close(); if (d.commandModule) sigaNavigate(d.commandModule); else { if (!sigaNavigate('courrier')) return; const record = byId(Number(d.commandRecord)); if (record) { const trigger = document.createElement('button'); trigger.dataset.open = record.id; document.body.append(trigger); trigger.click(); trigger.remove(); } } return; }
+  if (button.hasAttribute('data-password')) { const input = document.getElementById('lp'), showing = input.type === 'password'; input.type = showing ? 'text' : 'password'; button.setAttribute('aria-pressed', showing); button.setAttribute('aria-label', showing ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); return; }
+  if (d.fill) { document.querySelectorAll('.siga-role-options button').forEach(control => control.setAttribute('aria-pressed', String(control === button))); }
+  if (d.go || d.open || d.tab !== undefined || d.act === 'logout') {
+    if (!confirmLeave()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    clearTimeout(SIGA_draftTimer);
+    if (d.open || d.go && !['list', 'report-request'].includes(d.go)) { if (['finance', 'office'].includes(V.screen)) { SIGA_MOD = 'courrier'; V.screen = 'list'; render(); } window.PalatinCorrespondence?.begin(); }
+    if (d.act === 'logout') { window.CourierFinance?.close(true); window.CourierOffice?.close(true); closeModal(); window.PalatinCorrespondence?.dismiss(); SIGA_MOD = 'courrier'; reviewDirty = false; }
+  }
+}, true);
+document.addEventListener('input', event => { if (event.target.hasAttribute('data-c') || event.target.hasAttribute('data-chk') || event.target.closest('#paper[contenteditable="true"]')) reviewDirty = true; });
+document.addEventListener('change', event => { if (event.target.hasAttribute('data-siga-template') && E && allowedDraftTypes().includes(event.target.value)) { E.tpl = event.target.value; buildForm(); fillPaper(E); clearTimeout(SIGA_draftTimer); SIGA_draftTimer = setTimeout(sigaAutoSaveDraft, 650); } });
+document.addEventListener('keydown', event => { if (document.querySelector('#pwa-update-dialog[open]')) return; if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && U) { event.preventDefault(); sigaCommand(); } if (event.key === 'Escape' && !document.getElementById('modal').hidden) { event.preventDefault(); closeModal(); } });
+window.addEventListener('beforeunload', event => { if (hasUnsaved() && !window.PalatinReloadAuthorized) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('courier:pwa-state', event => { if (event.detail.updateAvailable) clearTimeout(SIGA_draftTimer); });
+const sigaModal = document.getElementById('modal');
+new MutationObserver(() => {
+  if (sigaModal.hidden) { if (sigaModal.open) sigaModal.close(); return; }
+  const title = sigaModal.querySelector('h3'); if (title) { title.id = 'siga-modal-title'; sigaModal.setAttribute('aria-labelledby', title.id); }
+  sigaPostProcess(sigaModal);
+  if (!sigaModal.open) sigaModal.showModal();
+}).observe(sigaModal, { attributes: true, attributeFilter: ['hidden'], childList: true });
+sigaModal.addEventListener('close', () => { sigaModal.hidden = true; });
+const icon=(name,size=20)=>{const paths={wallet:'M3 6h17v14H3z M3 6V4h14v2 M15 11h6v5h-6z',briefcase:'M3 7h18v14H3z M8 7V3h8v4 M3 12h18 M10 12v3h4v-3',density:'M4 5h16 M4 10h16 M4 15h16 M4 20h16',sun:'M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',moon:'M20.8 13.1A9 9 0 0 1 10.9 3.2 9 9 0 1 0 20.8 13.1Z',close:'M6 6l12 12 M6 18L18 6',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',mail:'M3 5h18v14H3z M3 6l9 7 9-7',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',check:'M20 6L9 17l-5-5',clock:'M12 8v4l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',plus:'M12 5v14 M5 12h14',download:'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5',user:'M20 21v-2a7 7 0 0 0-14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',shield:'M12 2l9 4v6c0 6-9 10-9 10S3 18 3 12V6z M8 12l3 3 5-5',logout:'M9 21H4V3h5 M14 8l5 4-5 4 M8 12h11',chart:'M4 3v18h17 M8 16v-4 M13 16V8 M18 16V5',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',help:'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3 M12 17h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',calendar:'M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2',menu:'M4 6h16 M4 12h16 M4 18h16'};return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(paths[name]||paths.file).split(' M').map((x,i)=>`<path d="${i?'M':''}${x}"/>`).join('')}</svg>`};

@@ -1,9 +1,9 @@
 /* Brouillons de reprise avant mise à jour : aucune écriture dans les registres métier. */
 (function (root) {
   'use strict';
-  const KEY = 'palatin_update_recovery_v1';
-  const TAB_KEY = 'palatin_update_tab_v1';
-  const MAX_LENGTH = 1000000;
+  const KEY = 'siga_update_recovery_v1';
+  const TAB_KEY = 'siga_update_tab_v1';
+  const MAX_LENGTH = 4000000;
   const SCREENS = ['list', 'finance', 'office', 'edit', 'review', 'view'];
   const userIdValid = value => typeof value === 'string' && /^[a-z0-9_-]{1,64}$/i.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
   const nonceValid = value => typeof value === 'string' && /^[a-z0-9_-]{12,100}$/i.test(value);
@@ -46,11 +46,11 @@
       const id = token();
       if (write(session, TAB_KEY, id)) return tab = { id, durable: true };
       try {
-        const name = String(env.getWindowName?.() || ''), match = name.match(/(?:^|\n)\[palatin-update-tab:([a-z0-9_-]{12,100})\](?:\n|$)/i);
+        const name = String(env.getWindowName?.() || ''), match = name.match(/(?:^|\n)\[siga-update-tab:([a-z0-9_-]{12,100})\](?:\n|$)/i);
         if (match) return tab = { id: match[1], durable: true };
         if (name.length <= 4000 && typeof env.setWindowName === 'function') {
-          env.setWindowName(name + (name ? '\n' : '') + '[palatin-update-tab:' + id + ']');
-          if (String(env.getWindowName?.()).includes('[palatin-update-tab:' + id + ']')) return tab = { id, durable: true };
+          env.setWindowName(name + (name ? '\n' : '') + '[siga-update-tab:' + id + ']');
+          if (String(env.getWindowName?.()).includes('[siga-update-tab:' + id + ']')) return tab = { id, durable: true };
         }
       } catch (_) {}
       return tab = { id, durable: false };
@@ -138,8 +138,8 @@
       try {
         const active = collect(), pending = currentBackup().value;
         if (!active && !pending) return { ok: false, message: 'Aucun brouillon du compte actif à exporter.' };
-        const value = { version: 1, application: 'Palatin', exportedAt: env.now?.() ?? Date.now(), active, pending: pending && (!active || JSON.stringify(pending.drafts) !== JSON.stringify(active.drafts)) ? pending : null };
-        const raw = stringify(value), filename = 'palatin-brouillons-' + new Date(env.now?.() ?? Date.now()).toISOString().slice(0, 10) + '.json';
+        const value = { version: 1, application: 'SIGA', exportedAt: env.now?.() ?? Date.now(), active, pending: pending && (!active || JSON.stringify(pending.drafts) !== JSON.stringify(active.drafts)) ? pending : null };
+        const raw = stringify(value), filename = 'siga-brouillons-' + new Date(env.now?.() ?? Date.now()).toISOString().slice(0, 10) + '.json';
         if (typeof env.download !== 'function') return { ok: false, message: 'Le téléchargement local est indisponible.' };
         env.download(raw, filename);
         return { ok: true, filename };
@@ -159,6 +159,7 @@
     restoreRoute: (route, user) => {
       if (typeof V === 'undefined' || typeof render !== 'function') throw Error('L’espace de travail n’est pas prêt.');
       V = { role: user.role, screen: ['finance', 'office'].includes(route.screen) ? route.screen : 'list', tab: route.tab, id: null, me: user.me || 'cb1' };
+      if (typeof SIGA_MOD !== 'undefined') SIGA_MOD = ['finance', 'office'].includes(route.screen) ? route.screen : 'courrier';
       render();
     },
     notify: message => { if (typeof toast === 'function') toast(message); },

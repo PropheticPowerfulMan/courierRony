@@ -1,0 +1,585 @@
+/* SIGA — workbench institutionnel. Le moteur métier du prototype reste autonome. */
+:root {
+  color-scheme: light;
+  --ink: #252a32;
+  --mut: #757c88;
+  --desk: #e8edeb;
+  --line: #d7dfd8;
+  --sky: #386c9b;
+  --sun: #b28a43;
+  --red: #b3676e;
+  --surface: #f0f3ee;
+  --surface-raised: #f3f5f0;
+  --surface-soft: #e9ede7;
+  --surface-hover: #e3e9e2;
+  --blue-soft: #eaf0f7;
+  --blue-text: #3e6488;
+  --danger-soft: #f8edf0;
+  --danger-text: #9c5760;
+  --success-soft: #ebf3ee;
+  --success-text: #557562;
+  --warning-soft: #f7f2e8;
+  --warning-text: #8b7548;
+  --sidebar: #191d24;
+  --sidebar-line: #ffffff12;
+  --sidebar-text: #9ca6b5;
+  --sidebar-active: #ffffff;
+  --glass: #f0f3eeed;
+  --shadow: 0 3px 12px #1b2b4304;
+  --shadow-pop: 0 18px 70px #1c263122;
+  --focus: #386c9b;
+  --rail-width: 232px;
+  --nav-width: var(--rail-width);
+  --accent-text: var(--blue-text);
+  --gold: #7897b6;
+  --burgundy: #3b526d;
+  --focus-ring: var(--focus);
+  --shadow-soft: var(--shadow);
+  --radius: 12px;
+  --siga-shadow: var(--shadow-pop);
+  --siga-teal: var(--sky);
+  --siga-gold: var(--sun);
+  font-family: Inter, sans-serif;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6e9ef;
+  --mut: #929cae;
+  --desk: #111419;
+  --line: #2a303a;
+  --sky: #86add0;
+  --sun: #ba9b65;
+  --red: #be7e86;
+  --surface: #1a1e25;
+  --surface-raised: #20252e;
+  --surface-soft: #161a20;
+  --surface-hover: #252c36;
+  --blue-soft: #243140;
+  --blue-text: #a3bfda;
+  --danger-soft: #35242b;
+  --danger-text: #d69aa4;
+  --success-soft: #213029;
+  --success-text: #9eb8a7;
+  --warning-soft: #332d22;
+  --warning-text: #c4ae83;
+  --sidebar: #0d1015;
+  --sidebar-line: #ffffff0e;
+  --sidebar-text: #8e99aa;
+  --glass: #1a1e25e8;
+  --shadow: 0 3px 12px #0000000b;
+  --shadow-pop: 0 18px 70px #00000055;
+  --focus: #86add0;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { min-height: 100%; scroll-padding-top: 96px; }
+body { margin: 0; min-width: 320px; background: var(--desk); color: var(--ink); font: 16px/1.55 Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: 3px; z-index: 1000; pointer-events: none; background: linear-gradient(90deg, #648fb6 0 33.333%, #c0ac70 33.333% 66.666%, #a96e78 66.666% 100%); }
+button, input, select, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button, summary, a, input, select, textarea { touch-action: manipulation; }
+button, a, summary, input, select, textarea { outline-offset: 4px; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[hidden] { display: none !important; }
+::selection { background: #799fc744; }
+a { color: var(--blue-text); }
+svg { flex-shrink: 0; vertical-align: middle; }
+button svg { width: 17px; height: 17px; }
+h1, h2, h3, h4, legend { font-family: Poppins, Inter, sans-serif; color: var(--ink); }
+h2 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.35; letter-spacing: -.8px; }
+h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.25px; }
+h4 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
+small { line-height: 1.5; }
+
+/* Navigation principale */
+.siga-sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: var(--rail-width); display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--sidebar-line); color: var(--sidebar-text); transition: width .24s ease, transform .24s ease; }
+.siga-logo { display: flex; align-items: center; gap: 11px; min-height: 92px; padding: 22px 22px 20px; text-decoration: none; color: #fff; border-bottom: 1px solid var(--sidebar-line); }
+.siga-logo img { display: block; width: 40px; height: 40px; flex: 0 0 40px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+.siga-logo strong { display: block; color: #fff; font: 600 21px/1.2 Poppins, sans-serif; letter-spacing: -.5px; }
+.siga-logo small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; letter-spacing: 1.7px; color: #9ca6b5; text-transform: uppercase; white-space: nowrap; }
+.siga-sidebar .siga-nav { position: static; z-index: auto; display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 5px; padding: 23px 13px; margin: 0; overflow: auto; background: transparent; border: 0; scrollbar-width: thin; scrollbar-color: #68738633 transparent; }
+.siga-sidebar .siga-nav::before { content: "ESPACE DE TRAVAIL"; margin: 0 11px 11px; color: #707b8c; font-size: 13px; letter-spacing: 1.6px; font-weight: 650; }
+.siga-sidebar .siga-nav button { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--sidebar-text); font: 500 13px/1.4 Inter, sans-serif; text-align: left; white-space: nowrap; transform: none; transition: color .18s ease, background .18s ease, border-color .18s ease; }
+.siga-sidebar .siga-nav button:hover { color: #f2f4f8; background: #ffffff07; transform: none; }
+.siga-sidebar .siga-nav button[aria-current="true"] { background: #ffffff0d; color: #fff; border-color: #ffffff12; box-shadow: none; }
+.siga-sidebar .siga-nav button[aria-current="true"]::before { content: ""; position: absolute; left: -13px; top: 11px; bottom: 11px; width: 3px; background: #b3676e; border-radius: 0 3px 3px 0; }
+.siga-sidebar .siga-nav button svg { width: 17px; height: 17px; opacity: .8; }
+.siga-sidebar .siga-nav button[aria-current="true"] svg { opacity: 1; }
+.siga-sidebar-footer, .siga-side-footer { padding: 14px 18px 22px; border-top: 1px solid var(--sidebar-line); font-size: 13px; color: #718093; }
+.siga-sidebar-footer strong, .siga-side-footer strong { color: #c7ced9; font-size: 13px; font-weight: 500; }
+.siga-sidebar-footer p, .siga-side-footer p { margin: 4px 0; }
+.siga-sidebar-footer button, .siga-side-footer button { color: #b7c0cd; background: #ffffff07; border-color: #ffffff17; }
+.siga-workspace { min-height: 100vh; margin-left: var(--rail-width); transition: margin-left .24s ease; }
+.siga-topbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 68px; padding: 12px 30px; background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+.siga-topbar .userbar { flex: 1; min-width: 0; max-width: none; padding: 0; margin: 0; border: 0; background: transparent !important; color: var(--ink) !important; font-size: 13px; }
+.siga-topbar .userbar b { font-weight: 600; }
+.siga-topbar .userbar em { margin-left: 8px; padding: 3px 8px; background: var(--blue-soft); color: var(--blue-text); border-radius: 5px; font-size: 13px; font-weight: 500; }
+.siga-topbar .btn, .siga-topbar .ghost { min-height: 32px; padding: 7px 10px; font-size: 13px; }
+.siga-topbar-label { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; }
+.siga-topbar-label strong { color: var(--ink); font-weight: 500; }
+.siga-topbar-actions { display: flex; align-items: center; gap: 8px; }
+.siga-icon-btn, .siga-menu-toggle, .siga-theme-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--mut); cursor: pointer; }
+.siga-icon-btn:hover, .siga-menu-toggle:hover, .siga-theme-toggle:hover { color: var(--ink); background: var(--surface-hover); }
+.siga-nav-backdrop { position: fixed; inset: 0; z-index: 35; background: #11172266; backdrop-filter: blur(3px); }
+body.nav-collapsed { --rail-width: 84px; }
+.nav-collapsed .siga-logo { padding: 23px 21px; }
+.nav-collapsed .siga-logo > :not(img), .nav-collapsed .siga-nav button span, .nav-collapsed .siga-sidebar-footer > :not(button), .nav-collapsed .siga-side-footer > :not(button) { display: none; }
+.nav-collapsed .siga-sidebar .siga-nav { padding: 23px 13px; }
+.nav-collapsed .siga-sidebar .siga-nav::before { content: ""; height: 8px; margin: 0; }
+.nav-collapsed .siga-sidebar .siga-nav button { justify-content: center; gap: 0; padding: 12px; min-height: 44px; }
+.nav-collapsed .siga-sidebar .siga-nav button svg { width: 19px; height: 19px; }
+.nav-collapsed .siga-sidebar-footer, .nav-collapsed .siga-side-footer { padding: 16px; }
+
+/* Surfaces, vues et indicateurs */
+main#app { min-height: 72vh; }
+.page, .siga-page { width: 100%; max-width: 1450px; margin: 0 auto; padding: 30px 34px 38px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.siga-page > .siga-eyebrow { display: block; margin-bottom: 8px; color: var(--mut); font: 500 13px/1.4 Inter, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; }
+.siga-page > .siga-eyebrow::before { display: none; }
+.siga-page > .head { margin: 0; padding-bottom: 0; border: 0; }
+.siga-page > .head h2 { color: var(--ink); font: 600 23px/1.4 Poppins, sans-serif; letter-spacing: -.8px; }
+.siga-sub { max-width: 760px; margin: 8px 0 23px; color: var(--mut); font-size: 13px; line-height: 1.7; }
+.siga-module-note { margin: 27px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--mut); font-size: 13px; line-height: 1.7; }
+.siga-muted, .note { color: var(--mut); font-size: 13px; line-height: 1.65; }
+.note { margin: 6px 0; }
+.note b, .siga-kicker { color: var(--ink); font-weight: 600; }
+.siga-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 22px; margin-bottom: 25px; padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.siga-overview h1, .siga-overview h2 { font-size: clamp(23px, 2.4vw, 31px); line-height: 1.3; letter-spacing: -1px; }
+.siga-overview p { max-width: 580px; color: var(--mut); font-size: 13px; line-height: 1.7; }
+.siga-overview small { font-size: 13px; color: var(--mut); }
+.siga-overview-aside { display: flex; flex-direction: column; justify-content: center; padding-left: 24px; border-left: 1px solid var(--line); }
+.siga-overview .siga-eyebrow { margin-bottom: 9px; color: var(--mut); font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; }
+.siga-quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.siga-metrics, .siga-grid, .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 19px 0 24px; }
+.siga-metric, .siga-card, .kpi { position: relative; min-width: 0; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); transition: border-color .18s ease, box-shadow .18s ease; }
+.siga-card::before, .kpi::before { display: none; }
+.siga-card:hover { transform: none; border-color: #bfcad8; box-shadow: var(--shadow); }
+.siga-metric .num, .siga-card .num, .siga-metric > b, .kpi > b { display: block; margin: 5px 0 4px; color: var(--ink); font: 500 31px/1.2 Inter, sans-serif; letter-spacing: -1.2px; font-variant-numeric: tabular-nums; }
+.siga-card h3 { color: var(--ink); margin: 0 0 8px; font: 600 13px/1.5 Poppins, sans-serif; }
+.siga-metric p, .siga-card p, .siga-metric small, .kpi small { color: var(--mut); font-size: 13px; line-height: 1.6; margin: 6px 0 0; }
+.siga-metric svg { padding: 7px; width: 31px; height: 31px; border: 1px solid var(--line); background: var(--surface-soft); color: var(--blue-text); border-radius: 8px; }
+.siga-metric-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.siga-metric-head span { color: var(--mut); font-size: 13px; }
+.siga-section-heading { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px; gap: 12px; }
+.siga-section-heading h3 { margin: 0; }
+.siga-panel { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.siga-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 15px 0 18px; }
+.siga-callout, .cm { padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid #9aaec5; border-radius: 8px; margin: 15px 0 18px; background: var(--surface-soft); color: var(--mut); font-size: 13px; line-height: 1.75; }
+.siga-callout b, .cm b { color: var(--ink); font-weight: 600; }
+.siga-callout.siga-danger { border-color: color-mix(in srgb, var(--red) 25%, var(--line)); border-left-color: var(--red); background: var(--danger-soft); color: var(--danger-text); }
+.siga-callout.siga-danger b { color: inherit; }
+
+/* Boutons, onglets, saisie */
+.btn, .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 35px; padding: 8px 13px; font: 500 13px/1.4 Inter, sans-serif; text-decoration: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer; white-space: normal; transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.btn { color: #fff; background: #2a303a; border-color: #2a303a; box-shadow: 0 2px 3px #12161d0a; }
+.btn:hover { transform: none; color: #fff; background: #39424e; border-color: #39424e; box-shadow: none; }
+.btn.alt, .ghost { color: var(--ink); background: var(--surface); border: 1px solid var(--line); box-shadow: none; }
+.btn.alt:hover, .ghost:hover { color: var(--ink); border-color: #b6c1cf; background: var(--surface-hover); transform: none; box-shadow: none; }
+.btn:disabled, .ghost:disabled { opacity: .4; cursor: not-allowed; }
+html[data-theme="dark"] .btn { color: #f3f6fa; background: #435570; border-color: #435570; }
+html[data-theme="dark"] .btn:hover { background: #516786; border-color: #516786; }
+html[data-theme="dark"] .btn.alt { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 19px 0 22px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tab { min-height: 32px; border: 1px solid transparent; background: transparent; color: var(--mut); border-radius: 6px; padding: 7px 10px; font: 500 13px/1.5 Inter, sans-serif; cursor: pointer; }
+.tab:hover { color: var(--ink); background: var(--surface-hover); }
+.tab[aria-pressed="true"] { color: var(--blue-text); background: var(--blue-soft); border-color: transparent; }
+fieldset { position: relative; min-width: 0; border: 1px solid var(--line); background: var(--surface); padding: 19px 20px 17px; border-radius: 10px; margin: 0 0 17px; box-shadow: var(--shadow); }
+legend { float: none; width: auto; padding: 0 6px; margin: 0 0 7px -5px; color: var(--ink); font: 600 13px/1.5 Poppins, sans-serif; letter-spacing: -.1px; }
+fieldset > *:not(legend) { clear: none; }
+label { display: block; min-width: 0; margin: 0 0 13px; color: var(--mut); font-size: 13px; font-weight: 500; line-height: 1.6; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 37px; margin-top: 5px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px #14223602; font: 400 13px/1.5 Inter, sans-serif; transition: border-color .16s ease, box-shadow .16s ease; }
+input::placeholder, textarea::placeholder { color: #9da4af; opacity: 1; }
+input:hover, select:hover, textarea:hover { border-color: #b8c3d1; }
+input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--sky) 18%, transparent); outline-offset: 1px; border-color: var(--sky); box-shadow: none; }
+input[type="date"] { min-width: 0; }
+input[type="file"] { min-height: 41px; padding: 7px; background: var(--surface-soft); font-size: 13px; }
+input::file-selector-button { border: 1px solid var(--line); border-radius: 4px; padding: 4px 7px; background: var(--surface); color: var(--ink); font: inherit; margin-right: 8px; cursor: pointer; }
+textarea { min-height: 92px; resize: vertical; }
+label.ck { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 400; }
+label.ck input { width: 14px; height: 14px; min-height: 0; flex: 0 0 14px; margin: 0; accent-color: #47739d; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 16px; }
+.row2 { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.items .it { display: grid; grid-template-columns: minmax(0, 1fr) 72px 28px; gap: 7px; margin-bottom: 7px; }
+.items .it input { margin: 0; }
+.x { display: flex; justify-content: center; align-items: center; color: var(--danger-text); font-size: 20px; }
+.err { margin: 0 0 8px; color: var(--danger-text); font-size: 13px; }
+
+/* Registres et dossiers */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 16px; }
+.card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 10px; padding: 17px 18px; box-shadow: var(--shadow); transition: border-color .18s ease, box-shadow .18s ease; }
+.card:hover { border-color: #bac5d3; box-shadow: 0 5px 18px #23324b06; }
+.ct { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.ct > b { color: var(--ink); font: 600 13px/1.5 Poppins, sans-serif; }
+.cs { margin: 5px 0 8px; color: var(--mut); font-size: 13px; line-height: 1.6; }
+.cf { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+.cf small { color: var(--mut); font-size: 13px; }
+.cf .btn, .cf .ghost { min-height: 30px; padding: 6px 10px; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 5px; font: 500 13px/1.6 Inter, sans-serif; white-space: nowrap; }
+.chip::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
+.where { margin: 8px 0 2px; color: var(--mut); font-size: 13px; }
+.where b { color: var(--ink); font-weight: 500; }
+.mini { display: flex; gap: 3px; margin: 13px 0 7px; }
+.mini b { height: 3px; flex: 1; border-radius: 2px; background: var(--line); }
+.mini .done { background: #8aa695; }.mini .now { background: #6d91b8; }.mini .bad { background: #b9838b; }
+.siga-table-wrap { overflow: auto; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); scrollbar-width: thin; scrollbar-color: #8493a433 transparent; }
+.siga-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); font-size: 13px; line-height: 1.7; }
+.siga-table th, .siga-table td { padding: 13px 15px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.siga-table th { position: static; background: var(--surface-soft); color: var(--mut); font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .7px; white-space: nowrap; }
+.siga-table tbody tr { transition: background .15s ease; }
+.siga-table tbody tr:hover { background: var(--surface-hover); }
+.siga-table tbody tr:last-child td { border-bottom: 0; }
+.siga-table td > b { font-weight: 600; }
+.siga-table td small { color: var(--mut); font-size: 13px; }
+.siga-table .ghost, .siga-table .btn { min-height: 27px; padding: 5px 8px; font-size: 13px; white-space: nowrap; }
+.siga-table td:last-child { white-space: nowrap; }
+.br { display: grid; grid-template-columns: 155px minmax(0, 1fr) 55px 48px; align-items: center; gap: 10px; margin: 12px 0; font-size: 13px; color: var(--mut); }
+.br i { height: 7px; max-width: 100%; min-width: 0; background: #7d9cbb; border-radius: 4px; }
+.br.slow i { background: #b67e85; }.br.slow span:first-child { color: var(--danger-text); font-weight: 500; }
+.chain { list-style: none; margin: 0 0 20px; padding: 0; }
+.chain li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; color: var(--mut); font-size: 13px; }
+.chain i { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-soft); color: var(--mut); font: 500 13px/18px Inter, sans-serif; text-align: center; }
+.chain .done { color: var(--success-text); }.chain .done i { background: var(--success-soft); border-color: transparent; color: var(--success-text); }
+.chain .now { color: var(--blue-text); font-weight: 500; }.chain .now i { background: var(--blue-soft); border-color: transparent; color: var(--blue-text); }
+.chain .bad { color: var(--danger-text); font-weight: 500; }.chain .bad i { background: var(--danger-soft); border-color: transparent; color: var(--danger-text); }
+.chain small { display: block; color: var(--mut); font-size: 13px; font-weight: 400; }
+.tl { padding: 0; margin: 5px 0 0 4px; list-style: none; border-left: 1px solid var(--line); }
+.tl li { position: relative; padding: 0 0 14px 14px; color: var(--mut); font-size: 13px; }
+.tl li::before { left: -3px; top: 6px; width: 5px; height: 5px; background: #869ab2; }
+.tl b { color: var(--ink); font-weight: 500; }.tl small { color: var(--mut); font-size: 13px; }.tl em { color: var(--ink); font-size: 13px; }
+.prov { display: flex; flex-wrap: wrap; gap: 12px 25px; padding: 12px 14px; margin-bottom: 18px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 8px; }
+.prov div { min-width: 100px; }.prov small { color: var(--mut); font-size: 13px; letter-spacing: .8px; }.prov b { color: var(--ink); font-size: 13px; font-weight: 500; }
+
+/* Rédaction, contrôle et aperçu papier */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: none; margin: 0; padding: 20px 30px 0; }
+.split { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); max-width: none; margin: 0; align-items: start; }
+.split > * { min-width: 0; }
+.panel { padding: 23px 18px 35px 30px; }
+.panel > .tabs { margin-top: 0; gap: 4px; }
+.panel > .tabs .tab { font-size: 13px; padding: 6px 8px; }
+.panel fieldset { padding: 15px 15px 12px; background: var(--surface); }
+.panel .cm { font-size: 13px; }
+.pstage { padding: 24px 27px 40px 10px; overflow: auto; }
+.paper { box-sizing: border-box; width: 210mm; min-height: 297mm; max-width: none; margin: 0 auto; padding: 20mm 25mm 25mm; background: #fff; color: #000; border: 1px solid #e0e3e8; box-shadow: 0 3px 8px #19253408, 0 15px 30px #1925340b; font-family: "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif; font-size: 12pt; font-style: italic; line-height: 1.15; }
+.paper h1, .paper h2, .paper h3, .paper h4, .paper legend { color: #000; }
+.paper[contenteditable="true"]:focus { outline: 2px solid #7d9cbb; outline-offset: 5px; }
+.steps li { background: var(--surface-soft); border-color: var(--line); color: var(--mut); border-radius: 5px; font-size: 13px; border-bottom-width: 2px; }
+.steps .done { background: var(--success-soft); border-color: var(--success-text); color: var(--success-text); }.steps .now { background: var(--blue-soft); border-color: var(--sky); color: var(--blue-text); }.steps .bad { background: var(--danger-soft); border-color: var(--red); color: var(--danger-text); }
+
+/* Organigramme et personnel */
+.org-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 21px 0; }
+.org-stat { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.org-stat b { display: block; margin-bottom: 5px; color: var(--ink); font: 500 27px/1.3 Inter, sans-serif; letter-spacing: -1px; }
+.org-stat small { display: block; color: var(--mut); font-size: 13px; line-height: 1.7; }
+.org-gap { margin: 15px 0; padding: 12px 15px; color: var(--warning-text); background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--sun) 20%, var(--line)); border-left: 3px solid #b6a078; border-radius: 8px; font-size: 13px; line-height: 1.75; }
+.org-tree { display: grid; gap: 24px; margin: 25px 0; }
+.org-root { position: relative; display: flex; justify-content: center; }
+.org-root::after { content: ""; position: absolute; top: 100%; width: 1px; height: 25px; background: var(--line); }
+.org-node { min-width: 0; padding: 14px 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); }
+.org-node.dir { width: min(100%, 425px); padding: 19px; background: #29323f; border-color: #29323f; color: #fff; text-align: left; }
+.org-node.dir h4 { margin: 0 0 10px; color: #b8c7d7; font: 500 13px/1.5 Inter, sans-serif; letter-spacing: .9px; text-transform: uppercase; }
+.org-node.dir .org-person strong { color: #fff; font-size: 13px; }
+.org-node.dir .org-person small { color: #a1b0c3; }
+.org-node.dir .org-grade { background: #ffffff13; color: #d1dce8; }
+.org-branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; align-items: start; }
+.org-division { min-width: 0; padding: 15px; background: var(--surface-soft); border: 1px solid var(--line); border-top: 2px solid #7f99b6; border-radius: 10px; }
+.org-division > h3 { margin: 1px 0 15px; color: var(--ink); font: 600 13px/1.6 Poppins, sans-serif; }
+.org-leader { margin-bottom: 12px; padding: 11px 12px; background: var(--blue-soft); border: 1px solid transparent; border-radius: 7px; }
+.org-leader h4 { margin: 0 0 8px; color: var(--blue-text); font-size: 13px; }
+.org-person { display: flex; justify-content: space-between; align-items: start; gap: 10px; min-width: 0; }
+.org-person > div { min-width: 0; }
+.org-person strong { display: block; color: var(--ink); font: 500 13px/1.6 Inter, sans-serif; overflow-wrap: anywhere; }
+.org-person small { display: block; margin-top: 3px; color: var(--mut); font-size: 13px; line-height: 1.6; }
+.org-grade, .org-pill { flex: 0 0 auto; padding: 2px 6px; background: var(--surface-hover); border: 1px solid transparent; border-radius: 4px; color: var(--mut); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.org-experts { background: var(--warning-soft); border: 1px solid transparent; border-radius: 7px; padding: 10px 11px; margin: 12px 0; }
+.org-experts summary, .org-bureau summary, .org-office summary { color: var(--ink); font: 500 13px/1.6 Inter, sans-serif; cursor: pointer; }
+.org-experts summary { color: var(--warning-text); }
+.org-experts ul, .org-members { list-style: none; margin: 10px 0 0; padding: 0; }
+.org-experts li, .org-members li { padding: 9px 2px; border-top: 1px solid var(--line); }
+.org-bureau { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; margin: 11px 0 0; overflow: hidden; }
+.org-bureau > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; list-style: none; }
+.org-bureau > summary > span:last-of-type { max-width: 40%; font-size: 13px; color: var(--mut); }
+.org-bureau > summary::after { content: "+"; color: var(--mut); font-size: 17px; font-weight: 400; }
+.org-bureau[open] > summary::after { content: "−"; }
+.org-bureau[open] > summary { border-bottom: 1px solid var(--line); }
+.org-bureau-body { padding: 11px; }.org-bureau-body .org-leader { padding: 9px; margin-bottom: 8px; }
+.org-office { position: relative; width: min(100%, 880px); margin: 0 auto; padding: 15px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
+.org-office > summary { color: var(--ink); list-style: none; }
+.org-office > summary::after { content: "⌄"; float: right; color: var(--mut); }.org-office[open] > summary { margin-bottom: 13px; }
+.org-office .org-members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.org-meta, .org-notes { color: var(--mut); font-size: 13px; line-height: 1.75; }
+.org-external { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.org-external .org-node { box-shadow: none; }
+
+/* Connexion institutionnelle */
+body:not(.authenticated) { background: var(--desk); }
+header.siga-brand { border: 0; background: transparent; color: var(--ink); padding: 24px 40px; }
+header.siga-brand .siga-brand-top { display: flex; align-items: center; gap: 12px; }
+header.siga-brand h1 { margin: 0; color: var(--ink); font: 600 20px/1.2 Poppins, sans-serif; letter-spacing: -.7px; }
+header.siga-brand h1 b { font-weight: 600; color: var(--ink); }
+header.siga-brand p { margin: 4px 0 0; padding: 0; font-size: 13px; color: var(--mut); }
+header.siga-brand p span { color: var(--mut); }
+.siga-brand-kicker { color: var(--mut); font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1.4px; }
+.siga-brand-mark { width: 42px; height: 42px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; color: var(--ink); }
+.siga-brand-mark img { width: 100%; height: 100%; padding: 4px; object-fit: contain; }
+.siga-brand-chip { margin-left: auto; padding: 6px 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; color: var(--mut); font-size: 13px; letter-spacing: .6px; }
+.siga-brand-chip i { width: 5px; height: 5px; background: #799881; box-shadow: none; }
+.siga-login { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(380px, .88fr); gap: 60px; align-items: center; width: min(1180px, calc(100% - 80px)); margin: 35px auto 70px; }
+.siga-login-intro { position: relative; isolation: isolate; padding: 25px 25px 30px 0; }
+.siga-login-watermark { position: absolute; z-index: -1; top: 17%; left: -86px; width: min(620px, 52vw); max-width: none; aspect-ratio: 1; object-fit: contain; border-radius: 50%; opacity: .052; filter: grayscale(.65); mix-blend-mode: multiply; pointer-events: none; user-select: none; }
+html[data-theme="dark"] .siga-login-watermark { opacity: .045; filter: invert(1) grayscale(1); mix-blend-mode: screen; }
+.theme-toggle .theme-sun { color: #7c8790; filter: none; text-shadow: none; box-shadow: none; }
+html[data-theme="dark"] .theme-toggle .theme-sun { color: #9ca89a; }
+.siga-login-intro h1, .siga-login-intro h2 { max-width: 560px; color: var(--ink); font: 500 clamp(31px, 4vw, 51px)/1.2 Poppins, sans-serif; letter-spacing: -2px; }
+.siga-login-intro > p { max-width: 430px; margin: 20px 0; color: var(--mut); font-size: 13px; line-height: 1.85; }
+.siga-login-intro .siga-eyebrow { margin-bottom: 19px; font-size: 13px; letter-spacing: 1.4px; color: var(--mut); text-transform: uppercase; }
+.siga-login-main { min-width: 0; }
+.login { width: 100%; max-width: 500px; margin: 0 auto; padding: 0; }
+.lc { position: relative; overflow: visible; padding: 27px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 35px #1e2e4606; }
+.lc::before { display: none; }
+.lc h2, .lc h3 { color: var(--ink); font: 600 20px/1.4 Poppins, sans-serif; letter-spacing: -.6px; }
+.lc h2[style] { font-size: 14px !important; }
+.lc .note { margin: 9px 0 18px; font-size: 13px; line-height: 1.8; }
+.lc form { margin-top: 23px !important; }
+.lc label { font-size: 13px; }
+.lc input { min-height: 41px; font-size: 13px; }
+.lc form > .btn { min-height: 40px; margin-top: 5px; }
+.lc + .lc { margin-top: 15px !important; padding: 21px 25px; }
+.demo { margin-top: 15px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); font-size: 13px; }
+.demo summary { color: var(--mut); font: 500 13px/1.65 Inter, sans-serif; }
+.demo .note { font-size: 13px; }
+.demo table { width: 100%; border-collapse: collapse; background: transparent; margin-top: 8px; }
+.demo td { padding: 10px 3px; border-color: var(--line); color: var(--ink); font-size: 13px; }
+.demo td:first-child { width: 48%; }.demo td:last-child { text-align: right; }
+.demo small { color: var(--mut); font-size: 13px; }.demo code { color: var(--blue-text); background: var(--blue-soft); padding: 2px 4px; font-size: 13px; border-radius: 3px; }
+.demo .ghost { min-height: 26px; padding: 5px 7px; font-size: 13px; }
+
+/* Fenêtres et messages */
+#modal { z-index: 90; padding: 25px; background: #12182070; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mod { width: min(100%, 440px); max-width: 440px; padding: 25px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow-pop); }
+.mod.wide { width: min(100%, 900px); max-width: 900px; max-height: calc(100dvh - 50px); overflow: auto; }
+.mod h3 { font-size: 16px; }
+.mod .row2 { margin-top: 17px; }
+.sigprev { margin: 15px 0; height: 90px; background: var(--surface-soft); border: 1px dashed var(--line); border-radius: 8px; }
+.sg { color: #3f628d; }
+.vr { padding: 13px 15px; border-width: 2px; border-radius: 6px; font-size: 13px; line-height: 1.7; }
+.vr.ok { background: var(--success-soft); border-color: var(--success-text); color: var(--success-text); }.vr.bad { background: var(--danger-soft); border-color: var(--red); color: var(--danger-text); }.vr.warn { background: var(--warning-soft); border-color: var(--sun); color: var(--warning-text); }
+#toast { z-index: 120; bottom: 24px; padding: 12px 19px; border: 1px solid #ffffff17; border-radius: 9px; background: #252e3b; color: #f3f6fb; box-shadow: 0 8px 25px #14223628; font-size: 13px; }
+.siga-record-dialog, .siga-module-dialog { width: min(1020px, calc(100vw - 40px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+.siga-record-dialog::backdrop, .siga-module-dialog::backdrop { background: #11172270; backdrop-filter: blur(6px); }
+.siga-record-dialog .siga-page, .siga-record-dialog .page, .siga-module-dialog .siga-page, .siga-module-dialog .page { padding: 26px; }
+.siga-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 22px; border-bottom: 1px solid var(--line); background: var(--glass); }
+.siga-dialog-header h2, .siga-dialog-header h3 { margin: 0; font-size: 14px; }
+.siga-dialog-body { padding: 22px; overflow: auto; }
+footer { padding: 14px 20px 25px; color: var(--mut); text-align: center; }
+footer .ghost { min-height: 27px; background: transparent; color: var(--mut); font-size: 13px; }
+body.authenticated > footer { margin-left: var(--rail-width); }
+
+/* Les composants de calendrier natifs restent lisibles dans les onglets métier. */
+.siga-month, .cday { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.siga-month h4, .calnav h3 { color: var(--ink); font-family: Poppins, sans-serif; }
+.siga-month th, .cal .wd { color: var(--mut); }.siga-month td { color: var(--ink); }
+.siga-month td.weekend, .cday.off { background: var(--surface-soft); color: var(--mut); }
+.siga-month td.holiday, .cday.hol { background: var(--warning-soft); color: var(--warning-text); border-color: var(--line); }
+.siga-month td.today { outline-color: var(--sky); color: var(--blue-text); }
+.lgi { background: var(--surface); border-color: var(--line); color: var(--ink); font-size: 13px; }
+
+/* Adaptateur du shell SIGA et dialogues dédiés. */
+.authenticated #roles { position: static; width: auto; max-width: none; height: auto; inset: auto; border: 0; background: transparent; box-shadow: none; transform: none; visibility: visible; overflow: visible; }
+.authenticated #app, .authenticated .site-footer { margin-left: var(--rail-width); }
+.siga-sidebar.sidebar { padding: 0; gap: 0; height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+.siga-sidebar .siga-nav { flex: 0 0 auto; overflow: visible; padding-top: 5px; padding-bottom: 17px; }
+.siga-sidebar .siga-nav::before, .nav-collapsed .siga-sidebar .siga-nav::before { display: none; }
+.siga-nav-label { margin: 22px 24px 8px; color: #697587; font-size: 13px; font-weight: 500; letter-spacing: 1.3px; }
+.siga-nav + .siga-nav-label { margin-top: 4px; }
+.siga-sidebar .siga-nav button[aria-current="page"] { background: #ffffff0d; color: #fff; border-color: #ffffff12; box-shadow: none; }
+.siga-sidebar .siga-nav button[aria-current="page"]::before { content: ""; position: absolute; left: -13px; top: 11px; bottom: 11px; width: 3px; background: #b3676e; border-radius: 0 3px 3px 0; }
+.siga-nav-count { margin-left: auto; min-width: 18px; height: 18px; border: 1px solid #ffffff13; border-radius: 5px; background: #ffffff09; color: #b3c6dc; text-align: center; font: 500 13px/16px Inter, sans-serif; }
+.siga-logo { position: relative; min-height: 93px; padding-right: 43px; flex: 0 0 auto; }
+.siga-logo-dot { color: #b67c83; }
+.siga-logo .sidebar-collapse { position: absolute; right: 10px; top: 32px; min-width: 24px; width: 24px; min-height: 27px; height: 27px; padding: 4px; border: 0; background: transparent; color: #6f7b8c; box-shadow: none; }
+.siga-logo .sidebar-collapse svg { width: 14px; height: 14px; }
+.siga-sidebar-bottom { margin-top: auto; border-top: 1px solid var(--sidebar-line); padding: 16px 16px 14px; }
+.siga-side-tools { display: flex; align-items: center; gap: 7px; margin-bottom: 14px; }
+.siga-side-tools .icon-button { min-height: 31px; height: 31px; min-width: 31px; padding: 7px; background: #ffffff04; color: #9aa6b8; border: 1px solid #ffffff0d; }
+.siga-side-tools .theme-toggle { display: flex; flex: 1; justify-content: flex-start; gap: 8px; padding: 7px 10px; font-size: 13px; }
+.siga-side-tools .icon-button svg { width: 14px; height: 14px; }
+.siga-local-note { display: flex; align-items: flex-start; gap: 7px; color: #7e8b9d; font-size: 13px; line-height: 1.6; padding: 0 3px 16px; }
+.siga-local-note > svg { width: 13px; height: 13px; margin-top: 1px; color: #687a90; }
+.siga-local-note small { display: block; color: #576578; font-size: 13px; }
+.siga-profile { display: flex; align-items: center; gap: 9px; padding-top: 14px; border-top: 1px solid var(--sidebar-line); }
+.siga-profile > span:nth-child(2) { flex: 1; min-width: 0; }.siga-profile b { display: block; max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cad3df; font-size: 13px; font-weight: 500; }.siga-profile small { display: block; font-size: 13px; color: #78869b; }
+.siga-profile .icon-button { width: 26px; min-width: 26px; height: 27px; min-height: 27px; padding: 5px; border: 0; background: transparent; color: #7b8b9e; }.siga-profile .icon-button svg { width: 14px; height: 14px; }
+.siga-avatar { display: inline-flex; align-items: center; justify-content: center; width: 31px; height: 31px; flex: 0 0 31px; border: 1px solid var(--line); border-radius: 9px; color: var(--blue-text); background: var(--blue-soft); font: 500 13px/1 Inter, sans-serif; }
+.siga-profile .siga-avatar { background: #2b3443; border-color: #ffffff07; color: #b4c4d9; width: 30px; height: 30px; flex-basis: 30px; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--mut); cursor: pointer; box-shadow: none; }
+.icon-button:hover { color: var(--ink); background: var(--surface-hover); box-shadow: none; transform: none; }.icon-button svg { width: 16px; height: 16px; }
+.theme-toggle .theme-label { display: none; }.siga-side-tools .theme-toggle .theme-label { display: inline; }
+.theme-toggle .theme-sun { display: none; }html[data-theme="dark"] .theme-toggle .theme-moon { display: none; }html[data-theme="dark"] .theme-toggle .theme-sun { display: inline-flex; }
+.siga-topbar-leading, .siga-topbar-tools { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.siga-topbar-leading .menu-toggle { display: none; }.siga-breadcrumb { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; white-space: nowrap; }.siga-breadcrumb > span { color: #c7ccd4; }.siga-breadcrumb b { color: var(--ink); font-weight: 500; }
+.siga-search-launch { display: flex; align-items: center; gap: 9px; min-width: 0; width: min(350px, 34vw); margin: 0 auto; padding: 8px 10px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 7px; color: var(--mut); font-size: 13px; text-align: left; cursor: pointer; }.siga-search-launch > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.siga-search-launch svg { width: 14px; height: 14px; }.siga-search-launch kbd { margin-left: auto; flex-shrink: 0; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: #9ca4b0; font: 13px/1.6 Inter, sans-serif; }
+.connection-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--mut); font-size: 13px; white-space: nowrap; }.connection-pill::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #789d85; }.connection-pill.offline::before { background: #b49461; }
+.siga-workspace-content { width: 100%; max-width: 1450px; margin: 0 auto; padding: 29px 32px 36px; }
+.siga-workspace-content > .page, .siga-workspace-content > .siga-page { padding: 0; }
+.siga-workspace-content > .siga-overview + .siga-metrics + .page > .head h2 { font-size: 17px; }.siga-workspace-content > .siga-overview + .siga-metrics + .page > .head > .btn { display: none; }
+.siga-overview-copy > .eyebrow { margin: 0 0 12px; color: var(--mut); font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1.3px; }.siga-overview-copy > h1 { margin: 0 0 10px; font-size: 28px; }.siga-overview-copy > h1 > span { color: #b1767e; }.siga-overview-copy > p:not(.eyebrow) { margin: 0; max-width: 440px; font-size: 13px; }
+.siga-overview-aside { position: relative; overflow: hidden; gap: 10px; align-items: flex-start; }.siga-date { display: inline-flex; align-items: center; gap: 7px; color: var(--mut); font-size: 13px; text-transform: capitalize; }.siga-date svg { width: 13px; height: 13px; }.siga-overview-aside > strong { color: var(--ink); font: 500 17px/1.5 Poppins, sans-serif; letter-spacing: -.5px; }.siga-role-pill { display: inline-flex; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--mut); background: var(--surface-soft); font-size: 13px; }.siga-overview-art { position: absolute; right: -65px; bottom: -90px; width: 180px; height: 180px; border: 1px solid var(--line); border-radius: 35px; transform: rotate(30deg); pointer-events: none; opacity: .5; }.siga-overview-art::before { content: ""; position: absolute; inset: 20px; border: 1px solid var(--line); border-radius: 20px; }
+.siga-metric-label { display: flex; align-items: center; justify-content: space-between; gap: 7px; color: var(--mut); font-size: 13px; }.siga-metric > b { margin-top: 14px; }.siga-metric[data-tone="red"] .siga-metric-label svg { color: #a7747c; background: var(--danger-soft); border-color: transparent; }.siga-metric[data-tone="gold"] .siga-metric-label svg { color: var(--warning-text); background: var(--warning-soft); border-color: transparent; }.siga-metric[data-tone="green"] .siga-metric-label svg { color: var(--success-text); background: var(--success-soft); border-color: transparent; }
+.siga-document-icon { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; margin-right: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--blue-text); background: var(--surface-soft); }.siga-document-icon svg { width: 14px; height: 14px; }.siga-table-scroll { width: 100%; overflow: auto; scrollbar-width: thin; }
+.siga-login { min-height: calc(100dvh - 75px); margin-top: 0; margin-bottom: 0; padding: 30px 0; gap: clamp(40px, 8vw, 110px); grid-template-columns: minmax(0, 1fr) minmax(370px, 445px); }
+.siga-login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 49px; }.siga-login-brand img { display: block; width: 51px; height: 51px; padding: 5px; object-fit: contain; background: #fff; border-radius: 11px; border: 1px solid var(--line); }.siga-login-brand strong { display: block; color: var(--ink); font: 600 27px/1.2 Poppins, sans-serif; letter-spacing: -1px; }.siga-login-brand strong > span { color: #ad7580; }.siga-login-brand small { display: block; margin-top: 3px; color: var(--mut); font: 500 13px/1.4 Inter, sans-serif; letter-spacing: 2px; }
+.siga-login-intro > .eyebrow { margin: 0 0 15px; color: var(--mut); font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1.4px; }.siga-login-intro h1 em { color: var(--blue-text); font-style: normal; }.siga-login-description { max-width: 400px !important; font-size: 13px !important; }
+.siga-login-preview { position: relative; overflow: hidden; max-width: 410px; margin-top: 36px; padding: 24px 25px; border: 1px solid #ffffff0e; border-radius: 12px; background: #252e3a; color: #e9eef4; box-shadow: 0 15px 40px #1a273011; }.siga-login-preview > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 25px; }.siga-login-preview > div:first-child span { color: #8c9bb0; font-size: 13px; letter-spacing: 1.3px; }.siga-login-preview > div:first-child i { padding: 3px 6px; background: #ffffff0c; color: #b8c7d9; border: 1px solid #ffffff0f; border-radius: 4px; font: 400 13px/1.5 Inter, sans-serif; }.siga-login-preview > strong { display: block; position: relative; z-index: 1; color: #edf2f8; font: 400 24px/1.4 Poppins, sans-serif; letter-spacing: -.8px; }.siga-preview-lines { position: absolute; top: 80px; right: -35px; display: grid; gap: 10px; width: 180px; transform: rotate(-24deg); }.siga-preview-lines span { height: 46px; border: 1px solid #ffffff08; border-radius: 8px; background: #ffffff03; }.siga-preview-modules { display: flex; gap: 15px; margin-top: 30px; padding-top: 17px; border-top: 1px solid #ffffff0d; }.siga-preview-modules b { display: inline-flex; align-items: center; gap: 5px; color: #9aaabd; font: 400 13px/1.5 Inter, sans-serif; }.siga-preview-modules svg { width: 13px; height: 13px; color: #718ba9; }
+.siga-login-motto { display: flex; gap: 24px; margin-top: 25px; color: #9da5af; font-size: 13px; letter-spacing: 1.8px; }
+.siga-login-main { align-self: stretch; display: flex; flex-direction: column; justify-content: center; position: relative; padding-top: 35px; }.siga-login-utilities { position: absolute; display: flex; gap: 7px; right: 0; top: 0; }.siga-login-card { padding: 32px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 15px 40px #1a273008; }.siga-login-card > .eyebrow { margin: 0 0 12px; color: var(--mut); font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1.1px; }.siga-login-card h2 { font-size: 23px; letter-spacing: -.8px; }.siga-login-card > p:not(.eyebrow) { margin: 9px 0 23px; color: var(--mut); font-size: 13px; line-height: 1.7; }
+.siga-role-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-bottom: 23px; margin-bottom: 21px; border-bottom: 1px solid var(--line); }.siga-role-options button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 13px 4px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; color: var(--mut); font: 400 13px/1.5 Inter, sans-serif; cursor: pointer; }.siga-role-options svg { width: 16px; height: 16px; }.siga-role-options button:hover { background: var(--surface-soft); border-color: #b8c6d6; }.siga-role-options button[aria-pressed="true"] { border-color: #9cb4ce; background: var(--blue-soft); color: var(--blue-text); }
+.siga-login-card label { margin-bottom: 15px; font-size: 13px; }.siga-login-card input { min-height: 41px; font-size: 13px; }.siga-password { display: block; position: relative; }.siga-password input { padding-right: 37px; }.siga-password button { position: absolute; right: 8px; top: 8px; width: 27px; height: 27px; display: inline-flex; align-items: center; justify-content: center; padding: 5px; border: 0; border-radius: 5px; background: transparent; color: var(--mut); cursor: pointer; }.siga-password button:hover { background: var(--surface-soft); }.siga-password button svg { width: 15px; height: 15px; }.siga-login-submit { width: 100%; min-height: 41px; margin-top: 1px; }
+.siga-login-notice { display: flex; gap: 9px; align-items: flex-start; margin-top: 23px; padding: 12px; border: 1px solid var(--line); background: var(--surface-soft); border-radius: 7px; color: var(--mut); }.siga-login-notice > svg { width: 14px; height: 14px; margin-top: 2px; color: #8798ae; }.siga-login-notice p { margin: 0; color: var(--mut); font-size: 13px; line-height: 1.7; }.siga-login-notice b { color: var(--ink); font-weight: 500; }
+.siga-demo-accounts { margin-top: 18px; }.siga-demo-accounts > summary { color: var(--mut); font-size: 13px; cursor: pointer; }.siga-demo-accounts article { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }.siga-demo-accounts b { display: block; color: var(--ink); font-size: 13px; font-weight: 500; }.siga-demo-accounts small { display: block; color: var(--mut); font-size: 13px; }.siga-demo-accounts code { color: var(--blue-text); font-size: 13px; }.siga-demo-accounts .btn { min-height: 26px; padding: 5px 7px; font-size: 13px; }.siga-login-footer { margin-top: 22px; color: var(--mut); font-size: 13px; letter-spacing: 1.1px; text-align: center; }
+.siga-form-section.form-section { margin-bottom: 12px; border-radius: 8px; box-shadow: var(--shadow); }.siga-form-section.form-section > summary, body[data-density="compact"] .siga-form-section.form-section > summary { min-height: 45px; padding: 13px 35px 13px 14px; color: var(--ink); font: 500 13px/1.7 Inter, sans-serif; }.siga-form-section.form-section > summary::after { right: 16px; top: 18px; width: 6px; height: 6px; }.siga-form-section fieldset { padding: 15px !important; }.siga-template-label { width: 100%; margin: 0; color: var(--mut); font-size: 13px; }.siga-template-label select { font-size: 13px; font-weight: 500; }.panel > #tabs.tabs { border: 0; padding: 0; margin-bottom: 17px; }
+.correspondence-dialog.siga-record-dialog { width: min(1460px, calc(100vw - 36px)); max-width: none; max-height: calc(100dvh - 36px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--desk); color: var(--ink); overflow: hidden; }
+.correspondence-dialog-header { display: flex; align-items: center; justify-content: space-between; min-height: 75px; gap: 15px; padding: 18px 25px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--ink); }.correspondence-dialog-header .eyebrow { color: var(--mut); margin: 0 0 5px; font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1px; }.correspondence-dialog-header h2 { margin: 0; color: var(--ink); font: 500 18px/1.4 Poppins, sans-serif; letter-spacing: -.5px; }.correspondence-dialog-tools { display: flex; align-items: center; gap: 9px; }.correspondence-dialog-tools [data-draft-status] { margin-right: 8px; color: var(--mut); font-size: 13px; }.correspondence-dialog-body { height: calc(100dvh - 115px); max-height: calc(100dvh - 115px); overflow: auto; }
+.correspondence-dialog .split { grid-template-columns: minmax(310px, 370px) minmax(0, 1fr); }.correspondence-dialog .bar { position: sticky; top: 0; z-index: 3; padding: 13px 23px; border-bottom: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(15px); }.correspondence-dialog .panel { padding: 22px 18px 30px 23px; }.correspondence-dialog .pstage { padding: 23px 25px 35px 7px; }.correspondence-dialog .paper { margin: 0 auto; }.correspondence-dialog .panel #form { display: block; }.correspondence-dialog .editor-view-switch { display: none; }
+dialog#modal { width: min(930px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 12px; background: transparent; box-shadow: var(--shadow-pop); overflow: auto; inset: 0; backdrop-filter: none; }.correspondence-dialog dialog#modal { z-index: 100; }dialog#modal::backdrop { background: #11172270; backdrop-filter: blur(6px); }dialog#modal .mod { width: 100%; max-width: none; margin: 0; border-radius: 12px; }dialog#modal:not(:has(.wide)) { width: min(470px, calc(100vw - 32px)); }
+.siga-command-dialog { width: min(560px, calc(100vw - 30px)); max-height: min(650px, calc(100dvh - 70px)); margin: 70px auto auto; border: 1px solid var(--line); border-radius: 12px; padding: 21px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }.siga-command-dialog::backdrop { background: #11172270; backdrop-filter: blur(6px); }.siga-command-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }.siga-command-head h2 { font-size: 17px; letter-spacing: -.5px; }.siga-command-dialog > input { margin-bottom: 13px; }.siga-command-dialog > small { color: var(--mut); font-size: 13px; }#siga-command-results { max-height: 410px; overflow: auto; margin-bottom: 13px; }#siga-command-results > button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; font-size: 13px; cursor: pointer; }#siga-command-results > button:hover { background: var(--surface-hover); }#siga-command-results > button > svg { width: 15px; height: 15px; color: var(--blue-text); }#siga-command-results > button > small { margin-left: auto; font-size: 13px; color: var(--mut); }#siga-command-results > button span small { display: block; color: var(--mut); font-size: 13px; }
+.pwa-help-dialog, .pwa-update-dialog { width: min(490px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 28px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); font-family: Inter, sans-serif; }.pwa-help-dialog::backdrop, .pwa-update-dialog::backdrop { background: #11172280; backdrop-filter: blur(6px); }.pwa-help-dialog h2, .pwa-update-dialog h2 { font: 500 24px/1.4 Poppins, sans-serif; letter-spacing: -.8px; margin: 0 0 14px; }.pwa-help-dialog p, .pwa-help-dialog li, .pwa-update-dialog p { color: var(--mut); font-size: 13px; line-height: 1.8; }.pwa-help-dialog .note { font-size: 13px; }.pwa-help-dialog li { margin-bottom: 12px; }.pwa-update-symbol { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin-bottom: 18px; background: var(--blue-soft); border: 1px solid var(--line); border-radius: 11px; color: var(--blue-text); }.pwa-update-symbol svg { width: 23px; height: 23px; }.pwa-update-dialog .eyebrow { color: var(--mut); font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1px; }.pwa-update-version { color: var(--blue-text); font-size: 13px; }.pwa-update-work { margin: 15px 0; padding: 11px 13px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 7px; color: var(--mut); font-size: 13px; }.pwa-update-actions { display: flex; flex-direction: column; gap: 8px; }.pwa-update-primary { min-height: 39px; }.pwa-update-spinner { width: 12px; height: 12px; border: 1px solid #ffffff44; border-top-color: #fff; border-radius: 50%; animation: siga-spin 1s linear infinite; }@keyframes siga-spin { to { transform: rotate(360deg); } }
+.site-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 32px 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--mut); background: transparent; }.site-footer .text-button { padding: 0; color: var(--mut); background: none; border: 0; font: inherit; cursor: pointer; }
+.skip-link { position: fixed; left: 14px; top: 10px; z-index: 150; transform: translateY(-180%); padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--surface); font-size: 13px; }.skip-link:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (min-width: 1101px) { .nav-collapsed .siga-sidebar.sidebar { padding: 0; }.nav-collapsed .siga-logo { min-height: 93px; padding: 22px; }.nav-collapsed .siga-logo .sidebar-collapse { display: none; }.nav-collapsed .siga-nav-label, .nav-collapsed .siga-sidebar-bottom .theme-label, .nav-collapsed .siga-local-note, .nav-collapsed .siga-profile > span:nth-child(2), .nav-collapsed .siga-nav-count { display: none; }.nav-collapsed .siga-nav { margin-top: 17px; }.nav-collapsed .siga-sidebar-bottom { padding: 13px; }.nav-collapsed .siga-side-tools { flex-direction: column; }.nav-collapsed .siga-side-tools .theme-toggle { flex: none; padding: 7px; width: 32px; }.nav-collapsed .siga-profile { flex-direction: column; }.nav-collapsed .siga-topbar-leading .menu-toggle { display: inline-flex; } }
+@media (max-width: 1270px) { .correspondence-dialog.siga-record-dialog { width: calc(100vw - 30px); }.correspondence-dialog .editor-view-switch { position: sticky; top: 61px; z-index: 2; display: flex; justify-content: center; gap: 5px; padding: 11px; background: var(--desk); border-bottom: 1px solid var(--line); }.editor-view-switch button { display: inline-flex; gap: 7px; align-items: center; padding: 7px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--mut); font-size: 13px; cursor: pointer; }.editor-view-switch button[aria-pressed="true"] { color: var(--blue-text); background: var(--blue-soft); border-color: #a6bad0; }.editor-view-switch button svg { width: 13px; height: 13px; }.correspondence-dialog .split { display: block; }.correspondence-dialog .panel { max-width: 760px; margin: 0 auto; padding: 23px; }.correspondence-dialog .panel #form { display: block; }body[data-editor-view="form"] .correspondence-dialog .pstage { display: none; }body[data-editor-view="preview"] .correspondence-dialog .panel { display: none; }.correspondence-dialog .pstage { padding: 25px; }.correspondence-dialog .paper { margin: 0 auto; } }
+@media (max-width: 1100px) { .authenticated #app, .authenticated .site-footer { margin-left: 0; }.authenticated #roles { position: static; width: auto; height: auto; transform: none; visibility: visible; box-shadow: none; }.authenticated.mobile-nav-open #roles { transform: none; }.authenticated.mobile-nav-open .siga-sidebar { transform: translateX(0); }.siga-topbar-leading .menu-toggle { display: inline-flex; }.siga-sidebar .siga-nav { padding-top: 5px; padding-bottom: 17px; }.siga-sidebar .siga-nav::before { display: none; }.siga-workspace-content { padding: 25px; }.siga-topbar-tools { gap: 7px; }.siga-search-launch { width: min(300px, 31vw); }.siga-topbar .connection-pill { display: none; }.siga-login { gap: 45px; }.siga-login-card { padding: 27px; } }
+@media (max-width: 800px) { .siga-workspace-content { padding: 22px 20px 30px; }.siga-search-launch { width: auto; margin-left: auto; margin-right: 0; padding: 8px; }.siga-search-launch span, .siga-search-launch kbd { display: none; }.siga-topbar-tools .siga-avatar { display: none; }.siga-overview-aside { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 9px 20px; }.siga-overview-aside > strong { font-size: 13px; }.siga-overview-aside > strong br { display: none; }.siga-overview-art { display: none; }.siga-login { width: min(560px, calc(100% - 40px)); grid-template-columns: 1fr; gap: 25px; padding: 25px 0; }.siga-login-intro { padding: 0; }.siga-login-brand { margin-bottom: 28px; }.siga-login-intro h1 { font-size: 36px; }.siga-login-preview { display: none; }.siga-login-motto { display: none; }.siga-login-main { padding-top: 0; }.siga-login-utilities { top: -249px; }.siga-login-card { padding: 30px; }.siga-overview-copy > h1 { font-size: 25px; } }
+@media (max-width: 560px) { .siga-workspace-content { padding: 18px 14px 27px; }.siga-breadcrumb { font-size: 13px; gap: 7px; }.siga-breadcrumb > span { display: none; }.siga-breadcrumb { font-size: 0; }.siga-breadcrumb b { font-size: 13px; }.siga-topbar { gap: 7px; }.siga-topbar-leading { gap: 8px; }.siga-topbar-tools { gap: 6px; }.siga-topbar-tools > [data-install-help] { display: none; }.siga-overview-copy > h1 { font-size: 23px; }.siga-overview-copy > p:not(.eyebrow) { font-size: 13px; }.siga-metric-label { font-size: 13px; }.siga-metric > b { margin-top: 10px; }.siga-metric > small { font-size: 13px; }.siga-overview-aside { gap: 9px; }.siga-overview-aside > strong { display: none; }.siga-date { font-size: 13px; }.siga-role-pill { font-size: 13px; margin-left: auto; }.siga-login { width: calc(100% - 28px); margin-top: 0; gap: 23px; padding-top: 22px; }.siga-login-brand { gap: 10px; margin-bottom: 27px; }.siga-login-brand img { width: 43px; height: 43px; }.siga-login-brand strong { font-size: 23px; }.siga-login-intro > .eyebrow { font-size: 13px; letter-spacing: 1px; }.siga-login-intro h1 { font-size: 31px; line-height: 1.25; }.siga-login-description { max-width: 310px !important; font-size: 13px !important; margin-bottom: 0 !important; }.siga-login-utilities { top: -238px; }.siga-login-card { padding: 25px 21px; border-radius: 11px; }.siga-login-card h2 { font-size: 22px; }.siga-role-options { gap: 5px; margin-bottom: 18px; padding-bottom: 19px; }.siga-role-options button { font-size: 13px; padding: 12px 3px 10px; }.siga-login-notice p { font-size: 13px; }.siga-login-footer { font-size: 13px; letter-spacing: .8px; }.site-footer { padding: 14px 17px 20px; font-size: 13px; }.site-footer > span:nth-child(2) { display: none; }.correspondence-dialog.siga-record-dialog { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); border-radius: 9px; }.correspondence-dialog-header { min-height: 69px; padding: 14px 16px; }.correspondence-dialog-header h2 { font-size: 16px; }.correspondence-dialog-header .eyebrow { font-size: 13px; }.correspondence-dialog-tools { gap: 6px; }.correspondence-dialog-tools [data-draft-status] { display: none; }.correspondence-dialog-body { height: calc(100dvh - 83px); max-height: calc(100dvh - 83px); }.correspondence-dialog .bar { padding: 11px 13px; flex-wrap: wrap; }.correspondence-dialog .bar .btn { min-height: 31px; font-size: 13px; padding: 7px 8px; }.correspondence-dialog .editor-view-switch { position: static; padding: 10px; }.correspondence-dialog .panel { padding: 17px 13px 25px; }.correspondence-dialog .pstage { padding: 17px 13px 25px; }.correspondence-dialog .paper { margin: 0; }.pwa-help-dialog, .pwa-update-dialog { padding: 25px 23px; }.pwa-help-dialog h2, .pwa-update-dialog h2 { font-size: 22px; }.pwa-help-dialog p, .pwa-help-dialog li, .pwa-update-dialog p { font-size: 13px; } }
+
+/* Adaptation tablette et téléphone */
+@media (min-width: 1600px) { .page, .siga-page { padding-top: 36px; }.split { grid-template-columns: 430px minmax(0, 1fr); } }
+@media (max-width: 1380px) { .org-branches { grid-template-columns: repeat(2, minmax(0, 1fr)); }.siga-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }.split { grid-template-columns: 350px minmax(0, 1fr); }.paper { margin-left: 0; }.org-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) {
+  body, body.nav-collapsed { --rail-width: 232px; }
+  .siga-sidebar { transform: translateX(-100%); box-shadow: none; }
+  .siga-workspace, body.authenticated > footer { margin-left: 0; }
+  body.nav-open .siga-sidebar, body.menu-open .siga-sidebar { transform: translateX(0); box-shadow: 10px 0 70px #11172233; }
+  .nav-collapsed .siga-logo { padding: 22px; }.nav-collapsed .siga-logo > :not(img), .nav-collapsed .siga-nav button span, .nav-collapsed .siga-sidebar-footer > :not(button), .nav-collapsed .siga-side-footer > :not(button) { display: revert; }
+  .nav-collapsed .siga-sidebar .siga-nav::before { content: "ESPACE DE TRAVAIL"; margin: 0 11px 11px; height: auto; }.nav-collapsed .siga-sidebar .siga-nav button { justify-content: flex-start; gap: 12px; padding: 10px 12px; }
+  .siga-topbar { padding: 12px 24px; }.siga-overview { grid-template-columns: minmax(0, 1fr) 240px; }.page, .siga-page { padding: 26px 26px 34px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }.siga-login { gap: 35px; grid-template-columns: minmax(0, 1fr) minmax(350px, 1fr); }
+}
+@media (max-width: 800px) {
+  .siga-topbar { min-height: 62px; padding: 11px 18px; gap: 10px; }.siga-topbar .userbar { font-size: 13px; gap: 8px; }.siga-topbar .userbar em { font-size: 13px; }.siga-topbar-label { font-size: 13px; }
+  .page, .siga-page { padding: 23px 20px 30px; }.siga-page > .head h2, h2 { font-size: 21px; }.siga-sub { font-size: 13px; }
+  .siga-overview { grid-template-columns: 1fr; gap: 18px; padding: 23px; }.siga-overview-aside { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .siga-metrics, .siga-grid, .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }.org-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .siga-table { min-width: 670px; }.siga-table th, .siga-table td { padding: 11px 12px; }
+  .split { grid-template-columns: 1fr; }.panel { padding: 22px 20px 10px; }.panel #form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; align-items: start; }.panel #form fieldset { margin: 0; }.bar { padding: 20px 20px 0; }.pstage { padding: 20px 20px 35px; }
+  .org-branches { grid-template-columns: 1fr; }.org-bureau[open] .org-members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  header.siga-brand { padding: 23px 25px; }.siga-login { width: min(560px, calc(100% - 40px)); grid-template-columns: 1fr; gap: 25px; margin-top: 15px; }.siga-login-intro { padding: 5px 10px 0; }.siga-login-intro h1, .siga-login-intro h2 { font-size: 33px; letter-spacing: -1.3px; }.siga-login-intro > p { margin: 12px 0; font-size: 13px; }.siga-login-intro .siga-eyebrow { margin-bottom: 13px; }.login { max-width: none; }
+}
+@media (max-width: 560px) {
+  html { scroll-padding-top: 80px; }body { font-size: 13px; }
+  .siga-sidebar { width: 268px; }.siga-topbar { padding: 10px 13px; min-height: 60px; gap: 8px; }.siga-topbar .userbar { flex-wrap: nowrap; }.siga-topbar .userbar > span { max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.siga-topbar .userbar em { display: none; }.siga-topbar .userbar .btn { min-height: 30px; font-size: 13px; padding: 6px 8px; }.siga-topbar-label { display: none; }.siga-topbar-actions { gap: 5px; }
+  .page, .siga-page { padding: 20px 14px 27px; }.head { gap: 11px; align-items: flex-start; }h2, .siga-page > .head h2 { font-size: 19px; letter-spacing: -.65px; }.head > .btn { min-height: 31px; font-size: 13px; padding: 7px 10px; }.siga-sub { margin-bottom: 18px; font-size: 13px; }
+  .siga-overview { padding: 20px; margin-bottom: 18px; border-radius: 10px; }.siga-overview h1, .siga-overview h2 { font-size: 24px; letter-spacing: -.9px; }.siga-overview p { font-size: 13px; }.siga-overview-aside { font-size: 13px; }.siga-quick-actions { gap: 6px; margin-top: 15px; }.siga-quick-actions .btn { min-height: 32px; padding: 7px 9px; font-size: 13px; }
+  .siga-metrics, .siga-grid, .kpis { gap: 8px; margin: 15px 0 19px; }.siga-metric, .siga-card, .kpi { padding: 14px 13px; border-radius: 8px; }.siga-metric .num, .siga-card .num, .siga-metric > b, .kpi > b { font-size: 26px; }.siga-card h3 { font-size: 13px; }.siga-metric p, .siga-card p, .siga-metric small, .kpi small { font-size: 13px; }.siga-metric svg { width: 27px; height: 27px; padding: 6px; }
+  .cards { grid-template-columns: 1fr; gap: 11px; }.card { padding: 15px; }.ct > b { font-size: 13px; }.chip { font-size: 13px; padding: 3px 6px; }.cs { font-size: 13px; }
+  .tabs { flex-wrap: nowrap; margin: 16px -2px 19px; padding: 0 2px 9px; overflow-x: auto; scrollbar-width: none; }.tabs::-webkit-scrollbar { display: none; }.tab { flex-shrink: 0; font-size: 13px; padding: 7px 9px; }.siga-actions { gap: 6px; }.siga-actions .btn { min-height: 32px; padding: 7px 9px; font-size: 13px; }
+  fieldset { padding: 16px 14px 13px; margin-bottom: 15px; }legend { font-size: 13px; }.two { grid-template-columns: 1fr; gap: 0; }.siga-callout, .cm { font-size: 13px; padding: 11px 12px; line-height: 1.8; }.siga-panel { padding: 16px; }
+  input, select, textarea { min-height: 40px; font-size: 13px; }label { font-size: 13px; }.btn, .ghost { min-height: 36px; font-size: 13px; }.br { grid-template-columns: 105px minmax(0, 1fr) 40px 34px; gap: 6px; font-size: 13px; }
+  .org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }.org-stat { padding: 13px; }.org-stat b { font-size: 24px; }.org-stat small { font-size: 13px; }.org-gap { font-size: 13px; }.org-division { padding: 12px; }.org-office { padding: 13px; }.org-office .org-members, .org-bureau[open] .org-members { grid-template-columns: 1fr; }.org-person strong { font-size: 13px; }.org-bureau > summary > span:last-of-type { display: none; }.org-grade { font-size: 13px; }
+  .panel { padding: 19px 14px 5px; }.panel #form { grid-template-columns: 1fr; gap: 14px; }.panel #form fieldset { padding: 16px 14px; }.bar { padding: 16px 14px 0; gap: 6px; }.bar .btn { min-height: 32px; font-size: 13px; }.pstage { padding: 18px 14px 30px; }.paper { transform-origin: top left; }.prov { gap: 10px 15px; padding: 11px 12px; }
+  header.siga-brand { padding: 20px 17px; }.siga-brand-chip { font-size: 13px; padding: 5px 7px; max-width: none; }.siga-brand-kicker { font-size: 13px; }header.siga-brand h1 { font-size: 18px; }header.siga-brand p { display: none; }.siga-login { width: calc(100% - 28px); margin: 8px auto 35px; gap: 20px; }.siga-login-intro { padding: 5px 4px; }.siga-login-intro h1, .siga-login-intro h2 { font-size: 29px; letter-spacing: -1.1px; }.siga-login-intro > p { font-size: 13px; }.lc { padding: 23px 20px; border-radius: 10px; }.lc h2 { font-size: 19px; }.lc + .lc { padding: 20px; }.demo { padding: 12px; }.demo td:first-child { width: 44%; }.demo td { font-size: 13px; }.demo summary { font-size: 13px; }
+  #modal { padding: 14px; }.mod { padding: 21px; }.mod.wide { max-height: calc(100dvh - 28px); }.siga-record-dialog, .siga-module-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 10px; }.siga-dialog-header { padding: 14px 16px; }.siga-dialog-body { padding: 16px; }#toast { bottom: 17px; width: max-content; max-width: calc(100% - 30px); font-size: 13px; padding: 11px 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .siga-page, .page, .siga-overview { animation: siga-enter .28s ease-out both; }
+  .siga-metric { animation: siga-enter .32s ease-out both; }.siga-metric:nth-child(2) { animation-delay: .035s; }.siga-metric:nth-child(3) { animation-delay: .07s; }.siga-metric:nth-child(4) { animation-delay: .105s; }
+  .mod, dialog[open] { animation: siga-dialog-enter .19s ease-out both; }
+  @keyframes siga-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes siga-dialog-enter { from { opacity: 0; transform: translateY(5px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .siga-sidebar, .siga-topbar, .bar, footer, .panel, .siga-nav-backdrop { display: none !important; }.siga-workspace { margin: 0 !important; }.split { display: block; }.pstage { padding: 0; overflow: visible; }.paper { width: 210mm; min-height: 297mm; margin: 0; border: 0; box-shadow: none; }body { background: #fff; } }
+
+/* Ressources et organisation conservent leurs composants métier, au rythme du bureau SIGA. */
+.finance-header h2, .office-heading h2 { font: 600 23px/1.4 Poppins, sans-serif; letter-spacing: -.8px; }
+.finance-header p:not(.eyebrow), .office-heading p:not(.eyebrow) { font-size: 13px; line-height: 1.8; max-width: 600px; }
+.finance-header .eyebrow, .office-heading .eyebrow { font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 1.2px; color: var(--mut); }
+.finance-header-actions .btn { min-height: 34px; font-size: 13px; padding: 8px 11px; }
+.finance-demo-note { font-size: 13px; padding: 11px 14px; border-left-color: #93a9bf; background: var(--surface-soft); border-radius: 8px; margin-bottom: 19px; }
+.finance-demo-note svg { color: #839db9; width: 15px; height: 15px; }
+.finance-scope { grid-template-columns: 155px minmax(0, 1fr) auto; gap: 14px; margin-bottom: 17px; }
+.finance-scope label, .finance-filters label, .office-toolbar label { font-size: 13px; }
+.finance-scope input, .finance-scope select, .finance-filters input, .finance-filters select, .office-toolbar input, .office-toolbar select { min-height: 36px; padding: 8px 10px; font-size: 13px; border-radius: 6px; margin-top: 5px; }
+.finance-own-bureau { padding: 8px 13px; border-left: 2px solid #9aafc4; }.finance-own-bureau span { font-size: 13px; letter-spacing: 1px; }.finance-own-bureau b { font-size: 13px; }.finance-period-label { font-size: 13px; }.finance-period-label b { font-size: 13px; }.finance-period-label small { font-size: 13px; }
+.finance-summary { gap: 15px; margin-bottom: 25px; }.finance-currency-card { padding: 20px; border-radius: 10px; }.finance-currency-top { margin-bottom: 15px; }.finance-currency-tag { min-width: 36px; padding: 4px 6px; color: var(--blue-text); background: var(--blue-soft); font-size: 13px; font-weight: 500; letter-spacing: .5px; }.finance-currency-top small { font-size: 13px; }.finance-percent { font-size: 13px; }.finance-kpi-label { font-size: 13px; }.finance-main-amount { font-size: 28px; font-weight: 500; }.finance-budget-track { height: 5px; margin: 17px 0; }.finance-budget-track span { background: #7897b6; }.finance-kpis { gap: 13px 20px; }.finance-kpis dt { font-size: 13px; margin-bottom: 4px; }.finance-kpis dd { font-size: 14px; font-weight: 500; }.finance-kpis .finance-available dd { font-size: 15px; }
+.finance-section-heading { margin-bottom: 14px; }.finance-section-heading .eyebrow { font-size: 13px; }.finance-section-heading h3 { font-size: 15px; font-weight: 500; }.finance-section-heading > span, .finance-section-heading > small { font-size: 13px; }.finance-filters { padding: 14px; gap: 11px; border-radius: 9px; margin-bottom: 15px; }
+.finance-list-heading, .finance-expense-row { grid-template-columns: minmax(0, 1fr) 120px 130px 65px; gap: 15px; }.finance-list-heading { font-size: 13px; font-weight: 500; padding: 0 15px 9px; }.finance-expense-row { padding: 15px; border-radius: 8px; margin-bottom: 8px; }.finance-expense-row:hover { border-color: #aabdd1; }.finance-expense-main { gap: 10px; }.finance-expense-icon { width: 31px; height: 34px; border-radius: 7px; }.finance-expense-icon svg { width: 16px; height: 16px; }.finance-expense-main h3 { font: 500 13px/1.6 Inter, sans-serif; margin: 2px 0 5px; }.finance-expense-main p { font-size: 13px; }.finance-expense-main small, .finance-ref { font-size: 13px; }.finance-row-amount { font-size: 13px; }.finance-status { font-size: 13px; font-weight: 500; padding: 4px 6px; border-radius: 5px; }.finance-row-actions .btn { min-height: 29px; padding: 6px 8px; font-size: 13px; }
+.finance-budget-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }.finance-budget-card { padding: 17px; border-radius: 9px; gap: 13px; }.finance-budget-card h4 { font: 500 13px/1.7 Inter, sans-serif; margin: 8px 0; }.finance-budget-card strong { font-size: 20px; font-weight: 500; }.finance-budget-card p { font-size: 13px; }.finance-budget-actions .ghost, .finance-delete { min-height: 30px; padding: 6px 8px; font-size: 13px; }.finance-footnote { font-size: 13px; }.finance-empty { padding: 30px 20px; border-radius: 9px; }.finance-empty h3 { font-size: 14px; }.finance-empty p { font-size: 13px; }
+.finance-dialog, .office-dialog { border-radius: 12px; background: var(--surface); border-color: var(--line); color: var(--ink); padding: 25px; box-shadow: var(--shadow-pop); }.finance-dialog::backdrop, .office-dialog::backdrop { background: #11172270; backdrop-filter: blur(6px); }.finance-dialog h2, .office-dialog h2 { font: 500 22px/1.4 Poppins, sans-serif; letter-spacing: -.65px; }.finance-dialog-heading .eyebrow { font-size: 13px; }.finance-close { width: 32px; min-width: 32px; height: 32px; min-height: 32px; font-size: 20px; border-radius: 7px; }.finance-form-grid { gap: 13px 17px; margin-top: 18px; }.finance-form-grid > label { font-size: 13px; }.finance-form-grid input, .finance-form-grid select, .finance-form-grid textarea { min-height: 37px; font-size: 13px; }
+.office-local-badge { padding: 5px 8px; font-size: 13px; border-radius: 5px; }.office-heading { gap: 18px; margin-bottom: 22px; }.office-kpis { gap: 13px; margin-bottom: 24px; }.office-kpis > div { padding: 18px; border-radius: 10px; }.office-kpis span { gap: 8px; font-size: 13px; }.office-kpis span svg { width: 15px; height: 15px; }.office-kpis b { margin: 12px 0 4px; font-size: 29px; font-weight: 500; }.office-kpis small { font-size: 13px; }.office-tabs { gap: 4px; padding: 4px; border-radius: 8px; }.office-tabs button { min-height: 32px; padding: 7px 10px; font: 500 13px/1.5 Inter, sans-serif; border-radius: 5px; }.office-tabs button svg { width: 13px; height: 13px; }.office-section-bar > .btn { min-height: 34px; font-size: 13px; }.office-toolbar { padding: 14px; gap: 12px; border-radius: 9px; margin-bottom: 20px; }.office-results-heading h3 { font-size: 14px; }.office-results-heading > span { font-size: 13px; }.office-task-list, .office-agenda-list { gap: 9px; }.office-task { gap: 12px; padding: 14px; border-radius: 8px; }.office-task-check { width: 31px; height: 31px; border-radius: 8px; }.office-task-check > span { width: 11px; height: 11px; border-radius: 3px; }.office-task-check svg { width: 15px; height: 15px; }.office-task h4, .office-agenda-entry h4, .office-note h4, .office-contact h4 { font-size: 13px; font-weight: 500; line-height: 1.6; margin-bottom: 5px; }.office-record-meta { gap: 6px 11px; font-size: 13px; }.office-priority { padding: 2px 5px; font-size: 13px; border-radius: 4px; }.office-overdue { font-weight: 500; }.office-record-actions { gap: 5px; }.office-icon-button { min-height: 30px; min-width: 30px; padding: 6px 8px; border-radius: 6px; font-size: 13px; font-weight: 500; }.office-icon-button svg { width: 13px; height: 13px; }
+@media (max-width: 800px) { .finance-header, .office-heading { flex-wrap: wrap; gap: 15px; }.finance-header-actions { max-width: 100%; padding: 0; justify-content: flex-start; }.finance-summary { gap: 12px; }.finance-list-heading, .finance-expense-row { grid-template-columns: minmax(0, 1fr) 95px 100px 58px; gap: 10px; }.finance-scope { grid-template-columns: 145px minmax(0, 1fr); }.finance-period-label { grid-column: 1/-1; display: flex; align-items: center; gap: 10px; }.finance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }.office-tabs { flex-wrap: nowrap; overflow: auto; }.office-tabs button { flex-shrink: 0; } }
+@media (max-width: 560px) { .finance-header h2, .office-heading h2 { font-size: 19px; }.finance-header p:not(.eyebrow), .office-heading p:not(.eyebrow) { font-size: 13px; }.finance-summary { grid-template-columns: 1fr; gap: 11px; }.finance-currency-card { padding: 17px; }.finance-main-amount { font-size: 26px; }.finance-currency-top { margin-bottom: 12px; }.finance-scope { grid-template-columns: 1fr; gap: 13px; }.finance-period-label { grid-column: auto; }.finance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }.finance-list-heading { display: none; }.finance-expense-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 13px; }.finance-expense-main { grid-column: 1/-1; }.finance-row-actions { grid-column: 2; grid-row: 2/4; }.finance-row-amount { font-size: 13px; }.finance-status { font-size: 13px; }.finance-budget-grid { grid-template-columns: 1fr; }.finance-section-heading { gap: 10px; }.finance-section-heading h3 { font-size: 13px; }.finance-section-heading > small { font-size: 13px; }.office-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }.office-kpis > div { padding: 13px 10px; }.office-kpis span { font-size: 13px; gap: 5px; }.office-kpis span svg { width: 12px; height: 12px; }.office-kpis b { font-size: 24px; margin-top: 11px; }.office-kpis small { font-size: 13px; }.office-section-bar { flex-wrap: wrap; gap: 12px; }.office-tabs { width: 100%; }.office-task { flex-wrap: wrap; gap: 10px; }.office-task-content { flex-basis: calc(100% - 45px); }.office-record-actions { margin-left: 42px; }.office-toolbar { gap: 10px; padding: 12px; }.office-toolbar label { flex: 1 1 100%; }.office-toolbar .office-search { flex-basis: 100%; }.finance-dialog, .office-dialog { padding: 23px 20px; }.finance-dialog h2, .office-dialog h2 { font-size: 20px; }.finance-form-grid { grid-template-columns: 1fr; }.finance-scope input, .finance-scope select, .finance-filters input, .finance-filters select, .office-toolbar input, .office-toolbar select { min-height: 40px; font-size: 13px; } }
+
+/* Échelle de lecture : densité des espaces, taille confortable des informations. */
+:root { --mut: #687383; }
+html[data-theme="dark"] { --mut: #a2adbd; }
+body { font-size: 16px; }
+.btn, .ghost, .tab, .siga-actions .btn, .head > .btn, .cf .btn, .cf .ghost, .siga-table .btn, .siga-table .ghost, .finance-header-actions .btn, .finance-row-actions .btn, .finance-budget-actions .ghost, .finance-delete, .office-tabs button, .office-icon-button, .office-section-bar > .btn { min-height: 44px; }
+.icon-button, .siga-topbar .icon-button, .siga-menu-toggle, .menu-toggle, .siga-theme-toggle { min-width: 44px; width: 44px; min-height: 44px; height: 44px; }
+.siga-topbar { min-height: 72px; padding-top: 10px; padding-bottom: 10px; }.siga-topbar-tools { gap: 8px; }.siga-search-launch { min-height: 40px; }.siga-logo small { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }.siga-logo { min-height: 106px; }.siga-sidebar .siga-nav button { min-height: 44px; }.siga-login-submit { min-height: 46px; }.siga-role-options button { min-height: 74px; }.siga-password button { min-width: 36px; width: 36px; min-height: 36px; height: 36px; top: 5px; right: 4px; }.siga-side-tools .icon-button { min-height: 36px; height: 36px; }.siga-profile .icon-button { min-width: 34px; width: 34px; min-height: 36px; height: 36px; }.siga-nav-label { margin-left: 23px; margin-right: 15px; }.siga-logo .sidebar-collapse { top: 30px; }
+.btn, .ghost { font-size: 13px; min-height: 37px; }
+h3 { font-size: 17px; }h4 { font-size: 15px; }
+.note, .siga-muted, .siga-sub { font-size: 14px; }
+label, legend { font-size: 14px; }
+input, select, textarea { font-size: 14px; min-height: 40px; }
+label.ck { font-size: 14px; }
+.tab { font-size: 13px; padding: 8px 12px; min-height: 35px; }
+.siga-page > .siga-eyebrow, .siga-overview-copy > .eyebrow { font-size: 13px; }
+.siga-page > .head h2 { font-size: 26px; }
+.siga-module-note { font-size: 13px; }
+.siga-callout, .cm { font-size: 13px; }
+.siga-overview-copy > h1 { font-size: 31px; }.siga-overview-copy > p:not(.eyebrow) { font-size: 14px; }.siga-overview-aside > strong { font-size: 19px; }.siga-date { font-size: 13px; }.siga-role-pill { font-size: 13px; }
+.siga-metric-label { font-size: 13px; }.siga-metric > b, .siga-card .num, .siga-card > b, .kpi > b { font-size: 36px; font-weight: 500; }.siga-metric small, .siga-card p, .kpi small { font-size: 13px; }.siga-card h3 { font-size: 15px; }
+.siga-metric[data-tone="blue"] > b { color: #437cae; }.siga-metric[data-tone="red"] > b { color: #b16d78; }.siga-metric[data-tone="gold"] > b { color: #ae8d50; }.siga-metric[data-tone="green"] > b { color: #638c76; }
+html[data-theme="dark"] .siga-metric[data-tone="blue"] > b { color: #9abddd; }html[data-theme="dark"] .siga-metric[data-tone="red"] > b { color: #d49aa5; }html[data-theme="dark"] .siga-metric[data-tone="gold"] > b { color: #cbb079; }html[data-theme="dark"] .siga-metric[data-tone="green"] > b { color: #9ebfa9; }
+.ct > b { font-size: 15px; }.cs { font-size: 13px; }.where { font-size: 13px; }.chip { font-size: 13px; }.cf small { font-size: 13px; }.cf .btn, .cf .ghost { font-size: 13px; min-height: 32px; }.card .cm { font-size: 13px; }.ct { align-items: flex-start; }.ct > b { display: flex; align-items: center; min-width: 0; }
+.siga-table { font-size: 13px; }.siga-table th { font-size: 13px; }.siga-table td small { font-size: 13px; }.siga-table .ghost, .siga-table .btn { font-size: 13px; min-height: 31px; }
+.br { font-size: 13px; grid-template-columns: 160px minmax(0, 1fr) 60px 54px; }.chain li { font-size: 13px; }.chain small { font-size: 13px; }.chain i { font-size: 13px; }.tl li, .tl em { font-size: 13px; }.tl small { font-size: 13px; }.prov small { font-size: 13px; }.prov b { font-size: 13px; }
+.siga-nav-label { font-size: 13px; letter-spacing: 1px; }.siga-sidebar .siga-nav button { font-size: 13px; min-height: 44px; gap: 10px; }.siga-sidebar .siga-nav button span { white-space: normal; }.siga-logo small { font-size: 13px; letter-spacing: 1px; }.siga-nav-count { font-size: 13px; }.siga-side-tools .theme-toggle { font-size: 13px; }.siga-local-note { font-size: 13px; }.siga-local-note small { font-size: 13px; }.siga-profile b { font-size: 13px; }.siga-profile small { font-size: 13px; }.siga-avatar { font-size: 13px; }
+.siga-breadcrumb { font-size: 13px; }.siga-search-launch { font-size: 13px; }.siga-search-launch kbd { font-size: 13px; }.connection-pill { font-size: 13px; }.siga-topbar .btn, .siga-topbar .ghost { font-size: 13px; }
+.org-stat b { font-size: 32px; }.org-stat small { font-size: 13px; }.org-gap { font-size: 13px; }.org-division > h3 { font-size: 14px; }.org-person strong { font-size: 13px; }.org-person small { font-size: 13px; }.org-grade, .org-pill { font-size: 13px; }.org-experts summary, .org-bureau summary, .org-office summary { font-size: 13px; }.org-bureau > summary > span:last-of-type { font-size: 13px; }.org-node.dir h4 { font-size: 13px; }.org-node.dir .org-person strong { font-size: 15px; }.org-meta, .org-notes { font-size: 13px; }
+.siga-login-intro > .eyebrow { font-size: 13px; letter-spacing: 1px; }.siga-login-description { font-size: 14px !important; }.siga-login-brand small { font-size: 13px; }.siga-login-preview > div:first-child span { font-size: 13px; }.siga-login-preview > div:first-child i { font-size: 13px; }.siga-preview-modules b { font-size: 13px; }.siga-login-motto { font-size: 13px; }
+.siga-login-card > .eyebrow { font-size: 13px; }.siga-login-card > p:not(.eyebrow) { font-size: 14px; }.siga-role-options button { font-size: 13px; }.siga-login-card label { font-size: 13px; }.siga-login-card input { font-size: 14px; }.siga-login-submit { font-size: 14px; }.siga-login-notice p { font-size: 13px; }.siga-demo-accounts > summary { font-size: 13px; }.siga-demo-accounts b { font-size: 13px; }.siga-demo-accounts small { font-size: 13px; }.siga-demo-accounts code { font-size: 13px; }.siga-demo-accounts .btn { font-size: 13px; min-height: 32px; }.siga-login-footer { font-size: 13px; letter-spacing: .5px; }
+.siga-form-section.form-section > summary, body[data-density="compact"] .siga-form-section.form-section > summary { font-size: 14px; min-height: 49px; }.siga-template-label { font-size: 13px; }.siga-template-label select { font-size: 14px; }.panel .cm { font-size: 13px; }.panel > .tabs .tab { font-size: 13px; }.correspondence-dialog-tools [data-draft-status] { font-size: 13px; }.correspondence-dialog-header .eyebrow { font-size: 13px; }.editor-view-switch button { font-size: 13px; }
+.finance-header p:not(.eyebrow), .office-heading p:not(.eyebrow) { font-size: 14px; }.finance-header .eyebrow, .office-heading .eyebrow { font-size: 13px; }.finance-header-actions .btn { font-size: 13px; }.finance-demo-note { font-size: 13px; }.finance-scope label, .finance-filters label, .office-toolbar label, .finance-form-grid > label { font-size: 13px; }.finance-scope input, .finance-scope select, .finance-filters input, .finance-filters select, .office-toolbar input, .office-toolbar select, .finance-form-grid input, .finance-form-grid select, .finance-form-grid textarea { font-size: 14px; min-height: 40px; }.finance-own-bureau span { font-size: 13px; }.finance-own-bureau b { font-size: 14px; }.finance-period-label, .finance-period-label small { font-size: 13px; }.finance-period-label b { font-size: 14px; }.finance-currency-tag { font-size: 13px; }.finance-currency-top small, .finance-percent { font-size: 13px; }.finance-kpi-label, .finance-kpis dt { font-size: 13px; }.finance-kpis dd { font-size: 17px; }.finance-kpis .finance-available dd { font-size: 18px; }.finance-section-heading h3 { font-size: 18px; }.finance-section-heading > span, .finance-section-heading > small { font-size: 13px; }.finance-list-heading { font-size: 13px; }.finance-expense-main h3 { font-size: 14px; }.finance-expense-main p { font-size: 13px; }.finance-expense-main small, .finance-ref { font-size: 13px; }.finance-row-amount { font-size: 14px; }.finance-status { font-size: 13px; }.finance-row-actions .btn { font-size: 13px; }.finance-budget-card h4 { font-size: 13px; }.finance-budget-card p { font-size: 13px; }.finance-budget-actions .ghost, .finance-delete { font-size: 13px; }.finance-footnote { font-size: 13px; }.finance-empty p { font-size: 13px; }
+.office-local-badge { font-size: 13px; }.office-kpis span { font-size: 13px; }.office-kpis small { font-size: 13px; }.office-tabs button { font-size: 13px; }.office-section-bar > .btn { font-size: 13px; }.office-results-heading h3 { font-size: 17px; }.office-results-heading > span { font-size: 13px; }.office-task h4, .office-agenda-entry h4, .office-note h4, .office-contact h4 { font-size: 14px; }.office-record-meta { font-size: 13px; }.office-priority { font-size: 13px; }.office-icon-button { font-size: 13px; min-height: 33px; }
+.pwa-help-dialog p, .pwa-help-dialog li, .pwa-update-dialog p { font-size: 14px; }.pwa-help-dialog .note { font-size: 13px; }.pwa-update-work { font-size: 13px; }.pwa-update-version { font-size: 13px; }.pwa-update-dialog .eyebrow { font-size: 13px; }.siga-command-dialog > small { font-size: 13px; }#siga-command-results > button { font-size: 14px; }#siga-command-results > button > small, #siga-command-results > button span small { font-size: 13px; }.site-footer { font-size: 13px; }.vr { font-size: 13px; }#toast { font-size: 13px; }
+@media (max-width: 1380px) { .siga-metric-label { align-items: flex-start; }.siga-metric-label svg { flex: 0 0 28px; width: 28px; height: 28px; padding: 6px; }.siga-login { gap: 60px; } }
+@media (max-width: 800px) { .siga-overview-copy > h1 { font-size: 27px; }.siga-metric-label { font-size: 13px; }.siga-overview-copy > p:not(.eyebrow) { font-size: 14px; }.siga-breadcrumb { font-size: 13px; }.siga-login { gap: 25px; }.siga-login-utilities { top: -279px; }.siga-login-description { font-size: 14px !important; }.cards { grid-template-columns: 1fr; }.org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }.br { grid-template-columns: 135px minmax(0, 1fr) 50px 45px; font-size: 13px; }.finance-list-heading, .finance-expense-row { grid-template-columns: minmax(0, 1fr) 110px 100px 70px; } }
+@media (max-width: 560px) { body { font-size: 16px; }.btn, .ghost { font-size: 13px; min-height: 39px; }.note, .siga-muted, .siga-sub { font-size: 13px; }.siga-page > .head h2 { font-size: 23px; }.siga-module-note { font-size: 13px; }.siga-overview-copy > h1 { font-size: 25px; }.siga-overview-copy > p:not(.eyebrow) { font-size: 13px; }.siga-quick-actions .btn { font-size: 13px; min-height: 37px; }.siga-metric-label { font-size: 13px; line-height: 1.5; }.siga-metric-label svg { width: 24px; height: 24px; flex-basis: 24px; }.siga-metric > b { font-size: 33px; }.siga-metric > small, .siga-card p, .kpi small { font-size: 13px; }.siga-card h3 { font-size: 14px; }.siga-role-pill { font-size: 13px; }.siga-date { font-size: 13px; }.siga-overview-aside { flex-wrap: wrap; }.ct > b { font-size: 14px; }.cs, .where { font-size: 13px; }.chip { font-size: 13px; }.tab { font-size: 13px; }.siga-actions .btn { font-size: 13px; min-height: 36px; }.siga-callout, .cm { font-size: 13px; }label, legend { font-size: 14px; }input, select, textarea { font-size: 16px; min-height: 43px; }.cf small { font-size: 13px; }.siga-breadcrumb b { font-size: 13px; }.siga-topbar .icon-button { min-height: 34px; height: 34px; width: 34px; min-width: 34px; }.siga-search-launch { min-height: 34px; }.org-person strong { font-size: 13px; }.org-person small { font-size: 13px; }.org-division > h3 { font-size: 14px; }.org-stat small, .org-grade { font-size: 13px; }.org-gap { font-size: 13px; }.org-office summary, .org-bureau summary { font-size: 13px; }.siga-login-intro > .eyebrow { font-size: 13px; }.siga-login-description { font-size: 13px !important; }.siga-login-card > .eyebrow { font-size: 13px; }.siga-login-card > p:not(.eyebrow) { font-size: 13px; }.siga-role-options button { font-size: 13px; }.siga-login-card input { font-size: 16px; }.siga-login-notice p { font-size: 13px; }.siga-login-card label { font-size: 13px; }.siga-login-utilities { top: -266px; }.siga-login-footer { font-size: 13px; }.correspondence-dialog .bar .btn { font-size: 13px; min-height: 37px; }.correspondence-dialog .bar { position: static; }.site-footer { font-size: 13px; }.finance-header p:not(.eyebrow), .office-heading p:not(.eyebrow) { font-size: 13px; }.finance-scope input, .finance-scope select, .finance-filters input, .finance-filters select, .office-toolbar input, .office-toolbar select, .finance-form-grid input, .finance-form-grid select, .finance-form-grid textarea { font-size: 16px; }.finance-expense-row { grid-template-columns: minmax(0, 1fr) auto; }.finance-row-amount { font-size: 15px; }.finance-status { font-size: 13px; }.office-kpis { grid-template-columns: 1fr; }.office-kpis > div { padding: 16px; }.office-kpis span { font-size: 13px; }.office-kpis small { font-size: 13px; }.office-kpis b { font-size: 30px; }.office-task h4, .office-agenda-entry h4, .office-note h4, .office-contact h4 { font-size: 14px; }.pwa-help-dialog p, .pwa-help-dialog li, .pwa-update-dialog p { font-size: 14px; } }
+
+/* Cibles tactiles et identité fine, communes à toutes les vues. */
+button.btn, button.ghost, button.tab, .siga-role-options button, .office-tabs button, .office-icon-button, .finance-delete, .siga-demo-accounts .btn, .siga-command-head .icon-button { min-height: 44px !important; }
+.siga-topbar .icon-button, .siga-login-utilities .icon-button, .correspondence-dialog-tools .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+.siga-sidebar .siga-logo small { font-size: 13px; letter-spacing: .2px; }
+.siga-sidebar .siga-logo { min-height: 110px; }
+.siga-sidebar .siga-logo .sidebar-collapse { top: 4px; right: 2px; }
+.siga-topbar .theme-toggle, .siga-login-utilities .theme-toggle { color: #7c8790; background: var(--surface); box-shadow: none; }
+html[data-theme=dark] .siga-topbar .theme-toggle, html[data-theme=dark] .siga-login-utilities .theme-toggle { color: #9ca89a; }
+@media(max-width:800px){.siga-login-watermark{top:10%;left:auto;right:-35px;width:380px;opacity:.045}}
+@media(max-width:560px){.siga-login-watermark{width:330px;right:-50px;top:2%;opacity:.05}.siga-login-intro{overflow:clip}.siga-overview .siga-role-pill{font-size:13px}.siga-date{font-size:13px}.siga-overview-aside{gap:12px}.siga-role-pill{margin-left:0}.siga-metric-label{flex-wrap:wrap;min-height:55px}.siga-metric-label svg{margin-left:auto}.ct{flex-wrap:wrap}.siga-breadcrumb b{font-size:13px}}
+@media print{body::before,.siga-login-watermark{display:none!important}}
+
+.siga-pagination { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; margin: 17px 0 8px; padding: 12px 0; color: var(--mut); font: 400 13px/1.6 Inter, sans-serif; }
+.siga-pagination > span, .siga-pagination small { font-size: 13px; color: var(--mut); }
+.siga-pagination strong, .siga-pagination b { color: var(--ink); font-size: 14px; font-weight: 500; }
+.siga-pagination > div { display: flex; align-items: center; gap: 7px; }
+.siga-pagination button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--surface); font: 500 13px/1.5 Inter, sans-serif; cursor: pointer; }
+.siga-pagination button:hover { background: var(--surface-hover); border-color: #aebecf; }
+.siga-pagination button:disabled { opacity: .4; cursor: not-allowed; }
+.siga-pagination button[aria-current="page"], .siga-pagination button[aria-pressed="true"] { color: var(--blue-text); background: var(--blue-soft); border-color: #a4b9ce; }
+@media(max-width:560px){.siga-pagination{justify-content:center;gap:10px}.siga-pagination > span{width:100%;text-align:center}.siga-pagination > div{justify-content:center;flex-wrap:wrap}}
+@media(max-width:560px){.siga-topbar-leading{flex:1;min-width:0}.siga-breadcrumb{position:relative;display:block;width:130px;max-width:100%;font-size:13px;color:transparent;overflow:hidden;white-space:nowrap}.siga-breadcrumb b{position:absolute;inset:0 auto auto 0;display:block;width:100%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.siga-topbar .siga-search-launch{flex-shrink:0}.siga-topbar-tools{flex-shrink:0}}
+@media(max-width:800px){.siga-login{position:relative;margin-top:0;padding-top:30px}.siga-login-main{position:static}.siga-login-utilities{position:absolute;top:30px;right:0}.siga-sidebar .siga-logo .sidebar-collapse{top:10px;right:8px}}
+.siga-login-card label, .siga-template-label, .finance-scope label, .finance-filters label, .office-toolbar label, .finance-form-grid > label { font-size: 14px; }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: var(--surface-soft); color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--surface-soft) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }

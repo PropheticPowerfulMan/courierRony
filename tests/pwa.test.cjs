@@ -20,7 +20,7 @@ async function lifetime(callback){let task;callback({waitUntil:promise=>{task=pr
 function request(url,mode='cors',method='GET'){return {url,mode,method}}
 async function dispatchFetch(instance,req){let result;instance.listeners.fetch({request:req,respondWith:promise=>{result=promise}});return result?await result:null}
 
-test('Palatin has a stable identity distinct from other same-origin PWAs',()=>{
+test('SIGA has a stable identity distinct from other same-origin PWAs',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
  const manifestURL='https://example.github.io/courierRony/manifest.webmanifest';
  const start=new URL(manifest.start_url,manifestURL),scope=new URL(manifest.scope,manifestURL),id=new URL(manifest.id,start.origin);

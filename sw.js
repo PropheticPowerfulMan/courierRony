@@ -1,21 +1,58 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-11-30-v8';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-02-siga-v1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
 const SHELL_FILES = [
-  'index.html', 'offline.html', 'manifest.webmanifest',
-  'assets/legacy.css', 'assets/styles.css', 'assets/experience.css', 'assets/brand.css', 'assets/refinements.css', 'assets/glass.css', 'assets/typography.css', 'assets/currency.css', 'assets/finance.css', 'assets/office.css', 'assets/forms.css', 'assets/school-fonts.css',
-  'assets/fonts/school-inter-latin.woff2', 'assets/fonts/school-inter-latin-ext.woff2',
-  'assets/fonts/school-inter-400.ttf', 'assets/fonts/school-inter-700.ttf',
-  ...[300, 400, 500, 600, 700, 800, 900].flatMap(weight => ['latin', 'latin-ext'].map(subset => `assets/fonts/school-poppins-${weight}-${subset}.woff2`)),
-  'assets/theme-init.js', 'assets/data.js', 'assets/documents.js',
-  'assets/workflow.js', 'assets/currency.js', 'assets/finance.js', 'assets/office.js', 'assets/views.js', 'assets/correspondence.js', 'assets/actions.js',
-  'assets/ui.js', 'assets/experience.js', 'assets/recovery.js', 'assets/pwa.js',
-  'assets/emblem-rdc.jpg', 'assets/icons/palatin-rdc.svg',
-  'assets/icons/palatin-rdc-192.png', 'assets/icons/palatin-rdc-512.png',
-  'assets/icons/palatin-rdc-maskable.png', 'assets/icons/palatin-rdc-apple.png'
+  "index.html",
+  "offline.html",
+  "manifest.webmanifest",
+  "assets/siga-base.css",
+  "assets/siga-design.css",
+  "assets/siga-print.css",
+  "assets/school-fonts.css",
+  "assets/typography.css",
+  "assets/finance.css",
+  "assets/currency.css",
+  "assets/office.css",
+  "assets/theme-init.js",
+  "assets/siga-core.js",
+  "assets/siga-shell.js",
+  "assets/siga-tables.js",
+  "assets/siga-bootstrap.js",
+  "assets/currency.js",
+  "assets/finance.js",
+  "assets/office.js",
+  "assets/correspondence.js",
+  "assets/experience.js",
+  "assets/recovery.js",
+  "assets/siga-recovery.js",
+  "assets/pwa.js",
+  "assets/emblem-rdc.jpg",
+  "assets/fonts/school-inter-latin.woff2",
+  "assets/fonts/school-inter-latin-ext.woff2",
+  "assets/fonts/school-inter-400.ttf",
+  "assets/fonts/school-inter-700.ttf",
+  "assets/fonts/school-poppins-300-latin.woff2",
+  "assets/fonts/school-poppins-300-latin-ext.woff2",
+  "assets/fonts/school-poppins-400-latin.woff2",
+  "assets/fonts/school-poppins-400-latin-ext.woff2",
+  "assets/fonts/school-poppins-500-latin.woff2",
+  "assets/fonts/school-poppins-500-latin-ext.woff2",
+  "assets/fonts/school-poppins-600-latin.woff2",
+  "assets/fonts/school-poppins-600-latin-ext.woff2",
+  "assets/fonts/school-poppins-700-latin.woff2",
+  "assets/fonts/school-poppins-700-latin-ext.woff2",
+  "assets/fonts/school-poppins-800-latin.woff2",
+  "assets/fonts/school-poppins-800-latin-ext.woff2",
+  "assets/fonts/school-poppins-900-latin.woff2",
+  "assets/fonts/school-poppins-900-latin-ext.woff2",
+  "assets/icons/siga-rdc.svg",
+  "assets/icons/siga-rdc-192.png",
+  "assets/icons/siga-rdc-512.png",
+  "assets/icons/siga-rdc-maskable.png",
+  "assets/icons/siga-rdc-apple.png"
 ];
 const SHELL_URLS = SHELL_FILES.map(path => new URL(path, BASE_URL).href);
 const ALLOWED_ASSETS = new Set(SHELL_URLS);

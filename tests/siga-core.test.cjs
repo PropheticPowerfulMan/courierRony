@@ -1,0 +1,48 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+function setup(initial){
+ const storage=new Map(initial||[]),nodes={},listeners={};
+ const node=()=>({value:'',innerHTML:'',textContent:'',hidden:true,checked:false,dataset:{},focus(){},setAttribute(){},querySelector(){return null},querySelectorAll(){return[]},insertAdjacentHTML(){},classList:{add(){},remove(){}}});
+ for(const key of ['#toast','#modal','#paper','#vn','#vres','#pin','#perr','#sgck','[data-c]'])nodes[key]=node();
+ const context={console,Date,atob,URL,Blob,setTimeout:()=>0,clearTimeout(){},addEventListener(){},scrollTo(){},confirm:()=>true,print(){},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem(){return null},setItem(){},removeItem(){}},document:{querySelector:key=>nodes[key]||null,querySelectorAll:()=>[],addEventListener:(name,fn)=>{(listeners[name]||=[]).push(fn)},createElement:tag=>tag==='template'?{innerHTML:'',content:{querySelectorAll:()=>[]}}:node()}};
+ vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/siga-core.js'),'utf8'),context,{filename:'siga-core.js'});
+ const run=code=>vm.runInContext(code,context);run('render=()=>{}');
+ return{context,storage,nodes,listeners,run};
+}
+test('new SIGA base retains all document types, nine profiles and the complete supplied roster',()=>{
+ const{run,storage}=setup();assert.equal(run('sigaLoadError'),'');assert.equal(run('Object.keys(T).length'),13);assert.equal(run('USERS.length'),9);assert.equal(run('DANTIC_ROSTER.length'),113);assert.equal(run('DB.staffDirectory.length'),113);assert.equal(run('DANTIC_OFFCADRE.length'),4);assert.equal(run('sigaValidateBackup(DB).list.length'),12);assert.ok(storage.has('siga_registry_v1'));assert.equal(storage.has('cs_proto_v11'),false);
+});
+test('legacy Palatin storage is preserved and never merged into SIGA',()=>{
+ const{storage,run}=setup([['courier_rony_v1','old records'],['cs_proto_v11','old prototype']]);assert.equal(storage.get('courier_rony_v1'),'old records');assert.equal(storage.get('cs_proto_v11'),'old prototype');assert.equal(run('DB.list.length'),12);
+});
+test('date and duration helpers reject invalid and unbounded input',()=>{
+ const{run}=setup();for(const value of ['2026-02-30','2026-13-01','not-a-date','1800-01-01'])assert.equal(run(`validDate(${JSON.stringify(value)})`),false);
+ assert.equal(run("work('2026-11-27','2026-11-30')"),2);assert.equal(run("work('2026-12-10','2026-12-01')"),null);assert.equal(run("addWork('2026-11-27',2)"),'2026-11-30');assert.equal(run("addWork('2026-12-01',Infinity)"),'');assert.equal(run("addWork('bad',30)"),'');assert.equal(run("nd({type:'de maladie',jours:'2.5'})"),0);assert.equal(run("dispoEnd({debut:'2026-01-31',mois:'1'})"),'2026-02-27');assert.equal(run("dispoEnd({debut:'2026-01-01',mois:Infinity})"),'');
+});
+test('references are exact, freeze their year and prefix, and show simulated verification',()=>{
+ const{run,nodes}=setup();const ref=run('refOf(byId(5))');assert.equal(run(`findReference(${JSON.stringify(ref)}).id`),5);assert.equal(run("findReference('OTHER/0005/2026')"),null);assert.equal(run("findReference('anything0005')"),null);run("DB.settings.refPrefix='NEW';byId(5).v.date='2020-01-01'");assert.equal(run('refOf(byId(5))'),ref);nodes['#vn'].value=ref;run('verify()');assert.match(nodes['#vres'].innerHTML,/Suivi local simulé/);assert.doesNotMatch(nodes['#vres'].innerHTML,/<b>Document authentique/);assert.doesNotMatch(run("qr('reference')"),/<svg/);
+});
+test('autosave rolls back failed writes, preserves editable text, and caps versions',()=>{
+ const{run,context}=setup();run("U=USERS[0];E={id:null,owner:U.id,chef:U.chef,tpl:'attest',status:'brouillon',v:mkV({usage:'Keep this draft'}),log:[]};S=E.v;V.screen='edit'");const count=run('DB.list.length'),next=run('DB.n');context.localStorage.setItem=()=>{throw Error('quota')};assert.equal(run('sigaAutoSaveDraft()'),false);assert.equal(run('DB.list.length'),count);assert.equal(run('DB.n'),next);assert.equal(run('E.id'),null);assert.equal(run('E.v.usage'),'Keep this draft');context.localStorage.setItem=()=>{};assert.equal(run('sigaAutoSaveDraft()'),true);assert.equal(run('DB.list.length'),count+1);run("for(let i=0;i<40;i++){E.v.usage='Revision '+i;sigaAutoSaveDraft()}");assert.equal(run('E.versions.length'),30);run("U=USERS[1]");assert.equal(run('sigaAutoSaveDraft()'),false);
+});
+test('manual draft persistence keeps edits open on failure and transmits secretary requests directly',()=>{
+ const{run,context}=setup();run("U=USERS.find(u=>u.role==='sec');V.screen='edit';E={id:null,owner:U.id,chef:'dir',tpl:'attest',status:'brouillon',v:mkV(U.prof),log:[]};S=E.v");context.localStorage.setItem=()=>{throw Error('quota')};assert.equal(run('commit(true)'),false);assert.equal(run('V.screen'),'edit');assert.equal(run('E.id'),null);context.localStorage.setItem=()=>{};assert.equal(run('commit(true)'),true);assert.equal(run('E.status'),'verifie');assert.equal(run('V.screen'),'list');
+});
+test('role and state guards reject unauthorized or stale transitions',()=>{
+ const{run}=setup();run("U=USERS[0];V.id=1");assert.equal(run("act('secok')"),false);assert.equal(run('byId(1).status'),'soumis');assert.equal(run("canAct('dirsign',byId(2))"),false);run("U=USERS.find(u=>u.role==='dir')");assert.equal(run("canAct('dirsign',byId(2))"),true);run("V.id=1;V.kind='dir'");assert.equal(run("act('dosign')"),false);run("U=USERS.find(u=>u.role==='hier'&&u.me==='cb1');V.me='cb1'");assert.equal(run("canAct('hierok',byId(6))"),false);
+});
+test('administration tabs and staff editing routes are independent',()=>{
+ const{run}=setup();run("U=USERS.find(u=>u.role==='dir');sigaHandleMx({dataset:{mx:'admin-tab',v:'backup'}})");assert.equal(run('SIGA_ADMIN_TAB'),'backup');run("U=USERS.find(u=>u.role==='sec');sigaHandleMx({dataset:{mx:'staff-edit-contact',id:'1408'}})");assert.equal(run('SIGA_STAFF_EDIT_ID'),'1408');run("U=USERS[0];sigaHandleMx({dataset:{mx:'admin-tab',v:'settings'}})");assert.equal(run('SIGA_ADMIN_TAB'),'backup');
+});
+test('document archive IDs are normalized once and duplicate classifications are prevented',()=>{
+ const{run}=setup();run("U=USERS.find(u=>u.role==='sec')");assert.equal(run("sigaArchiveOne('doc','doc-1')"),true);assert.equal(run("DB.archive.at(-1).sourceId"),'doc-1');assert.equal(run("sigaArchiveOne('doc',1)"),false);assert.equal(run('DB.archive.length'),1);run('U=USERS[0]');assert.equal(run("sigaArchiveOne('letter',8)"),false);
+});
+test('backup validation rejects corrupt counters, owners, durations, documents and poison keys',()=>{
+ const{run}=setup();for(const mutation of ["bad.n=1","bad.list[0].owner='unknown'","bad.list[0].status='constructor'","bad.list[0].v.debut='2026-02-30'","bad.list[0].v.jours='Infinity'","bad.list[0].v.jours=999999999","bad.docs[0].data='data:text/html;base64,PHNjcmlwdD4='","bad.personnel=[{id:'oops'}]","bad.settings.refPrefix='<img>'","bad.list[0].annexes=[999]","bad.list.push(bad.list[0])"]){run('var bad=JSON.parse(JSON.stringify(DB));'+mutation);assert.throws(()=>run('sigaValidateBackup(bad)'),undefined,mutation)}run('bad=JSON.parse(JSON.stringify(DB));Object.defineProperty(bad,"__proto__",{value:{poison:true},enumerable:true})');assert.throws(()=>run('sigaValidateBackup(bad)'),/Clé/);
+});
+test('document payloads require supported formats and matching signatures',()=>{
+ const{run}=setup();assert.equal(run('sigaValidDocumentData(DB.docs[0].data,DB.docs[0])'),true);assert.equal(run("sigaValidDocumentData('data:application/pdf;base64,JVBERi0xLjQK')"),true);assert.equal(run("sigaValidDocumentData('data:image/png;base64,PHNjcmlwdD4=')"),false);assert.equal(run("sigaValidDocumentData('https://example.com/document.pdf')"),false);assert.equal(run("sigaValidDocumentData('data:image/svg+xml;utf8,<svg onload=alert(1)>')"),false);
+});

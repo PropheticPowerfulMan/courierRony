@@ -17,7 +17,7 @@ const scripts = [...html.matchAll(/<script[^>]+src="\.\/([^"]+)"/g)].map(match =
 new vm.Script(scripts.join('\n'), {filename:'application'});
 new vm.Script(fs.readFileSync(path.join(root,'sw.js'),'utf8'), {filename:'sw.js'});
 const manifest = JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
-if (manifest.id !== '/courierRony/' || manifest.scope !== './' || manifest.display !== 'standalone') throw new Error('Identité PWA Courier Rony incohérente.');
+if (manifest.id !== '/courierRony/' || manifest.scope !== './' || manifest.display !== 'standalone') throw new Error('Identité PWA SIGA incohérente.');
 for (const icon of manifest.icons) requireAsset(icon.src);
 requireAsset('offline.html');
 console.log('JavaScript, polices, ressources et identité PWA vérifiés.');

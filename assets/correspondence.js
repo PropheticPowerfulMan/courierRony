@@ -35,7 +35,7 @@
     let dialog = document.getElementById('correspondence-dialog');
     if (!dialog) {
       dialog = document.createElement('dialog');
-      dialog.id = 'correspondence-dialog'; dialog.className = 'correspondence-dialog';
+      dialog.id = 'correspondence-dialog'; dialog.className = 'correspondence-dialog siga-record-dialog';
       dialog.setAttribute('aria-labelledby', 'correspondence-title');
       dialog.setAttribute('closedby', 'closerequest');
       dialog.addEventListener('cancel', event => {
@@ -90,11 +90,13 @@
       if (screen === 'review' && !expectedReview) throw Error('Ce contrôle n’est plus disponible pour ce compte.');
       if (screen !== 'edit' && !record) throw Error('Ce courrier est introuvable.');
       dismiss();
+      if (typeof SIGA_MOD !== 'undefined') SIGA_MOD = 'courrier';
       V = { role: U.role, me: U.me || 'cb1', screen: ['finance', 'office'].includes(snapshot.origin?.screen) ? snapshot.origin.screen : 'list', tab: Number.isInteger(snapshot.origin?.tab) && snapshot.origin.tab >= 0 && snapshot.origin.tab <= 20 ? snapshot.origin.tab : 0, id: null };
       render(); begin();
       V = { ...V, screen, id: id || null };
       if (screen === 'edit') { E = clone(snapshot.editor); S = E.v; editBaseline = typeof snapshot.baseline === 'string' ? snapshot.baseline : ''; }
       reviewDirty = false; render();
+      if (screen === 'edit') editBaseline = typeof snapshot.baseline === 'string' ? snapshot.baseline : '';
       if (screen === 'review' && snapshot.review) {
         const note = document.querySelector('[data-c]'); if (note) note.value = String(snapshot.review.note || '');
         document.querySelectorAll('[data-chk]').forEach((node, index) => { node.checked = snapshot.review.checks?.[index] === true; });
