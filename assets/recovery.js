@@ -3,6 +3,7 @@
   'use strict';
   const KEY = 'siga_update_recovery_v1';
   const TAB_KEY = 'siga_update_tab_v1';
+  const RESTRICTED_KEY = 'siga_restricted_drafts_v1';
   const MAX_LENGTH = 4000000;
   const SCREENS = ['list', 'finance', 'office', 'edit', 'review', 'view'];
   const userIdValid = value => typeof value === 'string' && /^[a-z0-9_-]{1,64}$/i.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
@@ -26,6 +27,38 @@
       for (const key of ['correspondence', 'finance', 'office']) if (value.drafts[key] !== null && (typeof value.drafts[key] !== 'object' || Array.isArray(value.drafts[key]))) return null;
       return JSON.parse(stringify(value));
     } catch (_) { return null; }
+  }
+  function parseRestrictedDrafts(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > MAX_LENGTH) return null;
+    try {
+      const value = JSON.parse(raw), ids = new Set();
+      if (!value || value.version !== 1 || !Array.isArray(value.entries)) return null;
+      for (const entry of value.entries) {
+        if (!entry || !nonceValid(entry.recoveryId) || !userIdValid(entry.userId) || !Number.isFinite(entry.createdAt) || entry.createdAt < 0 || !entry.draft || typeof entry.draft !== 'object' || Array.isArray(entry.draft) || Object.keys(entry.draft).length !== 1 || !entry.draft.finance || typeof entry.draft.finance !== 'object' || Array.isArray(entry.draft.finance)) return null;
+        const id = entry.userId + ':' + entry.recoveryId;
+        if (ids.has(id)) return null;
+        ids.add(id);
+      }
+      return JSON.parse(stringify(value));
+    } catch (_) { return null; }
+  }
+  async function archiveRestrictedDraft(storage, snapshot, backup, user) {
+    const fail = () => ({ ok: false, message: 'L’ancienne demande n’a pas pu être conservée pour les responsables. Votre sauvegarde reste disponible.' });
+    try {
+      if (!storage || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) || !backup || !nonceValid(backup.id) || !userIdValid(user?.id) || backup.userId !== user.id || !Number.isFinite(backup.createdAt) || backup.createdAt < 0) return fail();
+      const previous = storage.getItem(RESTRICTED_KEY);
+      const archive = previous === null ? { version: 1, entries: [] } : parseRestrictedDrafts(previous);
+      if (!archive) return fail();
+      const entry = { recoveryId: backup.id, userId: user.id, createdAt: backup.createdAt, draft: { finance: JSON.parse(stringify(snapshot)) } };
+      const existing = archive.entries.find(item => item.recoveryId === entry.recoveryId && item.userId === entry.userId);
+      if (existing) return stringify(existing) === stringify(entry) ? { ok: true } : fail();
+      archive.entries.push(entry);
+      const raw = stringify(archive);
+      storage.setItem(RESTRICTED_KEY, raw);
+      const verified = storage.getItem(RESTRICTED_KEY);
+      if (verified !== raw || !parseRestrictedDrafts(verified)) return fail();
+      return { ok: true };
+    } catch (_) { return fail(); }
   }
   function createRecovery(env) {
     let tab = null, restoring = false, restorePromise = null, progress = null, lastPreparedId = null;
@@ -64,7 +97,7 @@
       const screen = SCREENS.includes(current.screen) ? current.screen : 'list';
       if (['edit', 'review', 'view'].includes(screen) && !modules.correspondence?.captureDraft) throw Error('La fenêtre du courrier n’est pas prête pour sauvegarder sa saisie.');
       const drafts = {};
-      for (const key of ['correspondence', 'finance', 'office']) drafts[key] = modules[key]?.captureDraft?.() || null;
+      for (const key of ['correspondence', 'finance', 'office']) drafts[key] = env.canRestoreDraft?.(key, user) === false ? null : modules[key]?.captureDraft?.() || null;
       const value = {
         version: 1, id: token(), tabId: tabIdentity().id, userId: user.id,
         createdAt: env.now?.() ?? Date.now(), sequence: (currentBackup().value?.sequence || 0) + 1,
@@ -111,21 +144,33 @@
       if (!user || value.userId !== user.id || value.tabId !== tabIdentity().id) return { ok: false, message: 'Le brouillon n’appartient pas à cet espace.' };
       if (!progress || progress.id !== value.id) {
         if (env.hasActiveWork?.()) return { ok: false, message: 'Une saisie est déjà ouverte. Elle est conservée ; votre sauvegarde reste disponible.' };
-        progress = { id: value.id, done: new Set(), route: false };
+        progress = { id: value.id, done: new Set(), restricted: new Set(), route: false };
       }
       try {
-        if (!progress.route) { await env.restoreRoute?.(value.route, user); progress.route = true; }
+        if (!progress.route) {
+          const route = ['finance', 'office'].includes(value.route.screen) && env.canRestoreDraft?.(value.route.screen, user) === false ? { ...value.route, screen: 'list', tab: 0, id: null } : value.route;
+          await env.restoreRoute?.(route, user); progress.route = true;
+        }
         const modules = env.getModules?.() || {};
         for (const key of ['correspondence', 'finance', 'office']) {
           if (!value.drafts[key] || progress.done.has(key)) continue;
+          if (env.canRestoreDraft?.(key, user) === false) {
+            if (typeof env.archiveRestrictedDraft !== 'function') return { ok: false, message: 'L’ancienne demande attend sa conservation pour les responsables. Votre sauvegarde reste disponible.' };
+            const archived = await env.archiveRestrictedDraft(value.drafts[key], value, user);
+            if (archived !== true && archived?.ok !== true) return { ok: false, message: archived?.message || 'L’ancienne demande n’a pas pu être conservée pour les responsables. Votre sauvegarde reste disponible.' };
+            progress.done.add(key); progress.restricted.add(key);
+            continue;
+          }
           if (typeof modules[key]?.restoreDraft !== 'function') return { ok: false, message: 'Un éditeur n’est pas encore disponible. La sauvegarde est conservée.' };
           const result = await modules[key].restoreDraft(value.drafts[key]);
           if (result !== true && result?.ok !== true) return { ok: false, message: result?.message || 'Un brouillon n’a pas pu être rouvert. La sauvegarde est conservée.' };
           progress.done.add(key);
         }
-        clearCompleted(value); progress = null;
-        env.notify?.('Vos saisies ont été restaurées après la mise à jour.');
-        return { ok: true, restored: true };
+        clearCompleted(value);
+        if (currentBackup().value?.id === value.id) return { ok: false, message: 'La sauvegarde active n’a pas pu être clôturée. Elle est conservée.' };
+        const restricted = progress.restricted.size; progress = null;
+        env.notify?.(restricted ? 'Une ancienne demande a été conservée pour les responsables. Vos autres saisies ont été restaurées.' : 'Vos saisies ont été restaurées après la mise à jour.');
+        return { ok: true, restored: true, ...(restricted ? { archived: true } : {}) };
       } catch (error) { return { ok: false, message: error.message || 'La restauration a échoué. La sauvegarde est conservée.' }; }
     }
     function restore() {
@@ -136,7 +181,8 @@
     }
     function exportDrafts() {
       try {
-        const active = collect(), pending = currentBackup().value;
+        const active = collect(), pendingValue = currentBackup().value, user = env.getUser?.();
+        const pending = pendingValue ? { ...pendingValue, drafts: Object.fromEntries(Object.entries(pendingValue.drafts).map(([kind, draft]) => [kind, env.canRestoreDraft?.(kind, user) === false ? null : draft])) } : null;
         if (!active && !pending) return { ok: false, message: 'Aucun brouillon du compte actif à exporter.' };
         const value = { version: 1, application: 'SIGA', exportedAt: env.now?.() ?? Date.now(), active, pending: pending && (!active || JSON.stringify(pending.drafts) !== JSON.stringify(active.drafts)) ? pending : null };
         const raw = stringify(value), filename = 'siga-brouillons-' + new Date(env.now?.() ?? Date.now()).toISOString().slice(0, 10) + '.json';
@@ -145,9 +191,24 @@
         return { ok: true, filename };
       } catch (error) { return { ok: false, message: error.message || 'L’export du brouillon n’a pas pu être créé.' }; }
     }
-    return Object.freeze({ prepare, restore, exportDrafts, hasBackup: () => Boolean(currentBackup().value) });
+    function exportRestrictedDrafts() {
+      try {
+        const user = env.getUser?.();
+        if (!user || env.canExportRestricted?.(user) !== true) return { ok: false, message: 'Cet export est réservé au secrétariat et à la direction.' };
+        const storage = store('localStorage'), raw = storage?.getItem(RESTRICTED_KEY);
+        if (!raw) return { ok: false, message: 'Aucune ancienne demande conservée à exporter.' };
+        const archive = parseRestrictedDrafts(raw);
+        if (!archive) return { ok: false, message: 'L’archive locale ne peut pas être lue. Elle est conservée.' };
+        if (!archive.entries.length) return { ok: false, message: 'Aucune ancienne demande conservée à exporter.' };
+        if (typeof env.download !== 'function') return { ok: false, message: 'Le téléchargement local est indisponible.' };
+        const filename = 'siga-demandes-conservees-' + new Date(env.now?.() ?? Date.now()).toISOString().slice(0, 10) + '.json';
+        env.download(stringify(archive), filename);
+        return { ok: true, filename };
+      } catch (_) { return { ok: false, message: 'L’export des anciennes demandes n’a pas pu être créé. L’archive est conservée.' }; }
+    }
+    return Object.freeze({ prepare, restore, exportDrafts, exportRestrictedDrafts, hasBackup: () => Boolean(currentBackup().value) });
   }
-  if (typeof module === 'object' && module.exports && !root.document) { module.exports = { KEY, TAB_KEY, MAX_LENGTH, stringify, parse, createRecovery }; return; }
+  if (typeof module === 'object' && module.exports && !root.document) { module.exports = { KEY, TAB_KEY, RESTRICTED_KEY, MAX_LENGTH, stringify, parse, parseRestrictedDrafts, archiveRestrictedDraft, createRecovery }; return; }
   if (!root.document) return;
   const api = createRecovery({
     sessionStorage: () => root.sessionStorage, localStorage: () => root.localStorage,
@@ -155,6 +216,9 @@
     getUser: () => typeof U !== 'undefined' ? U : null,
     getRoute: () => typeof V !== 'undefined' ? V : { screen: 'list', tab: 0, id: null },
     getModules: () => ({ correspondence: root.PalatinCorrespondence, finance: root.CourierFinance, office: root.CourierOffice }),
+    canRestoreDraft: (kind, user) => kind !== 'finance' || ['sec', 'hier', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
+    archiveRestrictedDraft: (snapshot, backup, user) => archiveRestrictedDraft(root.localStorage, snapshot, backup, user),
+    canExportRestricted: user => ['sec', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
     hasActiveWork: () => Boolean(typeof hasUnsaved === 'function' && hasUnsaved() || root.CourierFinance?.hasUnsaved?.() || root.CourierOffice?.hasUnsaved?.()),
     restoreRoute: (route, user) => {
       if (typeof V === 'undefined' || typeof render !== 'function') throw Error('L’espace de travail n’est pas prêt.');

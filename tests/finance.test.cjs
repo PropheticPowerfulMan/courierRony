@@ -2,14 +2,57 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const finance = require('../assets/finance.js');
 const bureaus = ['Bureau A', 'Bureau B'];
-const agent = { id:'agent', role:'agent', name:'Agent A', prof:{bureau:'Bureau A'} };
-const colleague = { id:'other', role:'agent', name:'Agent B', prof:{bureau:'Bureau B'} };
+const requester = { id:'requester', role:'hier', name:'Responsable A', prof:{bureau:'Bureau A'} };
+const colleague = { id:'other', role:'hier', name:'Responsable B', prof:{bureau:'Bureau B'} };
+const agent = { id:'agent-history', role:'agent', name:'Agent historique', prof:{bureau:'Bureau A'} };
 const secretary = { id:'sec', role:'sec', name:'Secrétariat' };
 const director = { id:'dir', role:'dir', name:'Direction' };
-const users = [agent.id,colleague.id,secretary.id,director.id];
+const users = [requester.id,colleague.id,agent.id,secretary.id,director.id];
 const state = () => ({version:1,budgets:[{id:'usd-a',bureau:'Bureau A',month:'2026-11',currency:'USD',amount:100000,updatedAt:1},{id:'cdf-a',bureau:'Bureau A',month:'2026-11',currency:'CDF',amount:500000000,updatedAt:1}],expenses:[]});
 const input = (changes={}) => ({bureau:'Bureau A',date:'2026-11-30',currency:'USD',amount:'200,25',category:'Fournitures',description:'Papier de démonstration',vendor:'Fournisseur fictif',receipt:'PIÈCE-DÉMO',note:'Données fictives',...changes});
 const clone = value => JSON.parse(JSON.stringify(value));
+
+test('agents cannot read financial summaries or mutate any ledger operation',()=>{
+ const data=state(),historic=finance.saveExpense(data,requester,input(),bureaus);historic.owner=agent.id;
+ const before=JSON.stringify(data);
+ for(const user of [null,agent,{...agent,role:'unknown'}]){
+  assert.equal(finance.canAccess(user),false);assert.equal(finance.canSee(user,historic),false);assert.equal(finance.canEdit(user,historic),false);assert.equal(finance.canBudget(user),false);
+  assert.equal(finance.getSummary(data,user,{month:'2026-11'}),null);
+  assert.throws(()=>finance.saveExpense(data,user,input(),bureaus));
+  assert.throws(()=>finance.saveExpense(data,user,input(),bureaus,historic.id));
+  assert.throws(()=>finance.deleteExpense(data,user,historic.id));
+  assert.throws(()=>finance.saveBudget(data,user,{bureau:'Bureau A',month:'2026-12',currency:'USD',amount:'500'},bureaus));
+  assert.throws(()=>finance.deleteBudget(data,user,'usd-a'));
+  for(const [status,action] of [['brouillon','submit'],['a_valider','approve'],['a_valider','return'],['valide','pay']]){
+   const candidate=clone(data);candidate.expenses[0].status=status;const snapshot=JSON.stringify(candidate);
+   assert.throws(()=>finance.transition(candidate,user,historic.id,action,'Remarque'));assert.equal(JSON.stringify(candidate),snapshot);
+  }
+ }
+ assert.equal(JSON.stringify(data),before);
+ let writes=0;const store=finance.createStore({getItem:()=>null,setItem(){writes++;}},data,bureaus,users);
+ assert.equal(store.transact(candidate=>finance.saveExpense(candidate,agent,input(),bureaus)).ok,false);
+ assert.equal(writes,0);assert.equal(JSON.stringify(store.read()),before);
+});
+
+test('authorized roles preserve historic agent records and hierarchy remains within its bureau',()=>{
+ const data=state(),historic=finance.saveExpense(data,requester,input(),bureaus);historic.owner=agent.id;
+ data.budgets.push({id:'usd-b',bureau:'Bureau B',month:'2026-11',currency:'USD',amount:70000,updatedAt:1});
+ const other=finance.saveExpense(data,secretary,input({bureau:'Bureau B',amount:'10'}),bureaus);
+ assert.equal(finance.normalize(data,bureaus,users).expenses.find(item=>item.id===historic.id).owner,agent.id);
+ for(const user of [requester,secretary,director])assert.equal(finance.canAccess(user),true);
+ assert.equal(finance.canSee(requester,other),false);assert.equal(finance.canEdit(requester,historic),false);
+ assert.equal(finance.getSummary(data,requester,{month:'2026-11',bureau:'Bureau B'}).USD.allocated,100000);
+ assert.equal(finance.getSummary(data,colleague,{month:'2026-11',bureau:'Bureau A'}).USD.allocated,70000);
+ assert.equal(finance.getSummary(data,secretary,{month:'2026-11'}).USD.allocated,170000);
+ assert.equal(finance.getSummary(data,director,{month:'2026-11'}).USD.allocated,170000);
+ for(const user of [secretary,director]){
+  const candidate=clone(data),record=candidate.expenses.find(item=>item.id===historic.id);
+  assert.equal(finance.canEdit(user,record),true);
+  finance.saveExpense(candidate,user,input({description:'Historique repris'}),bureaus,record.id);
+  assert.equal(record.owner,agent.id);finance.transition(candidate,user,record.id,'submit');assert.equal(record.status,'a_valider');
+ }
+ assert.equal(finance.getSummary(data,requester,{month:'invalid'}),null);
+});
 
 test('financial inputs use exact integer cents and reject invalid amounts and dates',()=>{
  assert.equal(finance.parseMoney('125,99'),12599);assert.equal(finance.parseMoney('0.01'),1);assert.equal(finance.parseMoney('00012.5'),1250);
@@ -21,9 +64,9 @@ test('financial inputs use exact integer cents and reject invalid amounts and da
 
 test('CDF and USD allocations, commitments and payments stay separate',()=>{
  const data=state();
- const usd=finance.saveExpense(data,agent,input(),bureaus);usd.status='valide';
- const cdf=finance.saveExpense(data,agent,input({currency:'CDF',amount:'95000'}),bureaus);cdf.status='paye';
- finance.saveExpense(data,agent,input({amount:'100'}),bureaus);
+ const usd=finance.saveExpense(data,requester,input(),bureaus);usd.status='valide';
+ const cdf=finance.saveExpense(data,requester,input({currency:'CDF',amount:'95000'}),bureaus);cdf.status='paye';
+ finance.saveExpense(data,requester,input({amount:'100'}),bureaus);
  const dollars=finance.amounts(data,{month:'2026-11',bureau:'Bureau A',currency:'USD'});
  assert.deepEqual(dollars,{allocated:100000,paid:0,committed:20025,available:79975});
  const francs=finance.amounts(data,{month:'2026-11',bureau:'Bureau A',currency:'CDF'});
@@ -32,12 +75,12 @@ test('CDF and USD allocations, commitments and payments stay separate',()=>{
 });
 
 test('expenses follow role order and payment keeps the approved reservation consistent',()=>{
- const data=state(),expense=finance.saveExpense(data,agent,input({bureau:'Bureau B'}),bureaus);
- assert.equal(expense.bureau,'Bureau A','agent cannot assign another bureau');
+ const data=state(),expense=finance.saveExpense(data,requester,input({bureau:'Bureau B'}),bureaus);
+ assert.equal(expense.bureau,'Bureau A','requester cannot assign another bureau');
  assert.equal(finance.canSee(colleague,expense),false);assert.equal(finance.canSee(secretary,expense),true);
  assert.throws(()=>finance.transition(data,colleague,expense.id,'submit'));
  assert.throws(()=>finance.transition(data,secretary,expense.id,'pay'));
- finance.transition(data,agent,expense.id,'submit');assert.equal(expense.status,'a_valider');
+ finance.transition(data,requester,expense.id,'submit');assert.equal(expense.status,'a_valider');
  assert.throws(()=>finance.transition(data,secretary,expense.id,'approve'));
  finance.transition(data,director,expense.id,'approve');assert.equal(expense.status,'valide');
  assert.throws(()=>finance.saveExpense(data,secretary,input(),bureaus,expense.id),'approved expense is immutable');
@@ -49,18 +92,18 @@ test('expenses follow role order and payment keeps the approved reservation cons
 });
 
 test('approval checks its exact bureau, month and currency budget and returns need a reason',()=>{
- const data=state(),expense=finance.saveExpense(data,agent,input({amount:'1000.01'}),bureaus);
- finance.transition(data,agent,expense.id,'submit');
+ const data=state(),expense=finance.saveExpense(data,requester,input({amount:'1000.01'}),bureaus);
+ finance.transition(data,requester,expense.id,'submit');
  assert.throws(()=>finance.transition(data,director,expense.id,'approve'),/insuffisant/);assert.equal(expense.status,'a_valider');
  assert.throws(()=>finance.transition(data,director,expense.id,'return',''));
  finance.transition(data,director,expense.id,'return','Réviser le besoin.');assert.equal(expense.status,'brouillon');assert.equal(expense.log.at(-1).note,'Réviser le besoin.');
- const noBudget=finance.saveExpense(data,agent,input({date:'2026-12-01'}),bureaus);finance.transition(data,agent,noBudget.id,'submit');assert.throws(()=>finance.transition(data,director,noBudget.id,'approve'),/insuffisant/);
+ const noBudget=finance.saveExpense(data,requester,input({date:'2026-12-01'}),bureaus);finance.transition(data,requester,noBudget.id,'submit');assert.throws(()=>finance.transition(data,director,noBudget.id,'approve'),/insuffisant/);
 });
 
 test('budgets enforce unique monthly envelopes and protect paid or committed allocations',()=>{
- const data=state();assert.throws(()=>finance.saveBudget(data,agent,{bureau:'Bureau A',month:'2026-11',currency:'USD',amount:'500'},bureaus));
+ const data=state();assert.throws(()=>finance.saveBudget(data,requester,{bureau:'Bureau A',month:'2026-11',currency:'USD',amount:'500'},bureaus));
  assert.throws(()=>finance.saveBudget(data,secretary,{bureau:'Bureau A',month:'2026-11',currency:'USD',amount:'500'},bureaus),/existe/);
- const expense=finance.saveExpense(data,agent,input(),bureaus);finance.transition(data,agent,expense.id,'submit');finance.transition(data,director,expense.id,'approve');
+ const expense=finance.saveExpense(data,requester,input(),bureaus);finance.transition(data,requester,expense.id,'submit');finance.transition(data,director,expense.id,'approve');
  assert.throws(()=>finance.deleteBudget(data,secretary,'usd-a'),/conservé/);
  assert.throws(()=>finance.saveBudget(data,director,{bureau:'Bureau A',month:'2026-11',currency:'USD',amount:'100'},bureaus,'usd-a'),/inférieur/);
  assert.throws(()=>finance.saveBudget(data,director,{bureau:'Bureau B',month:'2026-11',currency:'USD',amount:'500'},bureaus,'usd-a'),/changer/);
@@ -69,7 +112,7 @@ test('budgets enforce unique monthly envelopes and protect paid or committed all
 });
 
 test('malformed persisted data is rejected before use',()=>{
- const valid=state();finance.saveExpense(valid,agent,input(),bureaus);assert.ok(finance.normalize(valid,bureaus,users));
+ const valid=state();finance.saveExpense(valid,requester,input(),bureaus);assert.ok(finance.normalize(valid,bureaus,users));
  for(const mutate of [data=>data.expenses[0].amount=Infinity,data=>data.expenses[0].amount=1.5,data=>data.expenses[0].currency='EUR',data=>data.expenses[0].date='2026-22-99',data=>data.expenses[0].owner='missing-user',data=>data.expenses[0].status='paid-by-bank',data=>data.budgets.push(clone(data.budgets[0]))]){const invalid=clone(valid);mutate(invalid);assert.equal(finance.normalize(invalid,bureaus,users),null)}
 });
 
@@ -77,19 +120,32 @@ test('local persistence failures roll back both money and audit changes and allo
  let fail=true,saved=null;
  const storage={getItem:()=>null,setItem:(key,value)=>{assert.equal(key,'siga_finance_v1');if(fail)throw Error('quota exceeded');saved=value}};
  const store=finance.createStore(storage,state(),bureaus,users),before=JSON.stringify(store.read());
- const first=store.transact(data=>finance.saveExpense(data,agent,input(),bureaus));
+ const first=store.transact(data=>finance.saveExpense(data,requester,input(),bureaus));
  assert.equal(first.ok,false);assert.match(first.error,/Enregistrement local impossible/);assert.equal(JSON.stringify(store.read()),before);assert.equal(saved,null);
- fail=false;assert.equal(store.transact(data=>finance.saveExpense(data,agent,input(),bureaus)).ok,true);assert.equal(store.read().expenses.length,1);assert.equal(JSON.parse(saved).expenses.length,1);
+ fail=false;assert.equal(store.transact(data=>finance.saveExpense(data,requester,input(),bureaus)).ok,true);assert.equal(store.read().expenses.length,1);assert.equal(JSON.parse(saved).expenses.length,1);
  const malformed=finance.createStore({getItem:()=>'{invalid',setItem(){}},state(),bureaus,users);assert.ok(malformed.issue());assert.equal(malformed.read().budgets.length,2);
 });
 
-test('finance integrates with the SIGA v8 core and renders every account without DOM side effects',()=>{
+test('finance integration denies agents in rendering and browser API without mounting currency',()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
- const storage=new Map();let converterMounts=0;
- const context={Date,console,Intl,setTimeout:()=>0,clearTimeout(){},addEventListener(){},window:{PalatinCurrency:{render:()=>'<section data-live-currency>Conversion en ligne</section>',mount(){converterMounts++}}},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
+ const storage=new Map();let converterMounts=0,converterRenders=0;
+ const context={Date,console,Intl,setTimeout:()=>0,clearTimeout(){},addEventListener(){},window:{PalatinCurrency:{render:()=>{converterRenders++;return '<section data-live-currency>Conversion en ligne</section>';},mount(){converterMounts++}}},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
  vm.createContext(context);
  for(const file of ['siga-core.js','finance.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file),'utf8'),context,{filename:file});
- const ids=vm.runInContext('USERS.map(user=>user.id)',context);
- for(const id of ids){vm.runInContext(`U=USERS.find(user=>user.id===${JSON.stringify(id)})`,context);const html=context.window.CourierFinance.render();assert.match(html,/Frais de fonctionnement/);assert.match(html,/CDF/);assert.match(html,/USD/);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('undefined'));assert.match(html,/data-live-currency/)}
- context.window.CourierFinance.afterRender();assert.equal(converterMounts,1,'opening finance must mount the live converter');
+ const accounts=vm.runInContext('USERS.map(({id,role})=>({id,role}))',context);
+ for(const {id,role} of accounts){
+  vm.runInContext(`U=USERS.find(user=>user.id===${JSON.stringify(id)})`,context);
+  const beforeMounts=converterMounts,beforeRenders=converterRenders,api=context.window.CourierFinance,html=api.render();
+  assert.match(html,/Frais de fonctionnement/);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('undefined'));
+  if(['sec','hier','dir'].includes(role)){
+   assert.match(html,/CDF/);assert.match(html,/USD/);assert.match(html,/data-live-currency/);assert.ok(api.getSummary());
+   api.afterRender();assert.equal(converterMounts,beforeMounts+1);assert.equal(converterRenders,beforeRenders+1);
+  }else{
+   assert.match(html,/Accès réservé/);assert.doesNotMatch(html,/CDF|USD|finance-expense-row|finance-register|data-live-currency|data-finance-action/);
+   assert.equal(api.getSummary(),null);assert.equal(api.captureDraft(),null);assert.equal(api.hasUnsaved(),false);
+   assert.equal(api.restoreDraft({version:1,userId:id,context:{mode:'expense',id:null},fields:{amount:'12'},baseline:''}).ok,false);
+   api.afterRender();assert.equal(converterMounts,beforeMounts);assert.equal(converterRenders,beforeRenders);
+  }
+ }
+ assert.equal(storage.has(finance.KEY),false,'access and rendering never rewrite financial storage');
 });

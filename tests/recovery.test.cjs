@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const { KEY, TAB_KEY, MAX_LENGTH, parse, stringify, createRecovery } = require('../assets/recovery.js');
+const { KEY, TAB_KEY, RESTRICTED_KEY, MAX_LENGTH, parse, stringify, parseRestrictedDrafts, archiveRestrictedDraft, createRecovery } = require('../assets/recovery.js');
 function storage() {
   const map = new Map();
   return { map, failGet: false, failSet: false, writes: 0,
@@ -122,6 +122,68 @@ test('active new work prevents an automatic overwrite and logged-out updates cap
   f.data.user = null;
   assert.deepEqual(await f.api.prepare(), { ok: true, empty: true });
 });
+async function legacyFinanceFixture() {
+  const f = fixture();f.data.draft = null;f.data.route = { screen: 'finance', tab: 0 };
+  f.legacy = { version: 1, userId: 'grace', context: { mode: 'expense', id: null }, fields: { amount: '12,', description: '', note: 'Ancienne saisie incomplète' }, baseline: '' };
+  f.modules.finance.captureDraft = () => f.legacy;
+  assert.equal((await f.api.prepare()).ok, true);f.original = f.session.getItem(KEY);f.backup = parse(f.original);
+  f.env.canRestoreDraft = (kind, user) => kind !== 'finance' || ['sec', 'hier', 'dir'].includes(user?.role);
+  f.env.archiveRestrictedDraft = (snapshot, backup, user) => archiveRestrictedDraft(f.local, snapshot, backup, user);
+  f.env.canExportRestricted = user => ['sec', 'dir'].includes(user?.role);
+  return f;
+}
+test('an Agent legacy finance draft is verified in a restricted archive and the next update is unblocked', async () => {
+  const f = await legacyFinanceFixture(), notices = [];f.env.notify = value => notices.push(value);
+  let captures = 0;f.modules.finance.captureDraft = () => { captures++;return f.legacy; };
+  const migrated = createRecovery(f.env), result = await migrated.restore();
+  assert.equal(result.ok, true);assert.equal(result.archived, true);assert.equal(f.session.getItem(KEY), null);
+  assert.equal(f.calls.filter(call => call[0] === 'finance').length, 0);assert.equal(f.calls.find(call => call[0] === 'route')[1].screen, 'list');
+  const archive = parseRestrictedDrafts(f.local.getItem(RESTRICTED_KEY));assert.equal(archive.entries.length, 1);
+  assert.deepEqual(archive.entries[0], { recoveryId: f.backup.id, userId: 'grace', createdAt: f.backup.createdAt, draft: { finance: f.legacy } });
+  assert.equal((await archiveRestrictedDraft(f.local, f.legacy, f.backup, f.data.user)).ok, true);
+  assert.equal(parseRestrictedDrafts(f.local.getItem(RESTRICTED_KEY)).entries.length, 1, 'retrying the same migration never duplicates a restricted draft');
+  assert.equal(notices.length, 1);assert.match(notices[0], /conservée pour les responsables/);assert.doesNotMatch(notices[0], /12,|Ancienne saisie incomplète/);
+  assert.equal((await migrated.prepare()).ok, true);assert.equal(captures, 0);assert.equal(parse(f.session.getItem(KEY)).drafts.finance, null);
+  assert.equal(migrated.exportDrafts().ok, true);assert.doesNotMatch(f.downloads[0].value, /12,|Ancienne saisie incomplète/);
+});
+test('restricted archive write, readback, capacity and validation failures retain the active backup', async () => {
+  for (const mode of ['quota', 'read-denied', 'readback', 'invalid-existing', 'full', 'missing-archiver']) {
+    const f = await legacyFinanceFixture();
+    if (mode === 'quota') f.local.failSet = true;
+    if (mode === 'read-denied') f.local.failGet = true;
+    if (mode === 'readback') f.local.setItem = (key, raw) => { f.local.map.set(key, raw + 'corrupt'); };
+    if (mode === 'invalid-existing') f.local.setItem(RESTRICTED_KEY, '{invalid-archive');
+    if (mode === 'full') {
+      const archive = { version: 1, entries: [{ recoveryId: 'old-recovery-1234', userId: 'previous-user', createdAt: 1, draft: { finance: { fields: { note: '' } } } }] };
+      archive.entries[0].draft.finance.fields.note = 'x'.repeat(MAX_LENGTH - JSON.stringify(archive).length);
+      f.local.setItem(RESTRICTED_KEY, JSON.stringify(archive));
+    }
+    if (mode === 'missing-archiver') delete f.env.archiveRestrictedDraft;
+    const beforeArchive = f.local.map.get(RESTRICTED_KEY), migrated = createRecovery(f.env), result = await migrated.restore();
+    assert.equal(result.ok, false, mode);assert.equal(f.session.getItem(KEY), f.original, mode);assert.equal(migrated.hasBackup(), true, mode);
+    assert.equal(f.calls.filter(call => call[0] === 'finance').length, 0, mode);assert.equal((await migrated.prepare()).ok, false, mode);
+    assert.equal(migrated.exportDrafts().ok, true, mode);assert.doesNotMatch(f.downloads[0].value, /12,|Ancienne saisie incomplète/, mode);
+    if (['invalid-existing', 'full'].includes(mode)) assert.equal(f.local.map.get(RESTRICTED_KEY), beforeArchive, mode + ' preserves the existing archive');
+    if (mode === 'full') {
+      f.data.user = { id: 'sec', role: 'sec' };
+      assert.equal(migrated.exportRestrictedDrafts().ok, true, 'a full archive remains exportable by a responsible account');
+      assert.equal(f.downloads.at(-1).value.length, MAX_LENGTH);
+    }
+  }
+});
+test('restricted archive export refuses Agents and hierarchy before any storage access', async () => {
+  for (const role of ['agent', 'hier', 'unknown', null]) {
+    const f = fixture();f.data.user = role ? { id: 'grace', role } : null;let reads = 0;
+    f.env.canExportRestricted = user => ['sec', 'dir'].includes(user?.role);
+    f.env.localStorage = () => { reads++;throw Error('Restricted data must never be read'); };
+    const result = createRecovery(f.env).exportRestrictedDrafts();assert.equal(result.ok, false, String(role));assert.equal(reads, 0);assert.equal(f.downloads.length, 0);
+  }
+  const f = await legacyFinanceFixture();assert.equal((await createRecovery(f.env).restore()).archived, true);
+  for (const role of ['sec', 'dir']) {
+    f.data.user = { id: role, role };assert.equal(createRecovery(f.env).exportRestrictedDrafts().ok, true);
+    const downloaded = JSON.parse(f.downloads.at(-1).value);assert.deepEqual(downloaded.entries[0].draft.finance, f.legacy);assert.equal(downloaded.entries[0].userId, 'grace');
+  }
+});
 /* Native form adapters are exercised in a small DOM harness without ledger writes. */
 function browserModule(filename, role = 'agent') {
   const disk = storage(), listeners = {}, nodes = new Map();
@@ -167,7 +229,7 @@ function browserModule(filename, role = 'agent') {
     if (key === 'office-title') return nodes.get('office-form')?.elements.namedItem('title') || null;
     return null;
   }, querySelectorAll() { return []; }, getElementById: id => nodes.get(id), addEventListener(type, fn) { (listeners[type] ||= []).push(fn); } };
-  const users = [{ id: 'grace', name: 'Grace', role: 'agent', prof: { bureau: 'Bureau A' } }, { id: 'patrick', name: 'Patrick', role: 'agent', prof: { bureau: 'Bureau B' } }, { id: 'dir', name: 'Direction', role: 'dir' }, { id: 'sec1', name: 'Secrétariat', role: 'sec' }];
+  const users = [{ id: 'grace', name: 'Grace', role: 'agent', prof: { bureau: 'Bureau A' } }, { id: 'patrick', name: 'Patrick', role: 'agent', prof: { bureau: 'Bureau B' } }, { id: 'hier', name: 'Chef de bureau', role: 'hier', prof: { bureau: 'Bureau A' } }, { id: 'dir', name: 'Direction', role: 'dir' }, { id: 'sec1', name: 'Secrétariat', role: 'sec' }];
   const context = { console, document, localStorage: disk, USERS: users, U: users.find(user => user.role === role), V: { screen: filename === 'finance.js' ? 'finance' : 'office' },
     Date, Math, Intl, Object, JSON, setTimeout, clearTimeout, confirm: () => true, render() {}, toast() {}, esc: value => String(value ?? '').replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char])),
     addEventListener() {}, matchMedia: () => ({ matches: true }) };
@@ -180,7 +242,7 @@ function browserModule(filename, role = 'agent') {
   return { context, disk, document, nodes, click, api: context[filename === 'finance.js' ? 'CourierFinance' : 'CourierOffice'] };
 }
 test('finance adapter restores incomplete money and empty fields without an expense write', () => {
-  const f = browserModule('finance.js'); f.click({ financeAction: 'new-expense' });
+  const f = browserModule('finance.js', 'hier'); f.click({ financeAction: 'new-expense' });
   const form = f.nodes.get('finance-form'); form.elements.namedItem('amount').value = '12,'; form.elements.namedItem('description').value = '';
   const snapshot = f.api.captureDraft(); assert.equal(snapshot.fields.amount, '12,');
   f.api.close(true); assert.equal(f.api.restoreDraft(snapshot).ok, true);
@@ -188,6 +250,24 @@ test('finance adapter restores incomplete money and empty fields without an expe
   assert.equal(f.nodes.get('finance-form').elements.namedItem('description').value, '');
   assert.equal(f.api.hasUnsaved(), true); assert.equal(f.disk.writes, 0);
   assert.equal(f.api.restoreDraft({ ...snapshot, userId: 'patrick' }).ok, false);
+});
+test('finance recovery and click handlers reject agents without opening or writing a ledger', () => {
+  const f = browserModule('finance.js');
+  for (const action of ['new-expense', 'new-budget', 'view', 'edit-expense', 'edit-budget', 'delete-expense', 'delete-budget', 'submit', 'approve', 'return', 'pay', 'export']) f.click({ financeAction: action, financeId: 'seed-f-0' });
+  assert.equal(f.nodes.has('finance-dialog'), false);assert.equal(f.disk.writes, 0);
+  assert.match(f.api.render(), /Accès réservé/);assert.equal(f.api.getSummary(), null);assert.equal(f.api.captureDraft(), null);
+  assert.equal(f.api.restoreDraft({ version: 1, userId: 'grace', context: { mode: 'expense', id: null }, fields: { amount: '12,' }, baseline: '' }).ok, false);
+  f.api.afterRender();assert.equal(f.nodes.has('finance-dialog'), false);assert.equal(f.disk.writes, 0);
+});
+test('finance stops exposing an open draft when its user loses access', () => {
+  for (const revoke of [f => { f.context.U = f.context.USERS.find(user => user.role === 'agent'); }, f => { f.context.sigaIsActiveUser = () => false; }]) {
+    const f = browserModule('finance.js', 'hier');f.click({ financeAction: 'new-expense' });
+    const form = f.nodes.get('finance-form');form.elements.namedItem('amount').value = '12,';
+    const snapshot = f.api.captureDraft();assert.ok(snapshot);revoke(f);snapshot.userId = f.context.U.id;
+    assert.match(f.api.render(), /Accès réservé/);assert.equal(f.api.captureDraft(), null);assert.equal(f.api.getSummary(), null);assert.equal(f.api.hasUnsaved(), false);
+    const restored = f.api.restoreDraft(snapshot);assert.equal(restored.ok, false);assert.match(restored.message, /Accès réservé/);
+    f.api.afterRender();const dialog = f.nodes.get('finance-dialog');assert.equal(dialog.open, false);assert.equal(dialog.innerHTML, '');assert.equal(f.disk.writes, 0);
+  }
 });
 test('finance restores a direction remark but never approves or pays the expense', () => {
   const f = browserModule('finance.js', 'dir'); f.click({ financeAction: 'view', financeId: 'seed-f-3' });

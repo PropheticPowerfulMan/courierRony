@@ -1,16 +1,22 @@
 {
-  "source": "DANTIC_SIGA_prototype_v8.html",
-  "sha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f",
-  "bytes": 231787,
+  "source": "DANTIC_SIGA_prototype_v9.html",
+  "sha256": "0b29e0cee54e07b4e42e84afd33a1202240aa1e6f952aed5a220969adff71956",
+  "bytes": 243078,
   "integratedOn": "2026-12-02",
   "runtime": [
     "assets/siga-core.js",
     "assets/siga-base.css"
   ],
   "changes": [
-    "SIGA shell and design",
-    "Absences module disabled",
-    "transactional storage and validation",
-    "finance, office, PWA and recovery retained"
-  ]
+    "Incremental v9 personnel transfers and logical withdrawal",
+    "History and local data preserved; concurrency and inactive profiles guarded",
+    "Absences module remains disabled",
+    "Finance restricted to Secretariat, Hierarchy and Director",
+    "Source Sans 3 and Plus Jakarta Sans local fonts",
+    "RDC watermark throughout light and dark modes",
+    "Carmine accents, finite button effects, reduced motion",
+    "Protected PWA updates and role-aware draft migration"
+  ],
+  "previousSource": "DANTIC_SIGA_prototype_v8.html",
+  "previousSha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f"
 }

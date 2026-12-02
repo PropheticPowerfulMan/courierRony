@@ -49,6 +49,8 @@
       version: 1, kind: 'siga-module', userId: U.id, module,
       adminTab: adminTabs.includes(SIGA_ADMIN_TAB) ? SIGA_ADMIN_TAB : 'cadre',
       staffEditId: SIGA_STAFF_EDIT_ID === null ? null : String(SIGA_STAFF_EDIT_ID),
+      staffTransferId: typeof SIGA_STAFF_TRANSFER_ID === 'undefined' || SIGA_STAFF_TRANSFER_ID === null ? null : String(SIGA_STAFF_TRANSFER_ID),
+      staffDeleteId: typeof SIGA_STAFF_DELETE_ID === 'undefined' || SIGA_STAFF_DELETE_ID === null ? null : String(SIGA_STAFF_DELETE_ID),
       tab: Number.isInteger(V.tab) && V.tab >= 0 && V.tab <= 20 ? V.tab : 0,
       library: U.role === 'sec' && typeof LIBF !== 'undefined' ? libraryDraft(LIBF) : null,
       fields: values, sections: [...(app()?.querySelectorAll('details') || [])].map(node => node.open),
@@ -56,10 +58,13 @@
     };
   }
   function restoreDraft(snapshot) {
+    if (U && typeof sigaIsActiveUser === 'function' && !sigaIsActiveUser(U)) return { ok: false, message: 'Ce profil n’est plus actif. La sauvegarde est conservée pour export.' };
     if (snapshot?.kind !== 'siga-module') return base.restoreDraft(snapshot);
     try {
       if (!U || snapshot.version !== 1 || snapshot.userId !== U.id || !identity(snapshot.module) || snapshot.module === 'absences' || ['finance', 'office'].includes(snapshot.module) || !sigaAvailableModules().includes(snapshot.module)) throw Error('Ce brouillon SIGA ne correspond pas au compte ou au module autorisé.');
       if (!adminTabs.includes(snapshot.adminTab) || !Number.isInteger(snapshot.tab) || snapshot.tab < 0 || snapshot.tab > 20 || snapshot.staffEditId !== null && !identity(snapshot.staffEditId)) throw Error('La vue SIGA sauvegardée est invalide.');
+      const transferId = snapshot.staffTransferId ?? null, deleteId = snapshot.staffDeleteId ?? null;
+      if ([transferId, deleteId].some(id => id !== null && !identity(id)) || [snapshot.staffEditId, transferId, deleteId].filter(id => id !== null).length > 1 || (transferId !== null || deleteId !== null) && (U.role !== 'dir' || snapshot.module !== 'personnel')) throw Error('La fiche de mouvement du personnel n’est pas autorisée.');
       if (!Array.isArray(snapshot.fields) || snapshot.fields.length > 600 || snapshot.fields.some(field => !field || !['id', 'df', 'dg', 'dall'].includes(field.kind) || !text(field.key, 128) || field.kind !== 'dall' && !identity(field.key) || !text(field.value) || typeof field.checked !== 'boolean' || !text(field.type, 40) || ['password', 'file'].includes(field.type)) || !Array.isArray(snapshot.sections) || snapshot.sections.length > 600 || snapshot.sections.some(open => typeof open !== 'boolean')) throw Error('La structure des saisies SIGA est invalide.');
       if (snapshot.library && U.role !== 'sec') throw Error('La pièce sauvegardée est réservée au secrétariat.');
       const library = snapshot.library ? libraryDraft(snapshot.library) : null;
@@ -67,6 +72,8 @@
       if (addingPerson && (snapshot.module !== 'personnel' || !['sec', 'dir'].includes(U.role))) throw Error('La création de fiche n’est pas disponible dans cet espace.');
       base.dismiss();
       SIGA_MOD = snapshot.module; SIGA_ADMIN_TAB = snapshot.adminTab; SIGA_STAFF_EDIT_ID = snapshot.staffEditId;
+      if (typeof SIGA_STAFF_TRANSFER_ID !== 'undefined') SIGA_STAFF_TRANSFER_ID = transferId;
+      if (typeof SIGA_STAFF_DELETE_ID !== 'undefined') SIGA_STAFF_DELETE_ID = deleteId;
       V = { ...V, role: U.role, me: U.me || 'cb1', screen: 'list', tab: snapshot.tab, id: null };
       if (library) LIBF = clone(library);
       render();
@@ -74,7 +81,7 @@
       const available = fields();
       const targets = snapshot.fields.map(field => available.find(node => { const key = fieldKey(node); return key.kind === field.kind && key.key === field.key && String(node.type || '').toLowerCase() === field.type; }));
       if (targets.some(node => !node)) throw Error('Un champ SIGA n’est plus disponible. La sauvegarde reste conservée pour export.');
-      snapshot.fields.forEach((field, index) => { targets[index].value = field.value; if (['checkbox', 'radio'].includes(field.type)) targets[index].checked = field.checked; });
+      snapshot.fields.forEach((field, index) => { targets[index].value = field.value; if (targets[index].value !== field.value) throw Error('Un champ ne peut plus être restauré tel quel. Votre sauvegarde est conservée.'); if (['checkbox', 'radio'].includes(field.type)) targets[index].checked = field.checked; });
       window.SigaLibraryStatus?.();
       const sections = [...(app()?.querySelectorAll('details') || [])];
       snapshot.sections.forEach((open, index) => { if (sections[index]) sections[index].open = open; });

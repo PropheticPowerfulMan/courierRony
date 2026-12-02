@@ -6,6 +6,7 @@
   const CATEGORIES = ['Fournitures', 'Transport', 'Communication', 'Maintenance', 'Énergie', 'Entretien', 'Autre'];
   const STATUS = { brouillon: 'Brouillon', a_valider: 'À valider', valide: 'Validée', paye: 'Payée · simulation' };
   const MAX_AMOUNT = 999999999999;
+  const ACCESS_MESSAGE = 'Accès réservé au secrétariat, à la hiérarchie et à la direction.';
   const copy = value => JSON.parse(JSON.stringify(value));
   const text = (value, length = 200) => String(value ?? '').trim().slice(0, length);
   const dateValid = value => { if (typeof value !== 'string' || !/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(value + 'T12:00:00Z'); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; };
@@ -18,11 +19,12 @@
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) throw Error('Le montant doit être positif et inférieur à 10 milliards.');
     return amount;
   }
+  const canAccess = user => Boolean(user && ['hier', 'sec', 'dir'].includes(user.role));
   const globalAccess = user => Boolean(user && ['sec', 'dir'].includes(user.role));
   const userBureau = user => text(user?.prof?.bureau, 250);
-  const canSee = (user, record) => Boolean(user && ['agent', 'hier', 'sec', 'dir'].includes(user.role) && (globalAccess(user) || (userBureau(user) && record.bureau === userBureau(user))));
+  const canSee = (user, record) => Boolean(canAccess(user) && record && (globalAccess(user) || (userBureau(user) && record.bureau === userBureau(user))));
   const canBudget = user => Boolean(user && ['sec', 'dir'].includes(user.role));
-  const canEdit = (user, record) => Boolean(record && record.status === 'brouillon' && canSee(user, record) && (user.role === 'sec' || record.owner === user.id));
+  const canEdit = (user, record) => Boolean(record && record.status === 'brouillon' && canSee(user, record) && (globalAccess(user) || record.owner === user.id));
   function amounts(state, { month, bureau = '', currency }) {
     const matches = item => item.currency === currency && (!bureau || item.bureau === bureau);
     const allocated = state.budgets.filter(item => item.month === month && matches(item)).reduce((sum, item) => sum + item.amount, 0);
@@ -30,6 +32,12 @@
     const paid = expenses.filter(item => item.status === 'paye').reduce((sum, item) => sum + item.amount, 0);
     const committed = expenses.filter(item => item.status === 'valide').reduce((sum, item) => sum + item.amount, 0);
     return { allocated, paid, committed, available: allocated - paid - committed };
+  }
+  function getSummary(state, user, { month, bureau = '' } = {}) {
+    if (!canAccess(user) || !monthValid(month)) return null;
+    const scope = globalAccess(user) ? bureau : userBureau(user);
+    const allowed = { budgets: state.budgets.filter(item => canSee(user, item)), expenses: state.expenses.filter(item => canSee(user, item)) };
+    return Object.fromEntries(CURRENCIES.map(currency => [currency, amounts(allowed, { month, bureau: scope, currency })]));
   }
   function normalize(value, bureaus, userIds) {
     if (!value || value.version !== 1 || !Array.isArray(value.budgets) || !Array.isArray(value.expenses) || value.budgets.length > 1200 || value.expenses.length > 2000) return null;
@@ -82,7 +90,7 @@
     state.budgets = state.budgets.filter(item => item.id !== id);
   }
   function saveExpense(state, user, input, bureaus, id) {
-    if (!user || !['agent', 'hier', 'sec', 'dir'].includes(user.role)) throw Error('Ouvrez un espace autorisé avant d’enregistrer une dépense.');
+    if (!canAccess(user)) throw Error(ACCESS_MESSAGE);
     const existing = id ? state.expenses.find(item => item.id === id) : null;
     if (id && !canEdit(user, existing)) throw Error('Seuls les brouillons autorisés peuvent être modifiés.');
     const bureau = globalAccess(user) ? text(input.bureau, 250) : userBureau(user);
@@ -138,7 +146,7 @@
       } catch (error) { return { ok: false, error: error.message || 'Enregistrement impossible. Vérifiez le stockage de ce navigateur.' }; }
     } };
   }
-  const domain = { KEY, CURRENCIES, CATEGORIES, STATUS, parseMoney, dateValid, monthValid, normalize, amounts, canSee, canBudget, canEdit, saveBudget, deleteBudget, saveExpense, deleteExpense, transition, createStore };
+  const domain = { KEY, CURRENCIES, CATEGORIES, STATUS, parseMoney, dateValid, monthValid, normalize, amounts, canAccess, canSee, canBudget, canEdit, getSummary, saveBudget, deleteBudget, saveExpense, deleteExpense, transition, createStore };
   if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') { module.exports = domain; return; }
   const bureaus = [...new Set(USERS.map(user => user.prof?.bureau).filter(Boolean))];
   const money = (amount, currency) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100) + ' ' + currency;
@@ -161,7 +169,7 @@
       [2, 'Énergie', 'Consommables pour la continuité du service', 'USD', 85, 'a_valider', 'Fournisseur Démo']
     ];
     examples.forEach(([bureauIndex, category, description, currency, amount, status, vendor], index) => {
-      const bureau = bureaus[bureauIndex] || bureaus[0], owner = USERS.find(user => user.role === 'agent' && user.prof?.bureau === bureau)?.id || USERS[0].id;
+      const bureau = bureaus[bureauIndex] || bureaus[0], owner = USERS.find(user => user.role === 'hier' && user.prof?.bureau === bureau)?.id || USERS.find(globalAccess)?.id || USERS[0].id;
       const log = [{ at: Date.now() - (index + 3) * 86400000, by: actorName(owner), action: 'Exemple fictif créé', note: 'Données de démonstration.' }];
       if (status !== 'brouillon') log.push({ at: Date.now() - 2 * 86400000, by: actorName(owner), action: 'Soumise à la direction', note: '' });
       if (['valide', 'paye'].includes(status)) log.push({ at: Date.now() - 86400000, by: actorName('dir'), action: 'Dépense validée · engagement budgétaire', note: '' });
@@ -174,18 +182,19 @@
   const filters = { month: today().slice(0, 7), bureau: '', currency: '', category: '', status: '', search: '' };
   let dialogMode = '', dialogId = null, dialogBaseline = '', dialogVersion = null, opener = null;
   const notify = message => { if (typeof toast === 'function') toast(message); };
+  const currentAccess = () => canAccess(U) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(U));
   const escape = value => esc(value);
   const smallIcon = name => typeof icon === 'function' ? icon(name, 19) : '';
   const scopeBureau = () => globalAccess(U) ? filters.bureau : userBureau(U);
   const visibleBudgets = () => store.read().budgets.filter(item => canSee(U, item) && item.month === filters.month && (!scopeBureau() || item.bureau === scopeBureau()));
   const visibleExpenses = () => store.read().expenses.filter(item => canSee(U, item) && item.date.slice(0, 7) === filters.month && (!scopeBureau() || item.bureau === scopeBureau()) && (!filters.currency || item.currency === filters.currency) && (!filters.category || item.category === filters.category) && (!filters.status || item.status === filters.status) && (!filters.search || `${item.description} ${item.vendor} ${item.ref} ${item.bureau} ${item.receipt}`.toLocaleLowerCase('fr').includes(filters.search.toLocaleLowerCase('fr')))).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt);
   function summary() {
-    const state = store.read(), bureau = scopeBureau(), allowed = { ...state, budgets: state.budgets.filter(item => canSee(U, item)), expenses: state.expenses.filter(item => canSee(U, item)) };
-    return Object.fromEntries(CURRENCIES.map(currency => [currency, amounts(allowed, { month: filters.month, bureau, currency })]));
+    return currentAccess() ? getSummary(store.read(), U, { month: filters.month, bureau: scopeBureau() }) : null;
   }
   const statusBadge = status => `<span class="finance-status finance-status-${status}">${STATUS[status]}</span>`;
   function summaryHTML() {
     const values = summary();
+    if (!values) return '';
     return CURRENCIES.map(currency => {
       const value = values[currency], used = value.paid + value.committed, percent = value.allocated ? Math.min(100, Math.round(used / value.allocated * 100)) : 0;
       return `<article class="finance-currency-card" data-currency="${currency}"><div class="finance-currency-top"><span class="finance-currency-tag">${currency}</span><small>${currency === 'CDF' ? 'Franc congolais' : 'Dollar américain'}</small><span class="finance-percent">${percent} % engagés</span></div><p class="finance-kpi-label">Budget alloué</p><strong class="finance-main-amount">${money(value.allocated, currency)}</strong><div class="finance-budget-track" role="progressbar" aria-label="Part du budget engagée en ${currency}" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${percent}%"></span></div><dl class="finance-kpis"><div><dt>Payé · simulation</dt><dd>${money(value.paid, currency)}</dd></div><div><dt>Engagements validés</dt><dd>${money(value.committed, currency)}</dd></div><div class="finance-available"><dt>Disponible</dt><dd data-sign="${balanceSign(value.available)}">${money(value.available, currency)}</dd></div></dl></article>`;
@@ -203,10 +212,12 @@
   }
   function renderFinance() {
     if (!U) return '';
+    if (!currentAccess()) return `<section class="page finance-page finance-access-denied"><h2>Frais de fonctionnement</h2><p role="status">${ACCESS_MESSAGE}</p></section>`;
     const canCreate = globalAccess(U) || Boolean(userBureau(U));
-    return `<section class="page finance-page"><header class="finance-header"><div><p class="eyebrow">PILOTAGE DES MOYENS</p><h2>Frais de fonctionnement</h2><p>Budgets, dépenses et engagements du bureau, dans un même espace.</p></div><div class="finance-header-actions"><button class="btn alt" type="button" data-finance-action="export">${smallIcon('download')} Exporter</button>${canBudget(U) ? '<button class="btn alt" type="button" data-finance-action="new-budget">Allouer un budget</button>' : ''}${canCreate ? `<button class="btn" type="button" data-finance-action="new-expense">${smallIcon('plus')} Nouvelle dépense</button>` : ''}</div></header><nav class="finance-quick-nav" aria-label="Accès rapide aux finances"><span>Accès rapide</span><a href="#finance-synthesis" data-finance-jump="finance-synthesis">Synthèse</a><a href="#finance-converter" data-finance-jump="finance-converter">Convertir</a><a href="#finance-expenses" data-finance-jump="finance-expenses">Dépenses</a>${canBudget(U) ? '<a href="#finance-budgets" data-finance-jump="finance-budgets">Budgets</a>' : ''}</nav><div class="finance-demo-note">${smallIcon('shield')}<span>Données fictives et paiements simulés. Les budgets et dépenses en CDF et en USD restent séparés. Le convertisseur est indicatif.</span></div>${store.issue() ? `<p class="finance-storage-error" role="status">${escape(store.issue())}</p>` : ''}${!canCreate ? '<p class="note">Aucun bureau n’est associé à ce compte pour saisir des frais. Utilisez un compte agent, un chef de bureau ou le secrétariat.</p>' : ''}<div class="finance-scope"><label>Mois de suivi<input type="month" data-finance-filter="month" value="${filters.month}"></label>${globalAccess(U) ? `<label>Bureau<select data-finance-filter="bureau"><option value="">Tous les bureaux</option>${bureaus.map(bureau => `<option value="${escape(bureau)}"${filters.bureau === bureau ? ' selected' : ''}>${escape(bureau)}</option>`).join('')}</select></label>` : `<div class="finance-own-bureau"><span>VOTRE BUREAU</span><b>${escape(userBureau(U) || 'Non attribué')}</b></div>`}<div class="finance-period-label"><b data-finance-month-label>${escape(monthLabel(filters.month))}</b><small>Les indicateurs suivent le mois et le bureau.</small></div></div><div class="finance-summary" id="finance-synthesis" tabindex="-1" aria-label="Synthèse financière" data-finance-summary>${summaryHTML()}</div>${window.PalatinCurrency?.render() || ''}<section class="finance-register" id="finance-expenses" tabindex="-1" aria-label="Registre des dépenses"><div class="finance-section-heading"><div><p class="eyebrow">REGISTRE DES DÉPENSES</p><h3>Chaque engagement, à sa place.</h3></div><span data-finance-count>${visibleExpenses().length} dépense(s)</span></div><div class="finance-filters"><label class="finance-search">Rechercher<input type="search" data-finance-filter="search" placeholder="Objet, fournisseur, référence…" value="${escape(filters.search)}"></label><label>Devise<select data-finance-filter="currency"><option value="">CDF et USD</option>${CURRENCIES.map(currency => `<option${filters.currency === currency ? ' selected' : ''}>${currency}</option>`).join('')}</select></label><label>Catégorie<select data-finance-filter="category"><option value="">Toutes</option>${CATEGORIES.map(category => `<option${filters.category === category ? ' selected' : ''}>${category}</option>`).join('')}</select></label><label>Statut<select data-finance-filter="status"><option value="">Tous</option>${Object.entries(STATUS).map(([key, label]) => `<option value="${key}"${filters.status === key ? ' selected' : ''}>${label}</option>`).join('')}</select></label></div><div data-finance-results>${expenseHTML()}</div></section><section class="finance-envelopes" id="finance-budgets" tabindex="-1" aria-label="Budgets du mois"><div class="finance-section-heading"><div><p class="eyebrow">ENVELOPPES PAR BUREAU</p><h3>Les budgets du mois</h3></div><small>Une enveloppe par devise et par bureau.</small></div><div data-finance-budgets>${budgetsHTML()}</div></section><p class="finance-footnote">Circuit : brouillon → soumission → validation de la direction → paiement simulé par le secrétariat. Aucune opération bancaire n’est exécutée.</p></section>`;
+    return `<section class="page finance-page"><header class="finance-header"><div><p class="eyebrow">PILOTAGE DES MOYENS</p><h2>Frais de fonctionnement</h2><p>Budgets, dépenses et engagements du bureau, dans un même espace.</p></div><div class="finance-header-actions"><button class="btn alt" type="button" data-finance-action="export">${smallIcon('download')} Exporter</button>${canBudget(U) ? '<button class="btn alt" type="button" data-finance-action="new-budget">Allouer un budget</button>' : ''}${canCreate ? `<button class="btn" type="button" data-finance-action="new-expense">${smallIcon('plus')} Nouvelle dépense</button>` : ''}</div></header><nav class="finance-quick-nav" aria-label="Accès rapide aux finances"><span>Accès rapide</span><a href="#finance-synthesis" data-finance-jump="finance-synthesis">Synthèse</a><a href="#finance-converter" data-finance-jump="finance-converter">Convertir</a><a href="#finance-expenses" data-finance-jump="finance-expenses">Dépenses</a>${canBudget(U) ? '<a href="#finance-budgets" data-finance-jump="finance-budgets">Budgets</a>' : ''}</nav><div class="finance-demo-note">${smallIcon('shield')}<span>Données fictives et paiements simulés. Les budgets et dépenses en CDF et en USD restent séparés. Le convertisseur est indicatif.</span></div>${store.issue() ? `<p class="finance-storage-error" role="status">${escape(store.issue())}</p>` : ''}${!canCreate ? '<p class="note">Aucun bureau n’est associé à ce compte pour saisir des frais. Utilisez un compte de la hiérarchie, du secrétariat ou de la direction.</p>' : ''}<div class="finance-scope"><label>Mois de suivi<input type="month" data-finance-filter="month" value="${filters.month}"></label>${globalAccess(U) ? `<label>Bureau<select data-finance-filter="bureau"><option value="">Tous les bureaux</option>${bureaus.map(bureau => `<option value="${escape(bureau)}"${filters.bureau === bureau ? ' selected' : ''}>${escape(bureau)}</option>`).join('')}</select></label>` : `<div class="finance-own-bureau"><span>VOTRE BUREAU</span><b>${escape(userBureau(U) || 'Non attribué')}</b></div>`}<div class="finance-period-label"><b data-finance-month-label>${escape(monthLabel(filters.month))}</b><small>Les indicateurs suivent le mois et le bureau.</small></div></div><div class="finance-summary" id="finance-synthesis" tabindex="-1" aria-label="Synthèse financière" data-finance-summary>${summaryHTML()}</div>${window.PalatinCurrency?.render() || ''}<section class="finance-register" id="finance-expenses" tabindex="-1" aria-label="Registre des dépenses"><div class="finance-section-heading"><div><p class="eyebrow">REGISTRE DES DÉPENSES</p><h3>Chaque engagement, à sa place.</h3></div><span data-finance-count>${visibleExpenses().length} dépense(s)</span></div><div class="finance-filters"><label class="finance-search">Rechercher<input type="search" data-finance-filter="search" placeholder="Objet, fournisseur, référence…" value="${escape(filters.search)}"></label><label>Devise<select data-finance-filter="currency"><option value="">CDF et USD</option>${CURRENCIES.map(currency => `<option${filters.currency === currency ? ' selected' : ''}>${currency}</option>`).join('')}</select></label><label>Catégorie<select data-finance-filter="category"><option value="">Toutes</option>${CATEGORIES.map(category => `<option${filters.category === category ? ' selected' : ''}>${category}</option>`).join('')}</select></label><label>Statut<select data-finance-filter="status"><option value="">Tous</option>${Object.entries(STATUS).map(([key, label]) => `<option value="${key}"${filters.status === key ? ' selected' : ''}>${label}</option>`).join('')}</select></label></div><div data-finance-results>${expenseHTML()}</div></section><section class="finance-envelopes" id="finance-budgets" tabindex="-1" aria-label="Budgets du mois"><div class="finance-section-heading"><div><p class="eyebrow">ENVELOPPES PAR BUREAU</p><h3>Les budgets du mois</h3></div><small>Une enveloppe par devise et par bureau.</small></div><div data-finance-budgets>${budgetsHTML()}</div></section><p class="finance-footnote">Circuit : brouillon → soumission → validation de la direction → paiement simulé par le secrétariat. Aucune opération bancaire n’est exécutée.</p></section>`;
   }
   function refreshPanels() {
+    if (!currentAccess()) return;
     const page = document.querySelector('.finance-page');
     if (!page) return;
     page.querySelector('[data-finance-summary]').innerHTML = summaryHTML();
@@ -226,6 +237,7 @@
     return dialog ? JSON.stringify([...dialog.querySelectorAll('input,select,textarea')].map(field => [field.name, field.value])) : '';
   }
   function hasUnsavedFinance() {
+    if (!currentAccess()) return false;
     const dialog = document.querySelector('#finance-dialog');
     return Boolean(dialog?.open && dialogBaseline !== formSnapshot());
   }
@@ -254,7 +266,7 @@
   const bureauSelect = value => `<label>Bureau<select name="bureau" required>${bureaus.map(bureau => `<option value="${escape(bureau)}"${value === bureau ? ' selected' : ''}>${escape(bureau)}</option>`).join('')}</select></label>`;
   const currencySelect = value => `<label>Devise<select name="currency" required>${CURRENCIES.map(currency => `<option${value === currency ? ' selected' : ''}>${currency}</option>`).join('')}</select></label>`;
   function openForm(mode, id) {
-    if (!U) return;
+    if (!currentAccess()) return notify(ACCESS_MESSAGE);
     const existing = id ? (mode === 'budget' ? store.read().budgets : store.read().expenses).find(item => item.id === id) : null;
     if (mode === 'budget' && !canBudget(U)) return notify('Vous ne pouvez pas modifier les budgets.');
     if (mode === 'expense' && existing && !canEdit(U, existing)) return notify('Cette dépense ne peut plus être modifiée.');
@@ -269,6 +281,7 @@
     dialog.querySelector('input,select')?.focus();
   }
   function openDetail(id) {
+    if (!currentAccess()) return notify(ACCESS_MESSAGE);
     const expense = store.read().expenses.find(item => item.id === id);
     if (!expense || !canSee(U, expense)) return notify('Cette dépense n’est pas accessible.');
     const dialog = dialogElement(); dialogMode = 'view'; dialogId = id; dialogVersion = expense.updatedAt; opener = document.activeElement;
@@ -282,6 +295,7 @@
     else notify(message);
   }
   function submitForm(form) {
+    if (!currentAccess()) return displayError(ACCESS_MESSAGE);
     if (!['budget', 'expense'].includes(dialogMode)) return;
     const input = Object.fromEntries(new FormData(form).entries());
     const collection = dialogMode === 'budget' ? 'budgets' : 'expenses';
@@ -291,6 +305,7 @@
     afterMutation(dialogMode === 'budget' ? 'Budget enregistré dans ce navigateur.' : 'Brouillon de dépense enregistré.');
   }
   function exportCSV() {
+    if (!currentAccess()) return notify(ACCESS_MESSAGE);
     const cell = value => { let string = String(value ?? ''); if (/^\s*[=+\-@]|^[\t\r\n]/.test(string)) string = "'" + string; return '"' + string.replace(/"/g, '""') + '"'; };
     const records = visibleExpenses();
     const rows = [['Référence', 'Date', 'Bureau', 'Objet', 'Catégorie', 'Fournisseur', 'Montant', 'Devise', 'Statut', 'Pièce justificative'], ...records.map(item => [item.ref, item.date, item.bureau, item.description, item.category, item.vendor, moneyInput(item.amount).replace('.', ','), item.currency, STATUS[item.status], item.receipt])];
@@ -301,6 +316,7 @@
   document.addEventListener('click', event => {
     const jump = event.target.closest('[data-finance-jump]');
     if (jump) {
+      if (!currentAccess()) { event.preventDefault(); return notify(ACCESS_MESSAGE); }
       const target = document.getElementById(jump.dataset.financeJump);
       if (target) {
         event.preventDefault();
@@ -312,6 +328,7 @@
     const button = event.target.closest('[data-finance-action]'); if (!button) return;
     const action = button.dataset.financeAction, id = button.dataset.financeId;
     if (action === 'close') return closeDialog();
+    if (!currentAccess()) return notify(ACCESS_MESSAGE);
     if (action === 'new-budget') return openForm('budget');
     if (action === 'edit-budget') return openForm('budget', id);
     if (action === 'new-expense') return openForm('expense');
@@ -332,6 +349,7 @@
   });
   document.addEventListener('submit', event => { if (event.target.id === 'finance-form') { event.preventDefault(); submitForm(event.target); } });
   function handleFilter(event) {
+    if (!currentAccess()) return;
     const field = event.target, key = field.dataset.financeFilter;
     if (!key || !(key in filters)) return;
     if (key === 'month' && !monthValid(field.value)) return;
@@ -350,6 +368,7 @@
     return fields;
   }
   function captureDraft() {
+    if (!currentAccess()) return null;
     const dialog = document.querySelector('#finance-dialog');
     if (!U || !dialog?.open || !['budget', 'expense', 'view'].includes(dialogMode)) return null;
     const active = document.activeElement, focus = active && dialog.contains(active) && Object.hasOwn(recoveryFields, active.name) ? { name: active.name, start: active.selectionStart, end: active.selectionEnd } : null;
@@ -357,6 +376,7 @@
   }
   function restoreDraft(snapshot) {
     const fail = message => ({ ok: false, message });
+    if (!currentAccess()) return fail(ACCESS_MESSAGE);
     if (!U || !snapshot || snapshot.version !== 1 || snapshot.userId !== U.id || !snapshot.context || !['budget', 'expense', 'view'].includes(snapshot.context.mode)) return fail('Le brouillon financier appartient à un autre compte ou n’est pas valide.');
     const { mode, id, recordVersion } = snapshot.context;
     if (id !== null && (typeof id !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(id))) return fail('Référence du brouillon financier invalide.');
@@ -393,5 +413,8 @@
     }
     return { ok: true };
   }
-  window.CourierFinance = Object.freeze({ render: renderFinance, afterRender: () => { window.PalatinCurrency?.mount(); }, hasUnsaved: hasUnsavedFinance, close: closeDialog, captureDraft, restoreDraft, getSummary: () => ({ month: filters.month, ...summary() }) });
+  window.CourierFinance = Object.freeze({ render: renderFinance, afterRender: () => {
+    if (!currentAccess()) { closeDialog(true); const dialog = document.querySelector('#finance-dialog'); if (dialog) dialog.innerHTML = ''; return; }
+    window.PalatinCurrency?.mount();
+  }, hasUnsaved: hasUnsavedFinance, close: closeDialog, captureDraft, restoreDraft, getSummary: () => currentAccess() ? { month: filters.month, ...summary() } : null });
 })();

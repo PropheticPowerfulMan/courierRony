@@ -111,7 +111,7 @@
   const $office = selector => document.querySelector(selector);
   const safe = value => typeof esc === 'function' ? esc(value) : String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const symbol = name => typeof icon === 'function' ? icon(name, 19) : '';
-  const actor = () => typeof U !== 'undefined' && U ? U : null;
+  const actor = () => typeof U !== 'undefined' && U && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(U)) ? U : null;
   const today = () => { const date = new Date(); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'); };
   const dateLabel = value => validDate(value) ? new Date(value + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sans échéance';
   const tell = message => { if (typeof toast === 'function') toast(message); };
@@ -147,7 +147,7 @@
   }
   function directoryResults() {
     const query = state.query.toLocaleLowerCase('fr-FR');
-    const contacts = (typeof USERS !== 'undefined' ? USERS : []).filter(person => (state.filter === 'all' || person.role === state.filter) && (!state.bureau || person.prof?.bureau === state.bureau) && (!query || [person.name, roleLabels[person.role], person.prof?.bureau, person.prof?.division].filter(Boolean).join(' ').toLocaleLowerCase('fr-FR').includes(query))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    const contacts = (typeof USERS !== 'undefined' ? USERS : []).filter(person => (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(person)) && (state.filter === 'all' || person.role === state.filter) && (!state.bureau || person.prof?.bureau === state.bureau) && (!query || [person.name, roleLabels[person.role], person.prof?.bureau, person.prof?.division].filter(Boolean).join(' ').toLocaleLowerCase('fr-FR').includes(query))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     return `<div class="office-results-heading"><h3>Annuaire de démonstration</h3><span>${contacts.length} contact(s)</span></div><p class="office-directory-notice">Ces contacts sont les comptes fictifs déjà présents dans SIGA.</p>${contacts.length ? `<div class="office-directory-grid">${contacts.map(person => `<article class="office-contact"><span class="office-contact-avatar" aria-hidden="true">${safe(person.name.replace(/^(Mr|Mme|Dr)\s+/, '').split(' ').slice(0, 2).map(name => name[0]).join(''))}</span><div class="office-contact-content"><h4>${safe(person.name)}</h4><span class="office-role">${safe(roleLabels[person.role] || person.role)}</span><p>${safe(person.prof?.bureau || 'Bureau non renseigné')}${person.prof?.division ? '<br>' + safe(person.prof.division) : ''}</p>${person.prof?.tel ? `<div class="office-contact-phone"><a href="tel:${safe(person.prof.tel.replace(/[^\d+]/g, ''))}">${safe(person.prof.tel)}</a><button type="button" class="office-text-button" data-office-copy="${safe(person.id)}" aria-label="Copier le téléphone de ${safe(person.name)}">Copier</button></div>` : '<small>Téléphone non renseigné</small>'}</div></article>`).join('')}</div>` : blank('Aucun contact trouvé', 'Ajustez le nom, le rôle ou le bureau recherché.')}`;
   }
   function resultsHTML(data) { return state.tab === 'tasks' ? taskResults(data) : state.tab === 'events' ? agendaResults(data) : state.tab === 'notes' ? noteResults(data) : directoryResults(); }
@@ -158,7 +158,7 @@
     if (state.tab === 'events') options = `<label>Période<select data-office-filter><option value="all"${selected(state.filter, 'all')}>Toutes les dates</option><option value="upcoming"${selected(state.filter, 'upcoming')}>À venir</option><option value="week"${selected(state.filter, 'week')}>Les 7 prochains jours</option></select></label>`;
     if (state.tab === 'notes') options = `<label>Affichage<select data-office-filter><option value="all">Toutes les notes</option><option value="pinned"${selected(state.filter, 'pinned')}>Notes épinglées</option></select></label>`;
     if (state.tab === 'directory') {
-      const bureaux = [...new Set((typeof USERS !== 'undefined' ? USERS : []).map(person => person.prof?.bureau).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+      const bureaux = [...new Set((typeof USERS !== 'undefined' ? USERS : []).filter(person => typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(person)).map(person => person.prof?.bureau).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
       options = `<label>Rôle<select data-office-filter><option value="all">Tous les rôles</option>${Object.entries(roleLabels).map(([value, label]) => `<option value="${value}"${selected(state.filter, value)}>${label}</option>`).join('')}</select></label><label>Bureau<select data-office-bureau><option value="">Tous les bureaux</option>${bureaux.map(bureau => `<option${selected(state.bureau, bureau)}>${safe(bureau)}</option>`).join('')}</select></label>`;
     }
     return `<div class="office-toolbar"><label class="office-search">Rechercher dans les ${kinds[state.tab]}<input type="search" data-office-search value="${safe(state.query)}" placeholder="Un mot-clé, un nom…" autocomplete="off"></label>${options}</div>`;
@@ -262,7 +262,7 @@
     if (button.hasAttribute('data-office-today')) { const now = new Date(); state.year = now.getFullYear(); state.month = now.getMonth(); state.day = today(); state.filter = 'all'; refresh(); return; }
     if (button.hasAttribute('data-office-clear-day')) { state.day = ''; refresh(); return; }
     if (data.officeCopy) {
-      const contact = (typeof USERS !== 'undefined' ? USERS : []).find(item => item.id === data.officeCopy);
+      const contact = (typeof USERS !== 'undefined' ? USERS : []).find(item => item.id === data.officeCopy && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(item)));
       if (!contact?.prof?.tel) return;
       try { await navigator.clipboard.writeText(contact.prof.tel); tell('Téléphone copié.'); } catch (_) { tell('Copie indisponible. Vous pouvez sélectionner le téléphone dans l’annuaire.'); }
     }
@@ -292,7 +292,7 @@
   });
   const recoveryLimits = { title: 400, due: 24, priority: 24, status: 24, date: 24, time: 24, place: 600, note: 6000, body: 20000 };
   function captureDraft() {
-    const user = actor(), dialog = $office('#office-dialog');
+    const user = typeof U !== 'undefined' ? U : null, dialog = $office('#office-dialog');
     if (!user || !dialog?.open || !editing || editing.owner !== user.id) return null;
     const active = document.activeElement, focus = active && dialog.contains(active) && Object.hasOwn(recoveryLimits, active.name) ? { name: active.name, start: active.selectionStart, end: active.selectionEnd } : null;
     return { version: 1, userId: user.id, context: clone(editing), fields: formValues(), baseline, state: clone(state), focus, scrollTop: dialog.scrollTop || 0 };

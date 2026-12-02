@@ -1,0 +1,189 @@
+/* SIGA — accents carmin et retours d'interaction communs.
+   Les vagues sont celles créées par experience.js, sans second gestionnaire. */
+@media screen {
+  :root {
+    --siga-carmine: #b51f3b;
+    --siga-carmine-fill: #b51f3b;
+    --siga-carmine-fill-hover: #9e1932;
+    --siga-carmine-soft: #b51f3b0d;
+    --siga-carmine-border: #b51f3b42;
+    --siga-carmine-halo: #b51f3b26;
+    --siga-button-wave: #b51f3b25;
+    --red: var(--siga-carmine);
+    --focus: var(--siga-carmine);
+  }
+
+  html[data-theme="dark"] {
+    --siga-carmine: #db8a9a;
+    --siga-carmine-fill: #9f2841;
+    --siga-carmine-fill-hover: #b0334d;
+    --siga-carmine-soft: #db8a9a13;
+    --siga-carmine-border: #db8a9a4d;
+    --siga-carmine-halo: #db8a9a28;
+    --siga-button-wave: #db8a9a2e;
+    --red: var(--siga-carmine);
+    --focus: var(--siga-carmine);
+  }
+
+  /* Aucun overflow sur le bouton : le repère de navigation, décalé à gauche,
+     reste visible. C'est la couche de vague qui découpe sa propre animation. */
+  button {
+    position: relative;
+    isolation: isolate;
+    transition: background-color 160ms ease, color 160ms ease,
+      border-color 160ms ease, box-shadow 180ms ease,
+      translate 180ms cubic-bezier(.2, .7, .3, 1), scale 140ms ease;
+  }
+
+  button > .button-wave {
+    display: block !important;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  button > .button-wave::before {
+    content: "";
+    position: absolute;
+    top: var(--wave-y, 50%);
+    left: var(--wave-x, 50%);
+    width: 220%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--siga-button-wave) 0 38%, transparent 70%);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+
+  body .btn:not(.alt):not(.ghost) {
+    color: #fff;
+    background-color: var(--siga-carmine-fill);
+    border-color: var(--siga-carmine-fill);
+    --siga-button-wave: #ffffff43;
+  }
+
+  body .btn:not(.alt):not(.ghost):hover {
+    color: #fff;
+    background-color: var(--siga-carmine-fill-hover);
+    border-color: var(--siga-carmine-fill-hover);
+  }
+
+  body .siga-sidebar .siga-nav button:is([aria-current="page"], [aria-current="true"]) {
+    color: #fff;
+    background-color: #d65e7a21;
+    border-color: #d65e7a33;
+    --siga-button-wave: #f2a1b136;
+  }
+
+  body .siga-sidebar .siga-nav button:is([aria-current="page"], [aria-current="true"])::before {
+    background-color: #e17b92;
+    box-shadow: 0 0 10px #e17b9226;
+  }
+
+  body :is(.tab[aria-pressed="true"], .office-tabs button.active,
+    .editor-view-switch button[aria-pressed="true"],
+    .siga-role-options button[aria-pressed="true"]) {
+    color: var(--siga-carmine);
+    background-color: var(--siga-carmine-soft);
+    border-color: var(--siga-carmine-border);
+  }
+
+  body .office-calendar-day[aria-pressed="true"] {
+    color: #fff;
+    background-color: var(--siga-carmine-fill);
+    border-color: var(--siga-carmine-fill);
+    --siga-button-wave: #ffffff43;
+  }
+
+  body :is(.siga-overview-copy > h1 > span, .siga-login-intro h1 em,
+    .siga-login-brand strong > span) {
+    color: var(--siga-carmine);
+  }
+
+  body .siga-sidebar .siga-logo-dot {
+    color: #e590a2;
+  }
+
+  body button:focus-visible {
+    outline: 2px solid var(--siga-carmine);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px var(--siga-carmine-halo);
+  }
+
+  body :is(input, select, textarea):focus {
+    border-color: var(--siga-carmine);
+    box-shadow: 0 0 0 3px var(--siga-carmine-halo);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:enabled:not([aria-disabled="true"]) > .button-wave::before {
+      animation: siga-button-wave 470ms cubic-bezier(.12, .65, .3, 1) forwards;
+    }
+
+    body button:enabled:not([aria-disabled="true"]):has(> .button-wave) {
+      animation: siga-button-pulse 360ms ease-out;
+    }
+
+    body button:enabled:not([aria-disabled="true"]):active {
+      translate: 0 1px;
+      scale: .975;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      body button:enabled:not([aria-disabled="true"]):hover {
+        translate: 0 -1px;
+        box-shadow: 0 4px 12px #15223110, 0 0 0 1px var(--siga-carmine-halo);
+      }
+
+      body button:enabled:not([aria-disabled="true"]):hover:active {
+        translate: 0 1px;
+      }
+
+      html[data-theme="dark"] body button:enabled:not([aria-disabled="true"]):hover {
+        box-shadow: 0 4px 14px #00000024, 0 0 0 1px var(--siga-carmine-halo);
+      }
+    }
+
+    @keyframes siga-button-wave {
+      0% { opacity: .9; transform: translate(-50%, -50%) scale(0); }
+      55% { opacity: .65; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes siga-button-pulse {
+      0% { box-shadow: 0 0 0 0 var(--siga-carmine-halo); }
+      55% { box-shadow: 0 0 0 4px var(--siga-carmine-halo); }
+      100% { box-shadow: 0 0 0 8px transparent; }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      animation: none !important;
+      transition: none !important;
+      translate: none !important;
+      scale: none !important;
+    }
+
+    button > .button-wave {
+      display: none !important;
+    }
+  }
+}
+
+@media print {
+  .button-wave {
+    display: none !important;
+  }
+}

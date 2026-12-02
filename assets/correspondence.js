@@ -72,6 +72,7 @@
   }
   function restoreDraft(snapshot) {
     try {
+      if (U && typeof sigaIsActiveUser === 'function' && !sigaIsActiveUser(U)) throw Error('Ce profil n’est plus actif. La copie du courrier est conservée pour export.');
       if (!U || snapshot?.version !== 1 || snapshot.userId !== U.id || !screens.includes(snapshot.view?.screen)) throw Error('Ce brouillon n’appartient pas au compte actif.');
       const screen = snapshot.view.screen, id = screen === 'edit' ? snapshot.editor?.id : snapshot.view.id;
       if (id !== null && id !== undefined && (!Number.isSafeInteger(id) || id < 1)) throw Error('La référence du brouillon est invalide.');

@@ -1,0 +1,134 @@
+/* SIGA — sceau institutionnel discret, uniquement sur les espaces d'écran.
+   Le JPEG original reste intact ; aucun filigrane n'entre dans le papier A4. */
+@media screen {
+  body.authenticated {
+    --siga-watermark-rail: var(--rail-width, 232px);
+    --siga-watermark-opacity: .06;
+    --siga-watermark-filter: grayscale(.65);
+    --siga-watermark-blend: multiply;
+    --siga-watermark-surface: color-mix(in srgb, var(--surface) 82%, transparent);
+  }
+
+  html[data-theme="dark"] body.authenticated {
+    --siga-watermark-opacity: .05;
+    --siga-watermark-filter: invert(1) grayscale(1);
+    --siga-watermark-blend: screen;
+    --siga-watermark-surface: color-mix(in srgb, var(--surface) 88%, transparent);
+  }
+
+  /* Le contexte isolé garde le sceau au-dessus du fond et sous tout le contenu.
+     La barre tricolore body::before et le filigrane de connexion sont inchangés. */
+  body.authenticated #app.siga-workspace {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--desk);
+  }
+
+  body.authenticated #app.siga-workspace::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    left: calc((100vw + var(--siga-watermark-rail)) / 2);
+    top: calc(50dvh + 36px);
+    width: min(660px, calc(100vw - var(--siga-watermark-rail) - 64px), calc(100dvh - 136px));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: url("./emblem-rdc.jpg") center / contain no-repeat;
+    opacity: var(--siga-watermark-opacity);
+    filter: var(--siga-watermark-filter);
+    mix-blend-mode: var(--siga-watermark-blend);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Une légère transparence des grandes surfaces laisse respirer le sceau.
+     Les champs, les en-têtes, les états colorés et le papier restent opaques. */
+  body.authenticated #app :is(
+    .siga-overview, .siga-metric, .siga-card, .kpi, .card, .siga-panel,
+    .siga-table-wrap, .org-stat, .org-node:not(.dir), .org-office,
+    .siga-month, .cday:not(.off):not(.hol),
+    .finance-currency-card, .finance-budget-card, .finance-expense-row,
+    .finance-filters, .finance-empty,
+    .office-kpis > div, .office-toolbar, .office-task, .office-agenda-entry,
+    .office-note, .office-contact, .office-calendar
+  ) {
+    background-color: var(--siga-watermark-surface);
+  }
+
+  body.authenticated #app .siga-table {
+    background-color: transparent;
+  }
+
+  /* Les fenêtres natives vivent dans le top layer : chacune a son propre sceau.
+     L'aperçu .paper masque naturellement celui du courrier avec son fond blanc. */
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog),
+  body.authenticated #modal .mod {
+    isolation: isolate;
+  }
+
+  body.authenticated #modal .mod {
+    position: relative;
+  }
+
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog)::before,
+  body.authenticated #modal .mod::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    width: min(460px, 76%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: url("./emblem-rdc.jpg") center / contain no-repeat;
+    opacity: var(--siga-watermark-opacity);
+    filter: var(--siga-watermark-filter);
+    mix-blend-mode: var(--siga-watermark-blend);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  body.authenticated .correspondence-dialog::before {
+    width: min(620px, 72%, calc(100dvh - 140px));
+    top: calc(50% + 36px);
+  }
+
+  body.authenticated .correspondence-dialog .panel :is(fieldset, .form-section) {
+    background-color: var(--siga-watermark-surface);
+  }
+
+  /* À 1100 px, le menu devient un tiroir : le centre utile est celui de l'écran,
+     même si l'utilisateur avait réduit la barre latérale sur ordinateur. */
+  @media (max-width: 1100px) {
+    body.authenticated,
+    body.authenticated.nav-collapsed {
+      --siga-watermark-rail: 0px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    body.authenticated #app.siga-workspace::before {
+      width: min(460px, calc(100vw - 28px), calc(100dvh - 120px));
+      top: calc(50dvh + 30px);
+    }
+
+    body.authenticated :is(.finance-dialog, .office-dialog)::before,
+    body.authenticated #modal .mod::before {
+      width: 82%;
+    }
+  }
+}
+
+/* Garde explicite pour les exports navigateur/PDF, indépendamment des feuilles
+   d'impression du courrier et de l'option « graphiques d'arrière-plan ». */
+@media print {
+  body.authenticated #app.siga-workspace::before,
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog)::before,
+  body.authenticated #modal .mod::before {
+    content: none !important;
+    display: none !important;
+    background-image: none !important;
+  }
+}

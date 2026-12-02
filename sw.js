@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-02-siga-v2';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-02-siga-v9-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -11,7 +11,6 @@ const SHELL_FILES = [
   "assets/siga-base.css",
   "assets/siga-design.css",
   "assets/siga-print.css",
-  "assets/school-fonts.css",
   "assets/typography.css",
   "assets/finance.css",
   "assets/currency.css",
@@ -30,29 +29,20 @@ const SHELL_FILES = [
   "assets/siga-recovery.js",
   "assets/pwa.js",
   "assets/emblem-rdc.jpg",
-  "assets/fonts/school-inter-latin.woff2",
-  "assets/fonts/school-inter-latin-ext.woff2",
-  "assets/fonts/school-inter-400.ttf",
-  "assets/fonts/school-inter-700.ttf",
-  "assets/fonts/school-poppins-300-latin.woff2",
-  "assets/fonts/school-poppins-300-latin-ext.woff2",
-  "assets/fonts/school-poppins-400-latin.woff2",
-  "assets/fonts/school-poppins-400-latin-ext.woff2",
-  "assets/fonts/school-poppins-500-latin.woff2",
-  "assets/fonts/school-poppins-500-latin-ext.woff2",
-  "assets/fonts/school-poppins-600-latin.woff2",
-  "assets/fonts/school-poppins-600-latin-ext.woff2",
-  "assets/fonts/school-poppins-700-latin.woff2",
-  "assets/fonts/school-poppins-700-latin-ext.woff2",
-  "assets/fonts/school-poppins-800-latin.woff2",
-  "assets/fonts/school-poppins-800-latin-ext.woff2",
-  "assets/fonts/school-poppins-900-latin.woff2",
-  "assets/fonts/school-poppins-900-latin-ext.woff2",
   "assets/icons/siga-rdc.svg",
   "assets/icons/siga-rdc-192.png",
   "assets/icons/siga-rdc-512.png",
   "assets/icons/siga-rdc-maskable.png",
-  "assets/icons/siga-rdc-apple.png"
+  "assets/icons/siga-rdc-apple.png",
+  "assets/siga-fonts.css",
+  "assets/siga-watermark.css",
+  "assets/siga-motion.css",
+  "assets/fonts/v9-source-sans-3-latin.woff2",
+  "assets/fonts/v9-source-sans-3-latin-ext.woff2",
+  "assets/fonts/v9-plus-jakarta-sans-latin.woff2",
+  "assets/fonts/v9-plus-jakarta-sans-latin-ext.woff2",
+  "assets/fonts/v9-source-sans-3-400.ttf",
+  "assets/fonts/v9-source-sans-3-700.ttf"
 ];
 const SHELL_URLS = SHELL_FILES.map(path => new URL(path, BASE_URL).href);
 const ALLOWED_ASSETS = new Set(SHELL_URLS);

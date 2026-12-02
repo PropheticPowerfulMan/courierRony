@@ -1,24 +1,22 @@
-/* Same family assignments as kinshasachristianschool.org; served locally for the PWA. */
-@font-face { font-family: 'Inter Print'; src: url('./fonts/school-inter-400.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: block; }
-@font-face { font-family: 'Inter Print'; src: url('./fonts/school-inter-700.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: block; }
+/* SIGA V9: local Source Sans 3 text and Plus Jakarta Sans headings. */
 html, body, button, input, select, textarea, table, legend, .kpi b, .bd, .chain i, .side-nav button,
 .summary-value, .pwa-help-dialog, .paper, .paper p, .paper div, .paper td, .paper th {
-  font-family: Inter, Poppins, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 body button, body input, body select, body textarea {
-  font-family: Inter, Poppins, ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif !important;
 }
 h1, h2, h3, h4, h5, h6, .mod h3, .office-task h4, .office-agenda-entry h4, .office-note h4, .office-contact h4, .story-title, .card-title, .brand strong, .sidebar-brand strong,
-.pwa-help-dialog h2 { font-family: Poppins, ui-sans-serif, system-ui, sans-serif; }
+.pwa-help-dialog h2 { font-family: 'Plus Jakarta Sans', 'Source Sans 3', ui-sans-serif, system-ui, sans-serif; }
 h1, h2, .story-title { font-weight: 600; letter-spacing: -.035em; }
 .story-title em { font-style: normal; font-weight: 400; }
 .brand strong, .sidebar-brand strong { font-weight: 700; letter-spacing: -.05em; }
 .summary-value { font-weight: 750; }
-.paper, .paper p, .paper div, .paper td, .paper th, .paper small { font-family: Inter, sans-serif !important; }
-.paper .sg { font-family: 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive; }
+.paper, .paper p, .paper div, .paper td, .paper th, .paper small { font-family: 'Source Sans 3', sans-serif !important; }
+.paper .sg, .paper .sg * { font-family: 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive !important; }
 @media print {
   .paper, .paper p, .paper div, .paper td, .paper th, .paper b, .paper strong, .paper small {
-    font-family: 'Inter Print', Arial, sans-serif !important;
+    font-family: 'Source Sans 3 Print', Arial, sans-serif !important;
   }
-  .paper .sg { font-family: 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive !important; }
+  .paper .sg, .paper .sg * { font-family: 'Brush Script MT', 'Segoe Script', 'Lucida Handwriting', cursive !important; }
 }

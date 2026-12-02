@@ -1,0 +1,72 @@
+SIGA V9 local fonts
+Retrieved: 2026-12-02
+
+Source Sans 3 by Paul D. Hunt / Adobe; Plus Jakarta Sans by Tokotype.
+Licenses: SIL Open Font License 1.1; original license texts included.
+Font binaries are unchanged from their official sources.
+UI: WOFF2 variable fonts, normal style; Latin + Latin Extended subsets.
+Print: separate Source Sans 3 Print alias, static TrueType 400 and 700, no fvar table.
+Font definitions: ../siga-fonts.css. No runtime requests to font CDNs.
+
+Official Google Fonts CSS request:
+https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap
+
+v9-source-sans-3-latin.woff2
+  Family: Source Sans 3
+  Weights: 200–900
+  Subset / format: latin
+  Source: https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2
+  Bytes: 28872
+  SHA-256: 19143dca075972bc84e3fd9eab7416dd40cc565dccb2435a044bdfabe060c7d5
+
+v9-source-sans-3-latin-ext.woff2
+  Family: Source Sans 3
+  Weights: 200–900
+  Subset / format: latin-ext
+  Source: https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3wEaZfrc.woff2
+  Bytes: 60088
+  SHA-256: a85a7459bdb3cdc1136751e151a506bae653fc29ada3ca86237477df6f1b59e6
+
+v9-plus-jakarta-sans-latin.woff2
+  Family: Plus Jakarta Sans
+  Weights: 200–800
+  Subset / format: latin
+  Source: https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2
+  Bytes: 27348
+  SHA-256: 153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79
+
+v9-plus-jakarta-sans-latin-ext.woff2
+  Family: Plus Jakarta Sans
+  Weights: 200–800
+  Subset / format: latin-ext
+  Source: https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko40yyygA.woff2
+  Bytes: 21728
+  SHA-256: 38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f
+
+v9-source-sans-3-400.ttf
+  Family: Source Sans 3 Print
+  Weights: 400
+  Subset / format: full static TrueType
+  Source: https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Regular.ttf
+  Bytes: 431196
+  SHA-256: 4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f
+
+v9-source-sans-3-700.ttf
+  Family: Source Sans 3 Print
+  Weights: 700
+  Subset / format: full static TrueType
+  Source: https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Bold.ttf
+  Bytes: 428176
+  SHA-256: 9214b9d95e4231c609802815c2646c98174e2102d0d37f88978a7f8e71006e6a
+
+v9-SourceSans3-OFL.txt
+  Family: Source Sans 3 license
+  Source: https://raw.githubusercontent.com/google/fonts/main/ofl/sourcesans3/OFL.txt
+  Bytes: 4579
+  SHA-256: 09746787287a289323b0ec3cff4d1a4a801331b82b7207c1e186f5d26619a392
+
+v9-PlusJakartaSans-OFL.txt
+  Family: Plus Jakarta Sans license
+  Source: https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/OFL.txt
+  Bytes: 4402
+  SHA-256: 995c7199cab65954f545996326755daee7b63cc6b42b06c13da1f9502ab08a99

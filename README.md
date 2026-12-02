@@ -1,6 +1,6 @@
 # SIGA · DANTIC
 
-Système intégré de gestion administrative, reconstruit à partir de **DANTIC_SIGA_prototype_v8.html** fourni par l’utilisateur. La provenance et l’empreinte SHA-256 sont consignées dans `prototype-source.json`.
+Système intégré de gestion administrative, fondé sur le prototype v8 et enrichi avec **DANTIC_SIGA_prototype_v9.html** fourni par l’utilisateur. La provenance et l’empreinte SHA-256 sont consignées dans `prototype-source.json`.
 
 Site : https://propheticpowerfulman.github.io/courierRony/
 
@@ -9,24 +9,26 @@ Le logiciel et les métadonnées du projet portent le nom **SIGA**. L’URL hist
 ## Fonctions
 
 - 13 modèles de courrier, avec 9 profils de démonstration et circuit de validation à sept étapes. Le compte rendu est réservé au secrétariat.
-- Référentiel fourni de 113 personnes DANTIC et 4 personnes hors cadre ; organigramme, contacts, grades et historique selon les rôles. Les 9 comptes de test sont distincts de l’annuaire complet.
+- Référentiel fourni de 113 personnes DANTIC et 4 personnes hors cadre ; organigramme, contacts, grades et historique selon les rôles. Le Directeur peut transférer une affectation et retirer logiquement un agent ; l’historique est conservé, les chefs sont protégés et les profils retirés sont bloqués. Une destination sans circuit représenté conserve le brouillon mais bloque son envoi. Les 9 comptes de test sont distincts de l’annuaire complet.
 - Demandes de rapports et réponses, archives de courriers et pièces, recherche, exports CSV et sauvegarde/restauration JSON.
 - Paramètres administratifs et propositions de circuits. Ces propositions sont documentaires : elles ne reprogramment pas le moteur de validation.
-- Frais de fonctionnement : budgets mensuels et dépenses, circuits de validation simulés, CDF et USD séparés, conversion indicative USD ↔ CDF connectée à un fournisseur de taux quotidiens.
+- Frais de fonctionnement, réservés au Secrétariat, aux supérieurs hiérarchiques et au Directeur : budgets mensuels et dépenses, circuits de validation simulés, CDF et USD séparés, conversion indicative USD ↔ CDF connectée à un fournisseur de taux quotidiens.
 - Organisation du bureau : tâches, agenda, notes personnelles et annuaire.
 - **Le module Absences est retiré de la navigation et de ses anciens onglets**, à la demande de l’utilisateur. Les modèles de congé, de disponibilité et leurs calculs restent présents.
 
 ## Présentation
 
-Interface entièrement revue : navigation latérale rétractable, accès rapide `Ctrl/Cmd K`, tableaux paginés, formulaires repliables, fenêtres de courrier centrées, clavier et focus contenus dans les dialogues. Thèmes graphite et clair adouci, surfaces de verre, chiffres colorés, ligne tricolore et emblème RDC en filigrane sur la connexion. Les animations respectent la réduction des mouvements.
+Interface entièrement revue : navigation latérale rétractable, accès rapide `Ctrl/Cmd K`, tableaux paginés, formulaires repliables, fenêtres de courrier centrées, clavier et focus contenus dans les dialogues. Thèmes graphite et clair adouci, surfaces de verre, chiffres colorés, ligne tricolore et emblème RDC en filigrane sur la connexion. Le filigrane RDC apparaît dans tous les espaces connectés et les fenêtres, dans les deux thèmes, avec un papier A4 opaque sans filigrane imprimé. Les accents carmin et effets de pression, vague et halo sur les boutons respectent la réduction des mouvements.
 
-Inter pour les textes et Poppins pour les titres reprennent les familles exactes de [Kinshasa Christian School](https://kinshasachristianschool.org/). Les polices officielles sont hébergées localement avec leurs licences SIL OFL. L’impression utilise Inter Regular/Bold statiques ; les signatures de démonstration gardent une écriture manuscrite. L’emblème est le fichier original fourni par l’utilisateur.
+Source Sans 3 pour les textes et Plus Jakarta Sans pour les titres sont hébergées localement avec leurs licences SIL OFL et leurs provenances dans `assets/fonts/v9-sources.txt`. L’impression utilise Source Sans 3 Regular/Bold statiques ; les signatures de démonstration gardent une écriture manuscrite. L’emblème est le fichier original fourni par l’utilisateur.
 
 ## Données et limites
 
 Application statique de démonstration. Les noms et rattachements sont ceux du référentiel intégré au fichier fourni ; les opérations, identifiants de connexion, mots de passe, visas, signatures et paiements sont simulés. Ces identifiants ne sont pas des comptes institutionnels. L’emblème ne confère aucune valeur officielle.
 
 Les données restent dans ce navigateur, sans synchronisation ni serveur d’authentification. Ne saisir que des données de démonstration. Pour un usage administratif réel, il faut une API, des autorisations serveur, une base sauvegardée et une solution de signature adaptée.
+
+Les transferts et retraits sont transactionnels : un échec de stockage conserve la saisie, et une modification concurrente ne peut pas être écrasée par un ancien onglet. Les nouvelles fenêtres de transfert/retrait sont protégées lors des mises à jour.
 
 Les nouveaux registres sont `siga_registry_v1`, `siga_finance_v1` et `siga_office_v1`, avec une session `siga_user_v1`. Les données de Palatin restent intactes ; elles ne sont pas fusionnées automatiquement avec les nouvelles identités. Si elles existent, Administration → Sauvegarde propose leur export séparé, y compris les brouillons de l’ancienne version. Les sauvegardes JSON du prototype v8 peuvent être importées dans Administration après validation. Un échec d’écriture ne fait pas avancer le circuit ; les brouillons restent modifiables.
 
@@ -37,6 +39,8 @@ Les dates, durées, références, statuts, acteurs et sauvegardes sont contrôl�
 Le manifeste, les icônes SIGA et le périmètre sont propres à ce projet. Après un premier chargement complet, les ressources restent accessibles hors ligne. L’installation dépend du navigateur ; l’aide à l’installation reste disponible.
 
 Une fenêtre centrale obligatoire apparaît lorsqu’une version est réellement prête. Les saisies sont sauvegardées avant activation puis revérifiées avant rechargement. Courriers, contrôles, formulaires du personnel et de l’administration, pièces en attente, frais et notes sont restaurés pour le même compte et le même onglet, sans soumission ni validation automatique. Les mots de passe et PIN sont exclus. En cas d’échec de sauvegarde, la page ne se recharge pas ; un export local est proposé.
+
+Si les nouveaux droits retirent l’accès aux frais à un Agent, son ancienne saisie financière est archivée après vérification d’écriture plutôt que réaffichée. Administration → Sauvegarde permet au Secrétariat et au Directeur d’exporter ces saisies conservées. Les Agents et la Hiérarchie ne peuvent pas lire cet export ; les mises à jour suivantes restent disponibles.
 
 Les caches `courier-rony-*` et l’ID PWA sont conservés pour permettre la mise à jour depuis Palatin. Aucun cache d’une autre application n’est supprimé. Pour chaque livraison, changer `CACHE_NAME` dans `sw.js`.
 

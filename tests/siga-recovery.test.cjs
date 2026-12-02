@@ -142,3 +142,36 @@ test('failed SIGA restoration leaves the mandatory-update backup available for r
   const result = await createRecovery(env).restore(); assert.equal(result.ok, false); assert.match(result.message, /champ SIGA/);
   assert.equal(storage.getItem(KEY), pending); assert.equal(f.context.DB.audit.length, 0);
 });
+
+test('SIGA V9 recovery restores a Director transfer target and raw destination without a business write', () => {
+  const destination = encodeURIComponent(JSON.stringify(['Administration Des Bases Des Données', 'DIVISION BASE DE DONNÉES ET DÉVELOPPEMENT DES APPLICATIONS']));
+  const f = fixture({ fields: [field('siga-staff-destination', destination, 'select-one')], render(state) { state.fields = [field('siga-staff-destination', '', 'select-one')]; } });
+  Object.assign(f.context, { U: { id: 'dir', role: 'dir' }, SIGA_MOD: 'personnel', SIGA_STAFF_TRANSFER_ID: '1408', SIGA_STAFF_DELETE_ID: null });
+  const draft = f.api.captureDraft();
+  assert.equal(draft.staffTransferId, '1408'); assert.equal(draft.staffDeleteId, null); assert.equal(draft.staffEditId, null);
+  assert.equal(draft.fields[0].value, destination); assert.equal(draft.library, null);
+  f.context.SIGA_STAFF_TRANSFER_ID = null; f.context.SIGA_MOD = 'courrier';
+  assert.equal(f.api.restoreDraft(draft).ok, true); assert.equal(f.context.SIGA_MOD, 'personnel');
+  assert.equal(f.context.SIGA_STAFF_TRANSFER_ID, '1408'); assert.equal(f.context.SIGA_STAFF_DELETE_ID, null); assert.equal(f.state.fields[0].value, destination);
+  assert.equal(f.state.renders, 1); assert.equal(f.state.added, 0); assert.equal(f.context.DB.personnel.length, 0); assert.equal(f.context.DB.audit.length, 0);
+  for (const role of ['sec', 'hier', 'agent']) { f.context.U.role = role; assert.equal(f.api.restoreDraft(draft).ok, false); }
+  f.context.U.role = 'dir'; assert.equal(f.api.restoreDraft({ ...draft, module: 'administration' }).ok, false);
+  f.context.sigaIsActiveUser = () => false; assert.equal(f.api.restoreDraft(draft).ok, false);
+  assert.equal(f.state.renders, 1); assert.equal(f.state.dismissed, 1); assert.equal(f.context.DB.audit.length, 0);
+});
+
+test('SIGA V9 recovery restores an unconfirmed withdrawal reason and rejects unauthorized or inactive recovery', () => {
+  const reason = 'Décision encore incomplète : « mutation », référence <à préciser> & suite';
+  const f = fixture({ fields: [field('siga-delete-reason', reason)], render(state) { state.fields = [field('siga-delete-reason', '')]; } });
+  Object.assign(f.context, { U: { id: 'dir', role: 'dir' }, SIGA_MOD: 'personnel', SIGA_STAFF_TRANSFER_ID: null, SIGA_STAFF_DELETE_ID: '1403' });
+  const draft = f.api.captureDraft();
+  assert.equal(draft.staffDeleteId, '1403'); assert.equal(draft.staffTransferId, null); assert.equal(draft.fields[0].value, reason);
+  f.context.SIGA_STAFF_DELETE_ID = null; f.context.SIGA_MOD = 'courrier';
+  assert.equal(f.api.restoreDraft(draft).ok, true); assert.equal(f.context.SIGA_STAFF_DELETE_ID, '1403'); assert.equal(f.context.SIGA_STAFF_TRANSFER_ID, null);
+  assert.equal(f.state.fields[0].value, reason); assert.equal(f.state.renders, 1); assert.equal(f.state.added, 0);
+  for (const role of ['sec', 'hier', 'agent']) { f.context.U.role = role; assert.equal(f.api.restoreDraft(draft).ok, false); }
+  f.context.U.role = 'dir';
+  for (const patch of [{ staffTransferId: '1408' }, { staffEditId: '1403' }, { userId: 'agent2' }, { staffDeleteId: '<invalid>' }]) assert.equal(f.api.restoreDraft({ ...draft, ...patch }).ok, false);
+  f.context.sigaIsActiveUser = () => false; assert.equal(f.api.restoreDraft(draft).ok, false);
+  assert.equal(f.state.renders, 1); assert.equal(f.state.dismissed, 1); assert.equal(f.context.DB.personnel.length, 0); assert.equal(f.context.DB.audit.length, 0);
+});
