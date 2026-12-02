@@ -15,7 +15,8 @@
     "Source Sans 3 and Plus Jakarta Sans local fonts",
     "RDC watermark throughout light and dark modes",
     "Carmine accents, finite button effects, reduced motion",
-    "Protected PWA updates and role-aware draft migration"
+    "Protected PWA updates and role-aware draft migration",
+    "Themed native horizontal and vertical scrollbars"
   ],
   "previousSource": "DANTIC_SIGA_prototype_v8.html",
   "previousSha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f"

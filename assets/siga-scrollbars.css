@@ -1,0 +1,119 @@
+/* SIGA — barres natives communes aux deux axes et aux fenêtres de travail.
+   Contrastes poignée/piste : clair 3,91:1 ; sombre 4,05:1 au repos. */
+@media screen {
+  :root {
+    --siga-scrollbar-size: 10px;
+    --siga-scrollbar-track: #e3e7e5;
+    --siga-scrollbar-track-border: #d1d6d3;
+    --siga-scrollbar-thumb: #71707b;
+    --siga-scrollbar-thumb-hover: #9b3049;
+    --siga-scrollbar-thumb-active: #86243c;
+  }
+
+  html[data-theme="dark"],
+  #roles,
+  .siga-sidebar {
+    --siga-scrollbar-track: #171b22;
+    --siga-scrollbar-track-border: #292e38;
+    --siga-scrollbar-thumb: #7f7885;
+    --siga-scrollbar-thumb-hover: #b86c80;
+    --siga-scrollbar-thumb-active: #d18b9b;
+  }
+
+  /* Firefox et moteurs utilisant les propriétés standard. La règle explicite
+     de navigation remplace l'ancienne poignée presque transparente du rail. */
+  :root,
+  :root *,
+  .siga-sidebar .siga-nav {
+    scrollbar-width: thin;
+    scrollbar-color: var(--siga-scrollbar-thumb) var(--siga-scrollbar-track);
+  }
+
+  html,
+  .siga-sidebar,
+  .correspondence-dialog-body,
+  .siga-dialog-body,
+  .finance-dialog,
+  .office-dialog,
+  .siga-command-dialog,
+  #siga-command-results,
+  dialog#modal,
+  .mod.wide,
+  .office-note-body,
+  textarea {
+    scrollbar-gutter: stable;
+  }
+
+  /* Chromium et WebKit : la largeur et la hauteur sont identiques. Les valeurs
+     standard passent à auto pour laisser ces dimensions natives s'appliquer. */
+  @supports selector(::-webkit-scrollbar) {
+    :root,
+    :root *,
+    .siga-sidebar .siga-nav {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    *::-webkit-scrollbar,
+    .tabs::-webkit-scrollbar,
+    .office-tabs::-webkit-scrollbar {
+      display: block;
+      width: var(--siga-scrollbar-size);
+      height: var(--siga-scrollbar-size);
+      background-color: var(--siga-scrollbar-track);
+    }
+
+    *::-webkit-scrollbar-track {
+      border: 1px solid var(--siga-scrollbar-track-border);
+      border-radius: 999px;
+      background-color: var(--siga-scrollbar-track);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      min-width: 28px;
+      min-height: 28px;
+      border: 2px solid var(--siga-scrollbar-track);
+      border-radius: 999px;
+      background-color: var(--siga-scrollbar-thumb);
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background-color: var(--siga-scrollbar-thumb-hover);
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+      background-color: var(--siga-scrollbar-thumb-active);
+    }
+
+    *::-webkit-scrollbar-corner {
+      border: 1px solid var(--siga-scrollbar-track-border);
+      background-color: var(--siga-scrollbar-track);
+    }
+  }
+
+  @media (max-width: 800px) {
+    :root {
+      --siga-scrollbar-size: 8px;
+    }
+  }
+
+  /* Le système reprend ses couleurs et ses dimensions en contraste renforcé. */
+  @media (forced-colors: active) {
+    :root,
+    :root *,
+    .siga-sidebar .siga-nav {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    *::-webkit-scrollbar,
+    .tabs::-webkit-scrollbar,
+    .office-tabs::-webkit-scrollbar,
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-thumb,
+    *::-webkit-scrollbar-corner {
+      all: revert !important;
+    }
+  }
+}

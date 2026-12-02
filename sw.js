@@ -37,6 +37,7 @@ const SHELL_FILES = [
   "assets/siga-fonts.css",
   "assets/siga-watermark.css",
   "assets/siga-motion.css",
+  "assets/siga-scrollbars.css",
   "assets/fonts/v9-source-sans-3-latin.woff2",
   "assets/fonts/v9-source-sans-3-latin-ext.woff2",
   "assets/fonts/v9-plus-jakarta-sans-latin.woff2",
