@@ -5,18 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#15171b">
   <title>SIGA · Hors ligne</title>
+  <link rel="stylesheet" href="./assets/siga-fonts.css">
+  <link rel="stylesheet" href="./assets/siga-scrollbars.css">
+  <script src="./assets/theme-init.js"></script>
   <style>
-    :root{color-scheme:light dark;font-family:Inter,"Segoe UI",Arial,sans-serif;background:#eeeae3;color:#22252a}
+    :root{color-scheme:light;font-family:"Source Sans 3","Segoe UI",Arial,sans-serif;background:#e8edeb;color:#252a32}
     *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:28px}
-    main{width:min(100%,560px);background:#faf8f3;border:1px solid #d2cdc4;border-radius:18px;padding:38px;box-shadow:0 24px 70px #24252c0c;position:relative;overflow:hidden}
+    main{width:min(100%,560px);background:#f0f3ee;border:1px solid #d7dfd8;border-radius:18px;padding:38px;box-shadow:0 24px 70px #24252c0c;position:relative;overflow:hidden}
     main::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:#a9434b}
     .brand{display:flex;align-items:center;gap:14px;margin-bottom:38px}.brand img{width:62px;height:62px;border-radius:14px}.brand b{display:block;font-size:23px;letter-spacing:.1em}.brand small{display:block;font-size:11px;letter-spacing:.15em;color:#69676c;margin-top:5px}
     .status{display:inline-flex;align-items:center;gap:8px;color:#8a3941;font-size:12px;font-weight:650;letter-spacing:.03em}.status::before{content:"";width:7px;height:7px;border-radius:50%;background:#a9434b}
     h1{font-size:clamp(27px,6vw,34px);font-weight:550;line-height:1.18;letter-spacing:-.035em;margin:17px 0}p{font-size:15px;line-height:1.7;color:#64626a;margin:0 0 14px}
     a{display:inline-flex;align-items:center;justify-content:center;gap:18px;background:#22252a;color:#faf8f3;font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;padding:14px 18px;margin-top:13px}a:hover{background:#383b42}a:focus-visible{outline:3px solid #a9434b;outline-offset:4px}
-    footer{border-top:1px solid #ded9d0;margin-top:35px;padding-top:20px;font-size:11px;color:#79757b;line-height:1.7}
+    h1{font-family:"Plus Jakarta Sans","Source Sans 3",sans-serif}
+    footer{border-top:1px solid #d7dfd8;margin-top:35px;padding-top:20px;font-size:12px;color:#5c6776;line-height:1.7}
     @media(max-width:420px){body{padding:16px}main{padding:28px 24px}.brand{margin-bottom:30px}footer{margin-top:28px}}
-    @media(prefers-color-scheme:dark){:root{background:#15171b;color:#f0ede7}main{background:#1e2025;border-color:#393b40;box-shadow:0 24px 70px #0002}.brand small,p{color:#b2afb5}.status{color:#d9949a}a{background:#eeeae3;color:#202228}a:hover{background:#fff}footer{border-color:#3b3c42;color:#aaa6ae}}
+    :root[data-theme="dark"]{color-scheme:dark;background:#111419;color:#e6e9ef}
+    [data-theme="dark"] main{background:#1a1e25;border-color:#2a303a;box-shadow:0 24px 70px #0002}
+    [data-theme="dark"] .brand small,[data-theme="dark"] p{color:#a2adbd}
+    [data-theme="dark"] .status{color:#d9949a}
+    [data-theme="dark"] a{background:#eeeae3;color:#202228}
+    [data-theme="dark"] a:hover{background:#fff}
+    [data-theme="dark"] footer{border-color:#2a303a;color:#a2adbd}
   </style>
 </head>
 <body>

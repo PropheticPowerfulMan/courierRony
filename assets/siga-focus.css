@@ -1,0 +1,96 @@
+/* Les rubriques remplacent la longue succession verticale, sans retirer les
+   champs du DOM. Le mode d'impression conserve une vue complète du registre. */
+@media screen {
+  .siga-focus-finance .finance-quick-nav {
+    position: sticky;
+    top: 78px;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0 0 16px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    scroll-margin-top: 82px;
+    isolation: isolate;
+  }
+  .siga-focus-finance .finance-quick-nav > span { display: none; }
+  .siga-focus-finance .finance-quick-nav a {
+    position: relative;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--mut);
+    background: transparent;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    transition: color 160ms ease, background-color 160ms ease, box-shadow 180ms ease;
+  }
+  .siga-focus-finance .finance-quick-nav a:hover { color: var(--ink); background: var(--surface-hover); }
+  .siga-focus-finance .finance-quick-nav a[aria-selected="true"] {
+    color: var(--blue-text);
+    background: var(--blue-soft);
+    border-color: var(--line);
+    box-shadow: 0 2px 6px #14223608;
+  }
+  .siga-focus-finance .finance-quick-nav a[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 28% 3px;
+    height: 2px;
+    border-radius: 3px;
+    background: currentColor;
+  }
+  .siga-focus-finance [data-siga-focus-panel][hidden] { display: none !important; }
+  .siga-focus-finance [data-siga-focus-active="true"] { animation: siga-focus-reveal 220ms cubic-bezier(.2,.7,.3,1) both; }
+  .siga-focus-finance :is(.finance-summary, .finance-register, .finance-envelopes, .currency-widget) { scroll-margin-top: 158px; }
+  .siga-finance-notice {
+    margin: 0 0 15px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--mut);
+    font-size: 13px;
+  }
+  .siga-finance-notice > summary { padding: 9px 12px; cursor: pointer; color: var(--mut); }
+  .siga-finance-notice .finance-demo-note { margin: 0; border: 0; border-top: 1px solid var(--line); background: transparent; border-radius: 0; }
+  .siga-focus-finance .finance-header { margin-bottom: 15px; }
+  .siga-focus-finance .finance-scope { margin-bottom: 17px; }
+  .siga-focus-finance .finance-summary { margin-bottom: 16px; }
+  .siga-focus-finance .finance-currency-top { margin-bottom: 12px; }
+  .siga-focus-finance .finance-budget-track { margin-top: 12px; margin-bottom: 12px; }
+  .siga-focus-finance .finance-kpis { gap: 9px 16px; }
+  .siga-focus-finance .currency-widget { margin-top: 0; }
+  .siga-finance-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0 22px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .siga-finance-pager > span { color: var(--blue-text); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .siga-finance-pager .btn { min-height: 38px; }
+  @keyframes siga-focus-reveal { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 560px) {
+    .siga-focus-finance .finance-quick-nav { top: 76px; gap: 3px; padding: 5px; margin-bottom: 12px; }
+    .siga-focus-finance .finance-quick-nav a { min-height: 44px; padding: 8px 3px; font-size: 13px; }
+    .siga-finance-notice { margin-bottom: 12px; }
+    .siga-finance-notice > summary { font-size: 12px; padding: 8px 10px; }
+    .siga-focus-finance .finance-header { gap: 10px; margin-bottom: 12px; }
+    .siga-focus-finance .finance-header p:not(.eyebrow) { margin-top: 5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .siga-focus-finance [data-siga-focus-active="true"] { animation: none; }
+    .siga-focus-finance .finance-quick-nav a { transition: none; }
+  }
+}
+@media print {
+  .siga-focus-finance .finance-quick-nav { display: none !important; }
+  .siga-focus-finance .siga-finance-pager { display: none !important; }
+  .siga-focus-finance :is(.finance-expense-row, .finance-budget-card)[hidden] { display: block !important; }
+  .siga-focus-finance [data-siga-focus-panel][hidden],
+  .siga-focus-finance .finance-scope[hidden],
+  .siga-focus-finance .finance-footnote[hidden] { display: block !important; }
+}

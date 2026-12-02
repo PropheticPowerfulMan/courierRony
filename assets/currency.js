@@ -137,16 +137,21 @@
   function refresh(options) { return client.refresh(options); }
   document.addEventListener('input', event => { if (event.target.matches('[data-currency-amount]')) { amount = event.target.value; refreshUI(); } });
   document.addEventListener('change', event => { if (event.target.matches('[data-currency-from]')) { from = event.target.value === 'CDF' ? 'CDF' : 'USD'; refreshUI(); } });
-  document.addEventListener('click', event => {
+  document.addEventListener('click', async event => {
     const button = event.target.closest('[data-currency-action]'); if (!button) return;
     if (button.dataset.currencyAction === 'swap') {
       const value = calculation();
       if (value.result !== null) amount = value.result.toFixed(2);
       from = targetCurrency(); refreshUI();
     } else if (button.dataset.currencyAction === 'refresh') {
-      const state = client.getState();
-      if (Date.now() < state.retryAt && typeof toast === 'function') toast('Le fournisseur est temporairement indisponible. Réessayez dans quelques instants.');
-      client.refresh({ force: true });
+      const state = await client.refresh({ force: true });
+      // Only a deliberate refresh gets a result window. Mounting, scheduled
+      // refreshes and live amount changes remain quiet and keep their inline UI.
+      if (typeof toast === 'function') {
+        if (state.error) toast(state.error.message, { kind: 'error', title: 'Taux non actualisé', returnFocus: button });
+        else if (state.snapshot && state.fresh) toast('Le taux USD/CDF a été actualisé. Les budgets et dépenses conservent leur devise d’origine.', { kind: 'success', title: 'Taux actualisé', returnFocus: button });
+        else toast('Le fournisseur a retourné un taux ancien. Vérifiez sa date avant de l’utiliser.', { kind: 'warning', title: 'Taux à vérifier', returnFocus: button });
+      }
     }
   });
   window.addEventListener('online', () => { if (widget()) client.refresh(); });

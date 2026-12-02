@@ -1,0 +1,382 @@
+/* Browser regression tour. No application data leaves the disposable context. */
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+const assert = require('node:assert/strict');
+const { auditContrast } = require('./lib/contrast-audit.cjs');
+const { seedContrastFixtures } = require('./lib/contrast-fixtures.cjs');
+const root = path.resolve(__dirname, '..');
+const out = path.join(root, '.preview', 'contrast');
+fs.mkdirSync(out, { recursive: true });
+let ws, session, context, sequence = 0, browser, server, profile;
+const pending = new Map(), errors = [], results = [];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function call(method, params = {}, sid = session) {
+  return new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => { pending.delete(id); reject(Error('CDP timeout: ' + method)); }, 25000);
+    pending.set(id, { resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } });
+    ws.send(JSON.stringify({ id, method, params, ...(sid ? { sessionId: sid } : {}) }));
+  });
+}
+async function evaluate(fn) {
+  const result = await call('Runtime.evaluate', { expression: typeof fn === 'function' ? '(' + fn.toString() + ')()' : fn, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+async function waitFor(test, label) {
+  for (let i = 0; i < 150; i++) { if (await evaluate(test)) return; await sleep(100); }
+  throw Error('Timeout: ' + label);
+}
+async function click(selector) {
+  await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el)throw Error('Missing '+${JSON.stringify(selector)}); el.click(); })()`);
+}
+async function shot(name) {
+  const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(path.join(out, name.replace(/[^\w-]/g, '-') + '.png'), Buffer.from(result.data, 'base64'));
+}
+async function audit(name, screenshot = false) {
+  await sleep(210);
+  const result = await evaluate('(' + auditContrast.toString() + ')()');
+  assert.ok(result.checked > 0, 'No rendered text audited: ' + name);
+  const dimensions = await evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+  if (dimensions.scroll > dimensions.client + 1) result.failures.push({ selector: 'html', text: 'Débordement horizontal', ...dimensions });
+  results.push({ name, ...result });
+  fs.writeFileSync(path.join(out, 'progress.json'), JSON.stringify({ name, states: results.length, failures: results.flatMap(x=>x.failures.map(y=>({state:x.name,...y}))) }, null, 2));
+  if (screenshot) await shot(name);
+}
+async function signIn(id) {
+  await evaluate(`(() => {if(U) document.querySelector('[data-act=logout]').click(); const user=USERS.find(x=>x.id===${JSON.stringify(id)});document.querySelector('#lu').value=user.u;document.querySelector('#lp').value=user.p;document.querySelector('#lf').requestSubmit();})()`);
+  await waitFor(() => document.body.classList.contains('authenticated'), 'login ' + id);
+  assert.equal(await evaluate(() => U.id), id);
+  assert.equal(await evaluate(() => SigaFeedback.getState().kind), 'success', 'Login result window');
+  await audit('login-feedback-' + id + '-' + await evaluate(() => innerWidth + '-' + document.documentElement.dataset.theme));
+  await evaluate(() => SigaFeedback.dismiss());
+}
+function writeReport(error) {
+  const unique = new Map();
+  for (const result of results) for (const failure of result.failures) {
+    const key = [failure.selector, failure.color, failure.background, failure.kind].join('|');
+    if (!unique.has(key)) unique.set(key, { state: result.name, ...failure });
+  }
+  const unresolved = results.flatMap(x => x.unresolved.map(y => ({ state: x.name, ...y })));
+  const report = { states: results.length, checked: results.reduce((n, x) => n + x.checked, 0), failures: [...unique.values()], unresolved, errors, results, ...(error ? { aborted: String(error.stack || error) } : {}) };
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
+  return report;
+}
+async function closeLetter() {
+  await click('#correspondence-dialog [data-close-correspondence]');
+  await waitFor(() => !document.querySelector('#correspondence-dialog[open]'), 'letter closed');
+}
+async function inspectHover(name, selector) {
+  const documentNode = (await call('DOM.getDocument', { depth: 0 })).root.nodeId;
+  const nodeId = (await call('DOM.querySelector', { nodeId: documentNode, selector })).nodeId;
+  assert.ok(nodeId, 'Missing hover target: ' + selector);
+  try {
+    await call('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] });
+    await audit(name + '-hover');
+  } finally { await call('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }); }
+}
+async function inspectRecord(recordId, screen, name, signatureAction) {
+  await click('[data-siga="courrier"]');
+  await click('#app [data-open="' + recordId + '"]');
+  await waitFor(() => document.querySelector('#correspondence-dialog')?.open, name);
+  assert.equal(await evaluate(() => V.screen), screen, name + ' route');
+  assert.equal(await evaluate(() => V.id), recordId, name + ' record');
+  await evaluate(() => document.querySelectorAll('#correspondence-dialog details').forEach(x => x.open = true));
+  await audit(name, true);
+  await click('#correspondence-dialog [data-editor-view="preview"]');
+  assert.equal(await evaluate(() => document.body.dataset.editorView), 'preview');
+  await audit(name + '-preview');
+  await click('#correspondence-dialog [data-editor-view="form"]');
+  if (signatureAction) {
+    await click('#correspondence-dialog [data-act="' + signatureAction + '"]');
+    await waitFor(() => document.querySelector('#modal')?.open && !document.querySelector('#modal').hidden, name + ' signature');
+    await audit(name + '-signature', true);
+    await click('#modal [data-act="closemodal"]');
+    await waitFor(() => !document.querySelector('#modal').open, 'signature cancelled');
+  }
+  await closeLetter();
+}
+async function inspectPersonnel(name, id) {
+  await evaluate(() => { const input = document.querySelector('#siga-staff-q'); input.value = '1408'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  const actions = id === 'sec1' ? [['staff-edit-contact', 'staff-edit-cancel', '#siga-staff-name']] : [
+    ['staff-edit-grade', 'staff-edit-cancel', '#siga-staff-grade'],
+    ['staff-transfer-open', 'staff-transfer-cancel', '#siga-staff-destination'],
+    ['staff-delete-open', 'staff-delete-cancel', '#siga-delete-reason']
+  ];
+  for (const [action, cancel, field] of actions) {
+    await click('[data-mx="' + action + '"][data-id="1408"]');
+    assert.ok(await evaluate('!!document.querySelector(' + JSON.stringify(field) + ')'), action + ' form');
+    await audit(name + '-' + action);
+    await click('[data-mx="' + cancel + '"]');
+    assert.equal(await evaluate('!!document.querySelector(' + JSON.stringify(field) + ')'), false, action + ' cancelled');
+  }
+  await click('[data-mx="person-add"]');
+  assert.ok(await evaluate(() => !!document.querySelector('#siga-new-name')));
+  await audit(name + '-new-person');
+  await click('[data-siga="personnel"]');
+}
+async function main() {
+  let url = process.env.SIGA_QA_URL;
+  if (!url) {
+    const port = 18000 + process.pid % 10000;
+    server = spawn(process.execPath, [path.join(__dirname, 'serve.cjs'), String(port)], { cwd: root, stdio: 'pipe', windowsHide: true });
+    await new Promise((resolve, reject) => {
+      let stderr = '';
+      const timer = setTimeout(() => finish(Error('Server startup timed out: ' + stderr)), 15000);
+      const onError = error => finish(error);
+      const onExit = code => finish(Error('Server exited before startup (' + code + '): ' + stderr));
+      const onData = () => finish();
+      const onStderr = chunk => { stderr = (stderr + chunk).slice(-2000); };
+      function finish(error) {
+        clearTimeout(timer); server.off('error', onError); server.off('exit', onExit); server.stdout.off('data', onData); server.stderr.off('data', onStderr);
+        error ? reject(error) : resolve();
+      }
+      server.once('error', onError); server.once('exit', onExit); server.stdout.once('data', onData); server.stderr.on('data', onStderr);
+    });
+    url = `http://127.0.0.1:${port}/courierRony/`;
+  }
+  let endpoint = process.env.SIGA_CDP_ENDPOINT;
+  if (!endpoint) {
+    profile = fs.mkdtempSync(path.join(os.tmpdir(), 'siga-contrast-'));
+    const chrome = process.env.CHROME_PATH || (process.platform === 'win32' ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe') : '/usr/bin/google-chrome');
+    browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'pipe', windowsHide: true });
+    browser.once('error', error => errors.push(String(error)));
+    for (let i = 0; i < 150; i++) {
+      try { const [port, suffix] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); endpoint = 'ws://127.0.0.1:' + port + suffix; break; } catch {}
+      await sleep(100);
+    }
+    assert.ok(endpoint, 'Chrome did not start: ' + errors.join('\n'));
+  }
+  ws = new WebSocket(endpoint);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  ws.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.id) { const waiter = pending.get(message.id); if (!waiter) return; pending.delete(message.id); message.error ? waiter.reject(Error(JSON.stringify(message.error))) : waiter.resolve(message.result); }
+    else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
+    else if (message.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true }).catch(error => errors.push(String(error)));
+    else if (message.method === 'Fetch.requestPaused') {
+      // Stable rate fixture: contrast checks must also work without the external provider.
+      const body = Buffer.from(JSON.stringify({ result: 'success', base_code: 'USD', time_last_update_unix: Math.floor(Date.now()/1000), time_next_update_unix: Math.floor(Date.now()/1000)+86400, rates: { USD: 1, CDF: 2275 } })).toString('base64');
+      call('Fetch.fulfillRequest', { requestId: message.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body }).catch(error => errors.push(String(error)));
+    }
+  };
+  context = (await call('Target.createBrowserContext', {}, null)).browserContextId;
+  const target = await call('Target.createTarget', { url: 'about:blank', browserContextId: context }, null);
+  session = (await call('Target.attachToTarget', { targetId: target.targetId, flatten: true }, null)).sessionId;
+  await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
+  await call('DOM.enable'); await call('CSS.enable');
+  await call('Network.setBypassServiceWorker', { bypass: true });
+  await call('Fetch.enable', { patterns: [{ urlPattern: 'https://open.er-api.com/*' }] });
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await call('Page.addScriptToEvaluateOnNewDocument', { source: `if(!localStorage.length) (${seedContrastFixtures.toString()})({testContext:true});` });
+  await call('Page.navigate', { url });
+  await waitFor(() => document.readyState === 'complete' && !!window.CourierExperience, 'application');
+  await evaluate(() => document.fonts.ready.then(() => true));
+  assert.equal(await evaluate(() => window.__SIGA_CONTRAST_FIXTURES__?.seeded), true, 'Representative fixtures loaded');
+  const negativeControl = await evaluate(`(() => {
+    const fixture=document.createElement('div'); fixture.dataset.qa='contrast-negative-control';
+    fixture.style.cssText='position:fixed;inset:20px auto auto 20px;padding:20px;background:#fff;color:#fff;font:16px sans-serif;z-index:99999';
+    fixture.textContent='Contrôle négatif de contraste'; document.body.append(fixture);
+    try {return (${auditContrast.toString()})({root:fixture});} finally {fixture.remove();}
+  })()`);
+  assert.equal(negativeControl.checked, 1, 'Negative control was not inspected');
+  assert.equal(negativeControl.failures.length, 1, 'Browser audit must detect white text on white');
+  assert.equal(negativeControl.failures[0].ratio, 1);
+  assert.deepEqual(negativeControl.unresolved, []);
+  const registryBaseline = await evaluate(() => localStorage.getItem('siga_registry_v1'));
+  const widths = process.env.SIGA_QA_WIDTHS ? process.env.SIGA_QA_WIDTHS.split(',').map(Number) : [1440, 768, 390];
+  const themes = process.env.SIGA_QA_THEMES ? process.env.SIGA_QA_THEMES.split(',') : ['light', 'dark'];
+  for (const width of widths) for (const theme of themes) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 600 });
+    await evaluate(`(() => {if(U) document.querySelector('[data-act=logout]').click();CourierAppearance.setTheme('${theme}');})()`);
+    const prefix = width + '-' + theme;
+    await audit(prefix + '-login', true);
+    await inspectHover(prefix + '-login-primary', '.siga-login-submit');
+    await evaluate(() => { document.querySelectorAll('details.siga-demo-accounts').forEach(x => x.open = true); });
+    await audit(prefix + '-login-accounts');
+    for (const id of ['agent1', 'cb1', 'cb2', 'sec1', 'dir']) {
+      await signIn(id);
+      if (id === 'agent1') {
+        const selector = width > 1100 ? '.siga-sidebar [data-menu-toggle]' : '.workspace-topbar [data-menu-toggle]';
+        await click(selector);
+        assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), true);
+        await audit(prefix + (width > 1100 ? '-sidebar-collapsed' : '-drawer-open'), true);
+        await click(width > 1100 ? selector : '.siga-sidebar [data-menu-toggle]');
+        assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), false);
+      }
+      const modules = await evaluate(() => sigaAvailableModules());
+      const expected = id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office'];
+      assert.deepEqual(modules, expected, 'Module coverage: ' + id);
+      for (const module of modules) {
+        await click('[data-siga="' + module + '"]');
+        const name = prefix + '-' + id + '-' + module;
+        await audit(name, id === 'agent1' && module === 'agent-bureau');
+        if (module === 'finance') {
+          const sections = await evaluate(() => [...document.querySelectorAll('[data-finance-jump]')].map(x=>x.dataset.financeJump));
+          assert.equal(new Set(sections).size, 4, 'Financial section coverage');
+          for (const section of sections) {
+            await click('[data-finance-jump="' + section + '"]');
+            assert.equal(await evaluate(`document.getElementById(${JSON.stringify(section)}).hidden`), false);
+            await audit(name + '-' + section);
+          }
+        }
+        if (module === 'courrier') {
+          const tabs = await evaluate(() => [...document.querySelectorAll('#app [data-tab]')].map(x => x.dataset.tab));
+          for (const tab of tabs) { await click('#app [data-tab="' + tab + '"]'); await audit(name + '-tab-' + tab); }
+        }
+        if (module === 'personnel' && ['sec1', 'dir'].includes(id)) await inspectPersonnel(name, id);
+        if (module === 'administration') {
+          const tabs = await evaluate(() => [...document.querySelectorAll('[data-mx="admin-tab"]')].map(x => x.dataset.v));
+          assert.equal(tabs.length, 5, 'Administration coverage');
+          for (const tab of tabs) { await click('[data-mx="admin-tab"][data-v="' + tab + '"]'); await audit(name + '-' + tab); }
+        }
+        if (module === 'organigramme' || module === 'agent-bureau') {
+          await evaluate(() => document.querySelectorAll('#app details').forEach(x => x.open = true));
+          await audit(name + '-expanded');
+        }
+        if (module === 'office') {
+          const tabs = await evaluate(() => [...document.querySelectorAll('[data-office-tab]')].map(x => x.dataset.officeTab));
+          for (const tab of tabs) {
+            await click('[data-office-tab="' + tab + '"]'); await audit(name + '-' + tab);
+            if (tab === 'tasks') assert.equal(await evaluate(() => document.querySelectorAll('.office-task').length), 3, 'Nonempty tasks');
+            if (tab === 'notes') assert.equal(await evaluate(() => document.querySelectorAll('.office-note').length), 2, 'Nonempty notes');
+            if (id === 'sec1' && await evaluate(() => !!document.querySelector('[data-office-new]'))) {
+              await click('[data-office-new]'); await audit(name + '-' + tab + '-dialog');
+              await click('#office-dialog [data-office-close]');
+            }
+          }
+        }
+        if (module === 'finance' && id === 'sec1') {
+          await waitFor(() => !!PalatinCurrency.getState().snapshot, 'Currency rate fixture');
+          await call('Network.emulateNetworkConditions', { offline:true, latency:0, downloadThroughput:0, uploadThroughput:0 });
+          await waitFor(() => !navigator.onLine, 'Offline rate status');
+          await evaluate(() => PalatinCurrency.refreshUI());
+          assert.equal(await evaluate(() => document.querySelector('[data-currency-state]').dataset.kind), 'cached');
+          await audit(name + '-cached-rate');
+          await call('Network.emulateNetworkConditions', { offline:false, latency:0, downloadThroughput:-1, uploadThroughput:-1 });
+          for (const action of ['new-expense', 'new-budget']) {
+            if (await evaluate(`!!document.querySelector('[data-finance-action="${action}"]')`)) {
+              await click('[data-finance-action="' + action + '"]'); await audit(name + '-' + action);
+              await click('#finance-dialog [data-finance-action="close"]');
+              await waitFor(() => !document.querySelector('#finance-dialog').open && !CourierFinance.hasUnsaved(), 'finance form cancelled');
+            }
+          }
+          await evaluate(() => SigaFocus.select('finance-expenses', document, false));
+          const nextSelector = '[aria-label="Pagination des dépenses"] button:last-child';
+          if (await evaluate('!!document.querySelector(' + JSON.stringify(nextSelector) + ')')) {
+            await audit(name + '-expenses-page-1');
+            await click(nextSelector); await audit(name + '-expenses-page-2');
+          }
+          const details = await evaluate(() => [...document.querySelectorAll('[data-finance-action="view"]')].map(x=>x.dataset.financeId));
+          assert.ok(details.length >= 4, 'Nonempty financial states');
+          for (const detail of details) {
+            await click('[data-finance-action="view"][data-finance-id="' + detail + '"]');
+            await audit(name + '-detail-' + detail);
+            await click('#finance-dialog [data-finance-action="close"]');
+          }
+        }
+      }
+      if (id === 'agent1' || id === 'sec1') {
+        await click('[data-siga="courrier"]'); await click('[data-go="new"]');
+        await waitFor(() => document.querySelector('#correspondence-dialog')?.open, 'new letter');
+        await audit(prefix + '-' + id + '-letter-new', true);
+        await inspectHover(prefix + '-' + id + '-letter-primary', '#correspondence-dialog [data-act="submit"]');
+        await inspectHover(prefix + '-' + id + '-letter-secondary', '#correspondence-dialog [data-act="draft"]');
+        const options = await evaluate(() => [...document.querySelector('[data-siga-template]').options].map(x => x.value));
+        assert.equal(options.length, await evaluate(() => allowedDraftTypes().length), 'Letter template coverage is missing');
+        assert.equal(options.includes('compterendu'), id === 'sec1');
+        for (const tpl of options) {
+          await evaluate(`(() => {const el=document.querySelector('[data-siga-template]');el.value=${JSON.stringify(tpl)};el.dispatchEvent(new Event('change',{bubbles:true}));clearTimeout(SIGA_draftTimer);})()`);
+          assert.equal(await evaluate(() => E.tpl), tpl);
+          await evaluate(() => document.querySelectorAll('#correspondence-dialog details').forEach(x=>x.open=true));
+          await audit(prefix + '-' + id + '-template-' + tpl);
+          if (tpl === 'conge') for (const [days, tone] of [[60, 'success'], [0, 'danger']]) {
+            await evaluate(`(() => {const el=document.querySelector('#form [data-k="debut"]');el.value=iso(${days});el.dispatchEvent(new Event('input',{bubbles:true}));clearTimeout(SIGA_draftTimer);})()`);
+            assert.equal(await evaluate(() => document.querySelector('#cinfo .cm')?.dataset.tone), tone);
+            await audit(prefix + '-' + id + '-leave-dates-' + tone);
+          }
+        }
+        await closeLetter();
+      }
+      if (id === 'agent1') {
+        await inspectRecord(4, 'edit', prefix + '-letter-modify');
+        await inspectRecord(8, 'view', prefix + '-letter-view');
+        await inspectRecord(5, 'view', prefix + '-letter-final', 'agsign');
+      }
+      if (id === 'sec1') await inspectRecord(1, 'review', prefix + '-letter-secretary-review');
+      if (id === 'cb2') await inspectRecord(6, 'review', prefix + '-letter-hierarchy-review', 'hierok');
+      if (id === 'dir') await inspectRecord(2, 'review', prefix + '-letter-director-review', 'dirsign');
+      if (id === 'sec1') {
+        await evaluate(() => sigaCommand()); await audit(prefix + '-command');
+        await evaluate(() => document.querySelector('#siga-command-dialog').close());
+        await click('[data-install-help]'); await audit(prefix + '-pwa-help');
+        await evaluate(() => document.querySelector('#pwa-help-dialog').close());
+      }
+    }
+    console.log('Inspected', prefix, results.length, 'states');
+  }
+  assert.equal(await evaluate(() => localStorage.getItem('siga_registry_v1')), registryBaseline, 'The inspection must not save business mutations');
+  for (const width of widths) for (const theme of themes) for (const kind of ['success','error','warning','info']) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
+    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    assert.equal(await evaluate(`SigaFeedback.show({kind:'${kind}',title:'Résultat de l’opération',message:'Message de contrôle de lisibilité. Votre saisie et vos informations restent disponibles.',autoClose:false})`), true);
+    assert.equal(await evaluate(() => document.querySelector('#siga-feedback-dialog')?.open), true);
+    await audit(width + '-' + theme + '-feedback-' + kind, true);
+    await evaluate(() => SigaFeedback.dismiss());
+  }
+  // Display-only fixtures for exceptional dialogs, using their actual renderers.
+  // No account is revoked and no service worker is activated by this inspection.
+  await evaluate(() => sigaLockRevokedSession());
+  for (const width of widths) for (const theme of themes) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
+    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await audit(width + '-' + theme + '-account-locked', true);
+  }
+  await evaluate(() => { const dialog=document.querySelector('#siga-account-dialog');dialog.close();dialog.remove(); });
+  await evaluate(async () => {
+    const source = await (await fetch('./assets/pwa.js', {cache:'no-store'})).text();
+    const start = source.indexOf('function ensureUpdateDialog()');
+    const end = source.indexOf('function syncUpdateDialog()', start);
+    if(start<0 || end<start) throw Error('Update dialog renderer coverage missing');
+    const ensure = new Function('const state={updateAvailable:false};const reloading=false;function syncUpdateDialog(){};' + source.slice(start,end) + ';return ensureUpdateDialog;')();
+    ensure().showModal();
+  });
+  for (const width of widths) for (const theme of themes) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
+    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await audit(width + '-' + theme + '-mandatory-update', true);
+    await evaluate(() => { document.querySelector('[data-pwa-update-message]').textContent='La protection des brouillons a échoué. Réessayez ou exportez votre saisie.';document.querySelector('[data-pwa-export]').hidden=false; });
+    await audit(width + '-' + theme + '-mandatory-update-error');
+    await evaluate(() => { document.querySelector('[data-pwa-update-message]').textContent='';document.querySelector('[data-pwa-export]').hidden=true; });
+  }
+  await evaluate(() => document.querySelector('#pwa-update-dialog').close());
+  await evaluate(() => { window.__sigaContrastPreviousDocument = true; });
+  await call('Page.navigate', { url: new URL('offline.html', url).href });
+  await waitFor(() => !window.__sigaContrastPreviousDocument && document.readyState === 'complete' && !!window.CourierAppearance, 'offline document');
+  await evaluate(() => document.fonts.ready.then(() => true));
+  for (const width of widths) for (const theme of themes) {
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 600 });
+    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    assert.equal(await evaluate(() => document.documentElement.dataset.theme), theme);
+    await audit(width + '-' + theme + '-offline', true);
+    await inspectHover(width + '-' + theme + '-offline-retry', 'main > a');
+  }
+  const report = writeReport();
+  console.log(JSON.stringify({ states: report.states, checked: report.checked, failures: report.failures, unresolved: report.unresolved.slice(0,20), errors }, null, 2));
+  if (!process.env.SIGA_CONTRAST_REPORT_ONLY) { assert.deepEqual(report.failures, [], 'Insufficient contrast'); assert.deepEqual(report.unresolved, [], 'Unresolved painted backgrounds'); }
+  assert.deepEqual(errors, [], 'Browser runtime errors');
+}
+main().catch(error => { console.error(error); writeReport(error); process.exitCode = 1; }).finally(async () => {
+  if (context && ws?.readyState === 1) await call('Target.disposeBrowserContext', { browserContextId: context }, null).catch(()=>{});
+  if (browser && ws?.readyState === 1) await call('Browser.close', {}, null).catch(()=>{});
+  ws?.close(); browser?.kill(); server?.kill();
+  if (profile) {
+    await sleep(200);
+    assert.equal(path.dirname(path.resolve(profile)), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(profile).startsWith('siga-contrast-'));
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 });
+  }
+});

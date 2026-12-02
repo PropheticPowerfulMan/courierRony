@@ -80,3 +80,22 @@ test('French copied amounts accept three-digit spaces and reject ambiguous group
  assert.equal(fx.parseAmount('23 000 000 000 000,00'),23000000000000);
  for(const invalid of ['12 34','1 23 456','1234 567','1 2345','1 234,56.78','1.234,56','1,234.56','1\t234','1\n234','-1 234,56','Infinity','90 071 992 547 410,00','123 456 789 012 345,67'])assert.throws(()=>fx.parseAmount(invalid),undefined,invalid);
 });
+
+test('automatic conversion stays quiet while an explicit rate refresh reports its actual outcome', async () => {
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const listeners=new Map(),messages=[],values=new Map(),nodes=new Map();let shown=true,calls=0,fail=false;
+ function node(){return {value:'100',dataset:{},textContent:'',disabled:false,setAttribute(){},removeAttribute(){},replaceChildren(){},append(){}}}
+ const widget={querySelector(selector){if(!nodes.has(selector))nodes.set(selector,node());return nodes.get(selector)}};
+ const document={visibilityState:'visible',activeElement:null,querySelector:()=>shown?widget:null,addEventListener:(type,fn)=>listeners.set(type,fn),createTextNode:value=>({textContent:value}),createElement:node};
+ const context={Date,Intl,Promise,AbortController,setTimeout:()=>1,clearTimeout(){},navigator:{onLine:true},document,toast:(message,options)=>messages.push({message,options}),localStorage:{getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)},window:{addEventListener(){},fetch:async()=>{calls++;return fail?{ok:false,status:503}:response(payload(Date.now()))}}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/currency.js'),'utf8'),context);
+ await context.window.PalatinCurrency.mount();assert.equal(calls,1);assert.equal(messages.length,0,'automatic mounting has no modal result');
+ const input={value:'-1',matches:selector=>selector==='[data-currency-amount]'};
+ listeners.get('input')({target:input});assert.equal(messages.length,0,'live input errors remain inline');
+ const button={dataset:{currencyAction:'refresh'}};button.closest=()=>button;
+ await listeners.get('click')({target:button});assert.equal(calls,2);assert.equal(messages.length,1);assert.equal(messages[0].options.kind,'success');assert.equal(messages[0].options.returnFocus,button);
+ fail=true;await listeners.get('click')({target:button});assert.equal(messages.length,2);assert.equal(messages[1].options.kind,'error');assert.match(messages[1].message,/indisponible/);
+ const previousCalls=calls;await listeners.get('click')({target:button});assert.equal(calls,previousCalls,'manual result preserves network backoff');assert.equal(messages.at(-1).options.kind,'error');
+ assert.equal(context.window.PalatinCurrency.getState().snapshot.rate,2000,'failed refresh retains the real cached rate');
+ shown=false;
+});

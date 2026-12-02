@@ -30,7 +30,7 @@ function sigaSidebar() {
 }
 function sigaTopbar() {
   const module = ['finance', 'office'].includes(V.screen) ? V.screen : SIGA_MOD;
-  return `<div class="siga-topbar workspace-topbar"><div class="siga-topbar-leading"><button class="menu-toggle icon-button" data-menu-toggle aria-controls="roles" aria-label="Ouvrir le menu">${icon('menu')}</button><span class="siga-breadcrumb">Espace DANTIC <span>/</span> <b>${sigaModuleNames[module] || 'Courriers'}</b></span></div><button class="siga-search-launch" data-command-open>${icon('search', 18)}<span>Rechercher ou accéder à un module</span><kbd>Ctrl K</kbd></button><div class="siga-topbar-tools"><span class="connection-pill" data-connection-status>En ligne</span>${themeButton()}<button class="icon-button" data-install-help title="Installer SIGA" aria-label="Installer SIGA">${icon('download')}</button><span class="siga-avatar" aria-hidden="true">${esc(sigaInitials())}</span></div></div>`;
+  return `<div class="siga-topbar workspace-topbar"><div class="siga-topbar-leading"><button class="menu-toggle icon-button" data-menu-toggle aria-controls="roles" aria-label="Ouvrir le menu">${icon('menu')}</button><span class="siga-breadcrumb"><span class="siga-breadcrumb-context">Espace DANTIC</span><span aria-hidden="true">/</span><b>${sigaModuleNames[module] || 'Courriers'}</b></span></div><button class="siga-search-launch" data-command-open>${icon('search', 18)}<span>Rechercher ou accéder à un module</span><kbd>Ctrl K</kbd></button><div class="siga-topbar-tools"><span class="connection-pill" data-connection-status>En ligne</span>${themeButton()}<button class="icon-button" data-install-help title="Installer SIGA" aria-label="Installer SIGA">${icon('download')}</button><span class="siga-avatar" aria-hidden="true">${esc(sigaInitials())}</span></div></div>`;
 }
 function sigaWelcome() {
   const records = vis(), pending = cnt(U.role), drafts = records.filter(r => ['brouillon', 'retourne'].includes(r.status)).length, completed = records.filter(r => SIGNED.includes(r.status)).length;
@@ -64,6 +64,7 @@ function sigaPostProcess(container) {
   container.querySelectorAll('.card').forEach(card => { const button = card.querySelector('[data-open]'); if (button) { const record = byId(Number(button.dataset.open)); if (record) { card.dataset.status = record.status; const label = card.querySelector('.ct > b'); if (label) label.insertAdjacentHTML('afterbegin', `<span class="siga-document-icon">${icon(record.tpl === 'conge' ? 'calendar' : 'file', 19)}</span>`); } } });
   container.querySelectorAll('iframe').forEach(frame => { frame.title ||= 'Aperçu du document'; frame.setAttribute('sandbox', 'allow-same-origin'); });
   window.SigaTables?.mount(container);
+  window.SigaFocus?.mount(container);
   sigaLibraryStatus();
   if (SIGA_MOD === 'administration' && SIGA_ADMIN_TAB === 'cadre') container.querySelectorAll('.siga-page > fieldset').forEach(fieldset => {
     const section = document.createElement('details'), summary = document.createElement('summary');

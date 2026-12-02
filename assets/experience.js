@@ -4,6 +4,8 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'courier-rony:sidebar-collapsed';
   let collapsed = false, drawerOpen = false, opener = null, density = 'compact', paperObserver = null;
+  let feedbackLayer = null;
+  const feedbackEffects = new Map();
   try { collapsed = localStorage.getItem(key) === 'true'; density = localStorage.getItem('courier-rony:density') === 'comfortable' ? 'comfortable' : 'compact'; } catch (_) {}
   const nav = () => document.getElementById('roles');
   const topToggle = () => document.querySelector('.workspace-topbar [data-menu-toggle]');
@@ -83,26 +85,91 @@
     window.CourierPWA?.refreshUI();
     if (hadDrawer) document.getElementById('app')?.focus({ preventScroll: true });
   }
+  function clearFeedback(effect) {
+    const state = feedbackEffects.get(effect);
+    if (!state) return;
+    clearTimeout(state.timer);
+    state.circle.remove(); effect.remove(); state.glow?.classList.remove('siga-activation-glow');
+    feedbackEffects.delete(effect);
+    if (!feedbackEffects.size && feedbackLayer) {
+      try { feedbackLayer.hidePopover?.(); } catch (_) {}
+      feedbackLayer.hidden = true;
+    }
+  }
+  function raiseFeedback() {
+    if (!feedbackLayer || !feedbackEffects.size || reducedMotion.matches) return;
+    if (typeof feedbackLayer.showPopover !== 'function') {
+      const surface = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+      if (feedbackLayer.parentNode !== surface) surface.appendChild(feedbackLayer);
+    }
+    feedbackLayer.hidden = false;
+    // A manual popover stays above native dialogs, without taking focus or
+    // intercepting input. The fallback is a fixed, pointer-transparent layer.
+    try {
+      if (feedbackLayer.matches(':popover-open')) feedbackLayer.hidePopover();
+      feedbackLayer.showPopover?.();
+    } catch (_) {}
+  }
   function wave(button, x, y) {
-    if (button.disabled || reducedMotion.matches) return;
+    if (button.disabled || button.closest('[aria-disabled="true"]') || reducedMotion.matches || button.closest('.paper')) return;
     const rect = button.getBoundingClientRect(), circle = document.createElement('span');
+    if (!rect.width || !rect.height) return;
     circle.className = 'button-wave';
     circle.setAttribute('aria-hidden', 'true');
     circle.style.setProperty('--wave-x', (x ?? rect.width / 2) + 'px');
     circle.style.setProperty('--wave-y', (y ?? rect.height / 2) + 'px');
     button.appendChild(circle);
-    setTimeout(() => circle.remove(), 650);
+    if (!feedbackLayer) {
+      feedbackLayer = document.createElement('div');
+      feedbackLayer.id = 'siga-feedback-layer';
+      feedbackLayer.setAttribute('aria-hidden', 'true');
+      feedbackLayer.setAttribute('popover', 'manual');
+      feedbackLayer.inert = true;
+      document.body.appendChild(feedbackLayer);
+    }
+    while (feedbackEffects.size >= 8) clearFeedback(feedbackEffects.keys().next().value);
+    const effect = document.createElement('span');
+    effect.className = 'siga-feedback-effect';
+    effect.style.setProperty('--feedback-x', (rect.left + (x ?? rect.width / 2)) + 'px');
+    effect.style.setProperty('--feedback-y', (rect.top + (y ?? rect.height / 2)) + 'px');
+    effect.style.setProperty('--feedback-left', rect.left + 'px');
+    effect.style.setProperty('--feedback-top', rect.top + 'px');
+    effect.style.setProperty('--feedback-width', rect.width + 'px');
+    effect.style.setProperty('--feedback-height', rect.height + 'px');
+    feedbackLayer.appendChild(effect);
+    const state = { circle, timer: setTimeout(() => clearFeedback(effect), 760), glow: null };
+    feedbackEffects.set(effect, state);
+    raiseFeedback();
+    const login = button.closest('#lf') && (button.type === 'submit' || button.classList.contains('siga-login-submit'));
+    window.requestAnimationFrame(() => {
+      if (!feedbackEffects.has(effect) || reducedMotion.matches) return;
+      // Business handlers may already have replaced the button or opened a
+      // dialog. Keep the feedback at its viewport coordinates after rendering.
+      raiseFeedback();
+      if (login) {
+        state.glow = document.querySelector('.workspace-topbar') || document.querySelector('.siga-login-card');
+        state.glow?.classList.add('siga-activation-glow');
+      }
+    });
   }
-  document.addEventListener('pointerdown', event => {
+  window.addEventListener('pointerdown', event => {
     const button = event.target.closest('button');
     if (!button || event.button !== 0) return;
     const rect = button.getBoundingClientRect();
     wave(button, event.clientX - rect.left, event.clientY - rect.top);
+  }, true);
+  // Window capture runs before route handlers which may replace the target or
+  // stop propagation. Keyboard and assistive activation have no pointerdown.
+  window.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button && event.detail === 0) wave(button);
+  }, true);
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) for (const effect of [...feedbackEffects.keys()]) clearFeedback(effect);
   });
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (event.detail === 0) wave(button);
     if (button.hasAttribute('data-menu-toggle')) return toggleMenu(button);
     if (button.hasAttribute('data-menu-close')) return closeDrawer();
     if (button.hasAttribute('data-theme-toggle')) {

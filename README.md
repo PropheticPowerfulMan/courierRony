@@ -56,9 +56,16 @@ Node.js 20 ou ultérieur ; aucune installation de dépendance nécessaire.
 npm run dev
 npm run check
 npm test
+npm run test:contrast
 npm run build
 ```
 
 Le serveur affiche l’adresse locale. `check` vérifie les scripts, ressources et identité PWA ; `test` couvre le moteur SIGA, les registres et la protection des mises à jour ; `build` prépare `dist/`. Les profils de démonstration sont accessibles depuis la connexion.
 
-GitHub Pages sert `main` à la racine, avec `.nojekyll`. La CI lance les vérifications sur les pushes et les pull requests. Le générateur optionnel d’icônes `node scripts/generate-icons.cjs` utilise un Chromium installé (`PALATIN_BROWSER` permet un chemin explicite ; Node.js 22 ou ultérieur pour cet outil seulement).
+`test:contrast` nécessite Node.js 22 et Google Chrome/Chromium (`CHROME_PATH` permet un chemin explicite). Il lance un serveur et un navigateur isolés, parcourt les quatre profils, leurs rubriques, onglets et fenêtres, en clair/sombre à 390, 768 et 1440 px. Les taux sont simulés uniquement dans ce test. Le rapport et les captures sont écrits dans `.preview/contrast/`. Les textes, valeurs, placeholders et contenus générés sont contrôlés à 4,5:1 (3:1 pour les grands textes), avec composition des transparences. Les textes hors écran dans les zones défilables restent inspectés. Les fonds impossibles à calculer sont signalés et font échouer le contrôle, au même titre qu’un contraste insuffisant ou un débordement horizontal. Le test des palettes vérifie aussi les paires sémantiques utilisées sur les surfaces et les états.
+
+La CI exécute ce parcours et conserve le rapport. Ces contrôles complètent l’inspection visuelle ; ils ne remplacent pas une revue lorsqu’on ajoute une rubrique ou un nouveau composant graphique. Utiliser les paires `--ink/--surface`, `--mut/--surface` et `--*-text/--*-soft` pour les états, sans fonds clairs inline dans les composants qui changent de thème.
+
+GitHub Pages publie `dist/` depuis GitHub Actions, avec `.nojekyll`, après les tests et le contrôle de contraste. Le job de déploiement dépend du job de vérification : une régression détectée conserve la version publique précédente. La CI lance les vérifications sur les pushes et les pull requests. Le générateur optionnel d’icônes `node scripts/generate-icons.cjs` utilise un Chromium installé (`PALATIN_BROWSER` permet un chemin explicite ; Node.js 22 ou ultérieur pour cet outil seulement).
+
+Les résultats d’opération apparaissent dans une fenêtre centrale, avec état explicite, message et retour au champ concerné après fermeture. Les erreurs restent visibles jusqu’à acquittement ; les succès peuvent se fermer automatiquement après quelques secondes, avec interruption du délai dès une interaction. Les mises à jour obligatoires restent prioritaires. Les animations de clic survivent aux changements d’écran et respectent la préférence de réduction des mouvements. Les frais sont répartis en quatre onglets avec pagination locale, sans recréer les saisies ni modifier les données.

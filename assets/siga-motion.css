@@ -66,6 +66,53 @@
     transform: translate(-50%, -50%) scale(0);
   }
 
+  /* This viewport layer survives login, navigation and component replacement.
+     It never receives focus, pointer input or document layout space. */
+  #siga-feedback-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--siga-carmine);
+    pointer-events: none !important;
+    user-select: none;
+  }
+
+  #siga-feedback-layer::backdrop { background: transparent; pointer-events: none; }
+  #siga-feedback-layer * { pointer-events: none !important; }
+  .siga-feedback-effect { position: absolute; inset: 0; }
+  .siga-feedback-effect::before, .siga-feedback-effect::after { content: ""; position: absolute; pointer-events: none; }
+  .siga-feedback-effect::before {
+    left: var(--feedback-x);
+    top: var(--feedback-y);
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--siga-carmine);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--siga-carmine-halo), transparent 70%);
+    box-shadow: 0 0 15px var(--siga-carmine-halo);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  .siga-feedback-effect::after {
+    left: var(--feedback-left);
+    top: var(--feedback-top);
+    width: var(--feedback-width);
+    height: var(--feedback-height);
+    border: 2px solid var(--siga-carmine);
+    border-radius: 9px;
+    box-shadow: 0 0 0 3px var(--siga-carmine-halo), 0 4px 22px var(--siga-carmine-halo);
+    opacity: 0;
+  }
+
   body .btn:not(.alt):not(.ghost) {
     color: #fff;
     background-color: var(--siga-carmine-fill);
@@ -127,6 +174,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .siga-feedback-effect::before { animation: siga-feedback-ring 700ms cubic-bezier(.16, .7, .24, 1) both; }
+    .siga-feedback-effect::after { animation: siga-feedback-frame 600ms ease-out both; }
+    .siga-activation-glow { animation: siga-login-response 700ms ease-out both; }
+
     button:enabled:not([aria-disabled="true"]) > .button-wave::before {
       animation: siga-button-wave 470ms cubic-bezier(.12, .65, .3, 1) forwards;
     }
@@ -166,6 +217,20 @@
       55% { box-shadow: 0 0 0 4px var(--siga-carmine-halo); }
       100% { box-shadow: 0 0 0 8px transparent; }
     }
+    @keyframes siga-feedback-ring {
+      0% { opacity: .9; transform: translate(-50%, -50%) scale(.3); }
+      35% { opacity: .8; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(4.5); }
+    }
+    @keyframes siga-feedback-frame {
+      0% { opacity: .8; transform: scale(.975); }
+      40% { opacity: .6; }
+      100% { opacity: 0; transform: scale(1.025); }
+    }
+    @keyframes siga-login-response {
+      0% { box-shadow: inset 0 3px 0 var(--siga-carmine), 0 4px 24px var(--siga-carmine-halo); }
+      100% { box-shadow: inset 0 0 0 transparent, 0 0 0 transparent; }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -179,11 +244,13 @@
     button > .button-wave {
       display: none !important;
     }
+    #siga-feedback-layer { display: none !important; }
+    .siga-activation-glow { animation: none !important; }
   }
 }
 
 @media print {
-  .button-wave {
+  .button-wave, #siga-feedback-layer {
     display: none !important;
   }
 }

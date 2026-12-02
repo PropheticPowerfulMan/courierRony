@@ -1,0 +1,42 @@
+/* Native result window: typography and semantic colors follow both SIGA themes. */
+@media screen {
+  .siga-feedback-dialog {
+    width: min(460px, calc(100vw - 28px)); max-width: none;
+    max-height: calc(100dvh - 32px); margin: auto; padding: 0;
+    border: 1px solid var(--line, #d7dfd8); border-radius: 18px;
+    background: var(--surface, #f0f3ee); color: var(--ink, #252a32);
+    box-shadow: 0 24px 90px #0005; overflow: auto;
+    font-family: "Source Sans 3", sans-serif;
+    --feedback-color: var(--blue-text, #375b7d);
+    --feedback-soft: var(--blue-soft, #eaf0f7);
+  }
+  .siga-feedback-dialog::backdrop { background: #080c1599; backdrop-filter: blur(6px); }
+  .siga-feedback-dialog[data-kind="success"] { --feedback-color: var(--success-text, #466650); --feedback-soft: var(--success-soft, #ebf3ee); }
+  .siga-feedback-dialog[data-kind="error"] { --feedback-color: var(--danger-text, #914451); --feedback-soft: var(--danger-soft, #f8edf0); }
+  .siga-feedback-dialog[data-kind="warning"] { --feedback-color: var(--warning-text, #6b5732); --feedback-soft: var(--warning-soft, #f7f2e8); }
+  .siga-feedback-content { padding: 24px 28px 26px; position: relative; isolation: isolate; }
+  .siga-feedback-content::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; height: 3px; border-radius: 0 0 6px 6px; background: var(--feedback-color); }
+  .siga-feedback-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .siga-feedback-kicker { color: var(--mut, #53606d); font-size: 12px; letter-spacing: 1.3px; font-weight: 650; }
+  .siga-feedback-close { display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink); font: 25px/1 "Source Sans 3", sans-serif; border-radius: 10px; cursor: pointer; }
+  .siga-feedback-close:hover { background: var(--surface-hover); }
+  .siga-feedback-symbol { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 0 19px; border: 1px solid color-mix(in srgb, var(--feedback-color) 28%, transparent); border-radius: 20px; background: var(--feedback-soft); color: var(--feedback-color); }
+  .siga-feedback-symbol svg { width: 38px; height: 38px; }
+  .siga-feedback-dialog h2 { margin: 0 0 12px; color: var(--ink); font: 650 23px/1.35 "Plus Jakarta Sans", sans-serif; letter-spacing: -.6px; overflow-wrap: anywhere; }
+  #siga-feedback-message { margin: 0; color: var(--ink); font-size: 16px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .siga-feedback-repeat, .siga-feedback-queue { margin: 13px 0 0; color: var(--mut); font-size: 13px; line-height: 1.6; }
+  .siga-feedback-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+  .siga-feedback-actions .btn { min-width: 112px; min-height: 44px; }
+  .siga-feedback-timer { height: 3px; overflow: hidden; margin-top: 20px; background: var(--line); border-radius: 3px; }
+  .siga-feedback-timer::after { content: ""; display: block; height: 100%; background: var(--feedback-color); transform-origin: left center; animation: siga-feedback-time var(--siga-feedback-duration, 6000ms) linear both; }
+  @media (prefers-reduced-motion: no-preference) {
+    .siga-feedback-dialog[open] { animation: siga-feedback-enter 250ms cubic-bezier(.2,.8,.2,1) both; }
+    .siga-feedback-dialog[open] .siga-feedback-symbol { animation: siga-feedback-symbol 500ms ease-out both; }
+    @keyframes siga-feedback-enter { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes siga-feedback-symbol { from { opacity: .4; transform: scale(.8) rotate(-6deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+  }
+  @keyframes siga-feedback-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .siga-feedback-dialog, .siga-feedback-dialog *, .siga-feedback-dialog *::before, .siga-feedback-dialog *::after { animation: none !important; transition: none !important; } }
+  @media (max-width: 560px) { .siga-feedback-content { padding: 20px 21px 23px; }.siga-feedback-dialog h2 { font-size: 21px; } }
+}
+@media print { .siga-feedback-dialog { display: none !important; } }

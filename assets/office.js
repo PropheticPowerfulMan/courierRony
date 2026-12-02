@@ -114,7 +114,7 @@
   const actor = () => typeof U !== 'undefined' && U && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(U)) ? U : null;
   const today = () => { const date = new Date(); return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'); };
   const dateLabel = value => validDate(value) ? new Date(value + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sans échéance';
-  const tell = message => { if (typeof toast === 'function') toast(message); };
+  const tell = (message, options) => { if (typeof toast === 'function') toast(message, options); };
   const priorityLabels = { low: 'Basse', normal: 'Normale', high: 'Haute' };
   const statusLabels = { todo: 'À faire', inprogress: 'En cours', done: 'Terminée' };
   const roleLabels = { agent: 'Agent', sec: 'Secrétariat', hier: 'Supérieur hiérarchique', dir: 'Direction' };
@@ -219,9 +219,9 @@
     if (event.target.id !== 'office-form') return;
     event.preventDefault();
     const user = actor(), error = $office('#office-form-error');
-    if (!user || !editing || user.id !== editing.owner) { error.textContent = 'Le compte actif a changé. Fermez cette fenêtre puis réessayez.'; return; }
+    if (!user || !editing || user.id !== editing.owner) { error.textContent = 'Le compte actif a changé. Fermez cette fenêtre puis réessayez.'; tell(error.textContent, { kind: 'error', title: 'Enregistrement non effectué' }); return; }
     const result = store.upsert(user.id, editing.kind, { ...formValues(), id: editing.id });
-    if (!result.ok) { error.textContent = result.error; const target = result.key && event.target.elements.namedItem(result.key); if (target) { target.setAttribute('aria-invalid', 'true'); target.focus(); } return; }
+    if (!result.ok) { error.textContent = result.error; const target = result.key && event.target.elements.namedItem(result.key); if (target) { target.setAttribute('aria-invalid', 'true'); target.focus(); } tell(result.error, { kind: 'error', title: 'Enregistrement non effectué', returnFocus: target || document.activeElement }); return; }
     close(true); refresh(); tell('Élément enregistré dans votre bureau.');
   });
   document.addEventListener('click', async event => {
@@ -248,14 +248,14 @@
       if (!task) return;
       const result = store.upsert(user.id, 'tasks', { ...task, status: task.status === 'done' ? 'todo' : 'done' });
       if (!result.ok) return tell(result.error);
-      refresh(); return;
+      refresh(); return tell(task.status === 'done' ? 'Tâche rouverte.' : 'Tâche terminée.', { kind: 'success' });
     }
     if (data.officePin) {
       const note = store.getUser(user.id).notes.find(item => item.id === data.officePin);
       if (!note) return;
       const result = store.upsert(user.id, 'notes', { ...note, pinned: !note.pinned });
       if (!result.ok) return tell(result.error);
-      refresh(); return;
+      refresh(); return tell(note.pinned ? 'Note désépinglée.' : 'Note épinglée.', { kind: 'success' });
     }
     if (data.officeDay) { state.day = data.officeDay; state.filter = 'all'; refresh(); return; }
     if (data.officeMonth) { const month = new Date(state.year, state.month + Number(data.officeMonth), 1); state.year = month.getFullYear(); state.month = month.getMonth(); state.day = ''; refresh(); return; }

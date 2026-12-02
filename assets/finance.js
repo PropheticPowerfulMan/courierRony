@@ -181,7 +181,7 @@
   const store = createStore({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) }, seedFinance(), bureaus, USERS.map(user => user.id));
   const filters = { month: today().slice(0, 7), bureau: '', currency: '', category: '', status: '', search: '' };
   let dialogMode = '', dialogId = null, dialogBaseline = '', dialogVersion = null, opener = null;
-  const notify = message => { if (typeof toast === 'function') toast(message); };
+  const notify = (message, options) => { if (typeof toast === 'function') toast(message, options); };
   const currentAccess = () => canAccess(U) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(U));
   const escape = value => esc(value);
   const smallIcon = name => typeof icon === 'function' ? icon(name, 19) : '';
@@ -230,7 +230,7 @@
     closeDialog(true);
     if (typeof render === 'function' && V.screen === 'finance') render();
     else refreshPanels();
-    notify(message);
+    notify(message, { kind: 'success' });
   }
   function formSnapshot() {
     const dialog = document.querySelector('#finance-dialog');
@@ -292,7 +292,7 @@
   function displayError(message) {
     const error = document.querySelector('#finance-error');
     if (error) { error.textContent = message; error.scrollIntoView({ block: 'nearest' }); }
-    else notify(message);
+    notify(message, { kind: 'error', title: 'Opération financière non effectuée', returnFocus: document.activeElement });
   }
   function submitForm(form) {
     if (!currentAccess()) return displayError(ACCESS_MESSAGE);

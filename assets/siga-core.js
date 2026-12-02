@@ -196,7 +196,7 @@ function fillPaper(r){const el=$('#paper');if(!el)return;
 function fit(){const st=$('.pstage'),pp=$('#paper');if(st&&pp)pp.style.zoom=Math.min(1,(st.clientWidth-20)/794)}
 
 /* ===== Formulaire de l'agent ===== */
-const inp=(k,l,t,ph,list,ro)=>`<label>${l}${ro?' (défini par l’administration)':''}<input data-k="${k}" type="${t||'text'}" value="${esc(S[k]||'')}" placeholder="${esc(ph||'')}"${list?` list="${list}"`:''}${ro?' readonly style="background:#eee"':''}></label>`;
+const inp=(k,l,t,ph,list,ro)=>`<label>${l}${ro?' (défini par l’administration)':''}<input data-k="${k}" type="${t||'text'}" value="${esc(S[k]||'')}" placeholder="${esc(ph||'')}"${list?` list="${list}"`:''}${ro?' readonly':''}></label>`;
 const area=(k,l,ph)=>`<label>${l}<textarea data-k="${k}" placeholder="${esc(ph||'')}">${esc(S[k]||'')}</textarea></label>`;
 const ck=(k,l)=>`<label class="ck"><input type="checkbox" data-k="${k}" ${S[k]?'checked':''}>${l}</label>`;
 function fld(f){const[k,l,t,o]=f;
@@ -236,13 +236,13 @@ const present=c=>!!DB.pres?.[c]?.in&&!onLeave(c);
 const nameOf=id=>(USERS.find(x=>x.id===id)||{name:id}).name;
 const fd=i=>D(i).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
 function bal(owner,ex){let taken=0,pend=0;DB.list.forEach(r=>{if(r.owner!==owner||r.tpl!=='conge'||(r.v.type||'annuel')!=='annuel'||r.id===ex||(+r.v.exercice||Y)!==Y)return;if(SIGNED.includes(r.status))taken+=nd(r.v);else if(['soumis','visa','verifie'].includes(r.status))pend+=nd(r.v)});return{taken,pend,left:30-taken-pend}}
-function balHTML(){const b=bal(U.id,E.id),n=(S.type||'annuel')==='annuel'?nd(S):0,over=n&&!S.cumul&&n>b.left;return `<div class="cm" style="background:${over?'#fbdcdc':'#e8f4ea'};border-color:${over?'var(--red)':'#2e9e4f'}"><b>Solde de congé annuel ${Y}</b> : 30 jours dus · ${b.taken} pris${b.pend?` · ${b.pend} en cours de validation`:''} · <b>${b.left} restants</b>${over?`<br>Cette demande (${n} jours) dépasse votre solde. Cochez « cumuler » seulement si vous avez des congés non pris à reconstituer.`:''}</div>`}
+function balHTML(){const b=bal(U.id,E.id),n=(S.type||'annuel')==='annuel'?nd(S):0,over=n&&!S.cumul&&n>b.left;return `<div class="cm" data-tone="${over?'danger':'success'}"><b>Solde de congé annuel ${Y}</b> : 30 jours dus · ${b.taken} pris${b.pend?` · ${b.pend} en cours de validation`:''} · <b>${b.left} restants</b>${over?`<br>Cette demande (${n} jours) dépasse votre solde. Cochez « cumuler » seulement si vous avez des congés non pris à reconstituer.`:''}</div>`}
 const sd=i=>D(i).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
 function leaveHTML(){const v=S,ty=v.type||'annuel',L=leaveInfo(v),info=ty==='annuel'?`Le congé annuel compte ${v.cumul?45:30} jours ouvrables : indiquez seulement la date de début, la date de fin est calculée. La demande se dépose au moins 4 semaines avant le début : premier jour possible, le ${fmtW(L.min)}.`:'';
  if(!v.debut)return `<div class="cm"><b>Choisissez la date de début.</b> ${info}</div>`;
  if(!L.n)return `<div class="cm"><b>Indiquez le nombre de jours ouvrables.</b></div>`;
  const bad=!L.noticeOk;
- return `<div class="cm" style="background:${bad?'#fbdcdc':'#e8f4ea'};border-color:${bad?'var(--red)':'#2e9e4f'}"><b>Du ${fmtW(L.start)} au ${fmtW(L.end)}</b> · ${L.n} jours ouvrables<br>Reprise du service : <b>${fmtW(L.back)}</b>${L.shifted?`<br>Le ${fmtW(v.debut)} n’est pas un jour ouvrable : le congé commence le ${fmtW(L.start)}.`:''}<br><small>Exclus : samedis, dimanches${L.skipped.length?' et jours fériés ('+L.skipped.map(x=>sd(x[0])+' · '+esc(x[1])).join(' ; ')+')':''}.</small>${bad?`<br><b>Délai de 4 semaines non respecté :</b> le congé annuel ne peut pas commencer avant le ${fmtW(L.min)}. <button class="ghost" data-act="earliest">Choisir cette date</button>`:''}</div>`}
+ return `<div class="cm" data-tone="${bad?'danger':'success'}"><b>Du ${fmtW(L.start)} au ${fmtW(L.end)}</b> · ${L.n} jours ouvrables<br>Reprise du service : <b>${fmtW(L.back)}</b>${L.shifted?`<br>Le ${fmtW(v.debut)} n’est pas un jour ouvrable : le congé commence le ${fmtW(L.start)}.`:''}<br><small>Exclus : samedis, dimanches${L.skipped.length?' et jours fériés ('+L.skipped.map(x=>sd(x[0])+' · '+esc(x[1])).join(' ; ')+')':''}.</small>${bad?`<br><b>Délai de 4 semaines non respecté :</b> le congé annuel ne peut pas commencer avant le ${fmtW(L.min)}. <button class="ghost" data-act="earliest">Choisir cette date</button>`:''}</div>`}
 const updBal=()=>{const b=$('#bal');if(b)b.innerHTML=balHTML();const c=$('#cinfo');if(c)c.innerHTML=leaveHTML()};
 const balLine=r=>{if((r.v.type||'annuel')!=='annuel')return'';const b=bal(r.owner,r.id);return `<p class="note"><b>Solde de congé annuel de l’agent ${Y} :</b> ${b.taken} jours pris, ${b.pend} en cours, ${b.left} restants (hors cette demande).</p>`};
 function absPanel(){const t=todayS(),L=leaves().filter(l=>l.to>=t).sort((a,b)=>a.from<b.from?-1:1),now=L.filter(l=>l.from<=t),soon=L.filter(l=>l.from>t&&l.from<=iso(14));
@@ -396,7 +396,7 @@ function render(){
  $('#app').innerHTML={agent:vAgent,sec:vSec,hier:vHier,dir:vDir}[U.role]();
  if(V.screen==='edit'){buildForm();fillPaper(E)}else if(V.id&&V.screen!=='list')fillPaper(byId(V.id));
  scrollTo(0,0)}
-const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)};
+const toast=(m,options={})=>{if(globalThis.SigaFeedback?.show(m,options))return;const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)};
 const done=m=>{if(!save())return false;V.screen='list';V.tab=0;V.id=null;render();toast(m);return true};
 const canAct=(action,r)=>{
  if(!sigaIsActiveUser(U)||!r)return false;
@@ -501,7 +501,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(d.act==='chdel'){if(!['sec','dir'].includes(U?.role))return false;DB.chomes.splice(+d.id,1);if(!save())return false;render()}
  else if(d.fill){const x=USERS.find(a=>a.id===d.fill);$('#lu').value=x.u;$('#lp').value=x.p}
  else if(d.act)act(d.act,t)});
-document.addEventListener('submit',e=>{if(e.target.id!=='lf')return;e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value,x=USERS.find(a=>a.u===u&&a.p===pw);if(!x){$('#lerr').textContent='Identifiant ou mot de passe incorrect.';return}if(!sigaIsActiveUser(x)){$('#lerr').textContent='Ce compte Agent a été retiré du personnel actif par le Directeur.';return}if(x.role==='hier'&&!['cb1','cb2','cd'].includes(x.me)){$('#lerr').textContent='Le profil supérieur doit correspondre à un Chef de Bureau (CB) ou un Chef de Division (CD).';return}U=x;try{sessionStorage.setItem('siga_user_v1',x.id)}catch(e){}V={role:x.role,screen:'list',tab:0,id:null,me:x.me||'cb1'};render()});
+document.addEventListener('submit',e=>{if(e.target.id!=='lf')return;e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value,x=USERS.find(a=>a.u===u&&a.p===pw);if(!x){$('#lerr').textContent='Identifiant ou mot de passe incorrect.';toast('Identifiant ou mot de passe incorrect.',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}if(!sigaIsActiveUser(x)){$('#lerr').textContent='Ce compte Agent a été retiré du personnel actif par le Directeur.';toast('Ce compte Agent a été retiré du personnel actif par le Directeur.',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}if(x.role==='hier'&&!['cb1','cb2','cd'].includes(x.me)){$('#lerr').textContent='Le profil supérieur doit correspondre à un Chef de Bureau (CB) ou un Chef de Division (CD).';toast('Le profil supérieur doit correspondre à un Chef de Bureau (CB) ou un Chef de Division (CD).',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}U=x;try{sessionStorage.setItem('siga_user_v1',x.id)}catch(e){}V={role:x.role,screen:'list',tab:0,id:null,me:x.me||'cb1'};render();toast('Bienvenue, '+x.name+'. Votre espace est prêt.',{kind:'success',title:'Connexion réussie',timeout:3500})});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.k){S[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='requis')syncAnnex(E);if(t.dataset.k==='type'&&E.tpl==='conge'){S.jours='';buildForm()}fillPaper(E);updBal()}
  else if(t.dataset.i!==undefined){S.items[t.dataset.i][t.dataset.j]=t.value;fillPaper(E)}
@@ -831,7 +831,7 @@ function sigaAutoSaveDraft(){
  copy._snapJson=current;const idx=DB.list.findIndex(r=>r.id===copy.id);if(idx<0)DB.list.unshift(copy);else DB.list[idx]=copy;
  if(!save())return false;E=JSON.parse(JSON.stringify(copy));S=E.v;return true;
 }
-function sigaDownload(name,data,mime='application/json'){const blob=new Blob([data],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function sigaDownload(name,data,mime='application/json'){const blob=new Blob([data],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Le téléchargement de « '+name+' » est prêt dans votre navigateur.',{kind:'success',title:'Export préparé'})}
 function sigaCsv(rows,name){const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';sigaDownload(name,'\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8')}
 function sigaCourrierRows(){return [['Référence','Date création','Auteur','Type','Bureau','Division','Destinataire','Responsable actuel','Statut','Date clôture'],...DB.list.map(r=>[refOf(r),r.v.date||'',`${r.v.civ||''} ${r.v.nom||''}`,T[r.tpl]?.l||r.tpl,r.v.bureau||'',r.v.division||'',r.v.dest||'',where(r),sigaStat(r),r.status==='imprime'?new Date(lastOf(r).t).toISOString().slice(0,10):''])]}
 function sigaPersonRows(){return [['Identifiant SIGA','Nom','Matricule','Grade statutaire','Catégorie','Classe','Échelon','Fonction','Division','Bureau','Responsable direct','Situation','Date affectation'],...sigaActivePersonnel().map(p=>[p.id,p.name,p.mat,p.grade,p.category,p.classe,p.echelon,p.fonction,p.division,p.bureau,p.responsable,p.situation,p.dateAffectation])]}
