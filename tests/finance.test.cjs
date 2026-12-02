@@ -85,10 +85,11 @@ test('local persistence failures roll back both money and audit changes and allo
 
 test('finance integrates with the SIGA v8 core and renders every account without DOM side effects',()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
- const storage=new Map();
- const context={Date,console,Intl,setTimeout:()=>0,clearTimeout(){},addEventListener(){},window:{},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
+ const storage=new Map();let converterMounts=0;
+ const context={Date,console,Intl,setTimeout:()=>0,clearTimeout(){},addEventListener(){},window:{PalatinCurrency:{render:()=>'<section data-live-currency>Conversion en ligne</section>',mount(){converterMounts++}}},document:{querySelector:()=>null,addEventListener(){}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},sessionStorage:{getItem:()=>null}};
  vm.createContext(context);
  for(const file of ['siga-core.js','finance.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file),'utf8'),context,{filename:file});
  const ids=vm.runInContext('USERS.map(user=>user.id)',context);
- for(const id of ids){vm.runInContext(`U=USERS.find(user=>user.id===${JSON.stringify(id)})`,context);const html=context.window.CourierFinance.render();assert.match(html,/Frais de fonctionnement/);assert.match(html,/CDF/);assert.match(html,/USD/);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('undefined'))}
+ for(const id of ids){vm.runInContext(`U=USERS.find(user=>user.id===${JSON.stringify(id)})`,context);const html=context.window.CourierFinance.render();assert.match(html,/Frais de fonctionnement/);assert.match(html,/CDF/);assert.match(html,/USD/);assert.ok(!html.includes('NaN'));assert.ok(!html.includes('undefined'));assert.match(html,/data-live-currency/)}
+ context.window.CourierFinance.afterRender();assert.equal(converterMounts,1,'opening finance must mount the live converter');
 });

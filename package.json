@@ -1,6 +1,6 @@
 {
   "name": "siga-dantic",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "SIGA — système intégré de gestion administrative DANTIC, fondé sur le prototype v8",
   "scripts": {

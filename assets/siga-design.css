@@ -583,3 +583,24 @@ html[data-theme=dark] .siga-topbar .theme-toggle, html[data-theme=dark] .siga-lo
 .siga-login-card label, .siga-template-label, .finance-scope label, .finance-filters label, .office-toolbar label, .finance-form-grid > label { font-size: 14px; }
 html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: var(--surface-soft); color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--surface-soft) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }
+
+:root { --accent-text: var(--blue-text); --gold: var(--sun); }
+/* Amount colours follow their currency; balance signs remain meaningful in both themes. */
+.finance-currency-card[data-currency="CDF"] .finance-main-amount,
+.finance-expense-row[data-currency="CDF"] .finance-row-amount,
+.finance-budget-card[data-currency="CDF"] strong,
+.finance-detail-amount[data-currency="CDF"] strong,
+.currency-result-card[data-currency="CDF"] output { color: var(--blue-text) !important; }
+.finance-currency-card[data-currency="USD"] .finance-main-amount,
+.finance-expense-row[data-currency="USD"] .finance-row-amount,
+.finance-budget-card[data-currency="USD"] strong,
+.finance-detail-amount[data-currency="USD"] strong,
+.currency-result-card[data-currency="USD"] output { color: var(--success-text) !important; }
+.finance-kpis > div:first-child dd { color: var(--success-text); }
+.finance-kpis > div:nth-child(2) dd { color: var(--warning-text); }
+.finance-kpis [data-sign="positive"], [data-sign="positive"] strong { color: var(--success-text) !important; }
+.finance-kpis [data-sign="negative"], [data-sign="negative"] strong { color: var(--danger-text) !important; }
+.office-kpis > div:nth-child(1) b, .kpi:nth-child(1) b, .org-stat b { color: var(--blue-text); }
+.office-kpis > div:nth-child(2) b, .kpi:nth-child(2) b { color: var(--warning-text); }
+.office-kpis > div:nth-child(3) b, .kpi:nth-child(3) b { color: var(--success-text); }
+.kpi:nth-child(4) b { color: var(--danger-text); }
