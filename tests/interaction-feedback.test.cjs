@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../assets/experience.js'), 'utf8');
 
-function boot({ reduced = false } = {}) {
+function boot({ reduced = false, loggedIn = true } = {}) {
   const windowEvents = new Map(), documentEvents = new Map(), timers = new Map(), frames = [];
   let nextTimer = 0;
   class Element {
@@ -28,14 +28,15 @@ function boot({ reduced = false } = {}) {
     showPopover() { this.popoverOpen = true; }
     hidePopover() { this.popoverOpen = false; }
   }
-  const body = new Element(), topbar = new Element();
+  const body = new Element(), topbar = new Element(), loginCard = new Element();
   const media = { desktop: { matches: true, addEventListener() {} }, reduced: { matches: reduced, addEventListener(type, fn) { this.onChange = fn; } } };
-  const document = { body, documentElement: { dataset: { theme: 'light' } }, createElement: () => new Element(), querySelector: selector => selector === '.workspace-topbar' ? topbar : null, querySelectorAll: () => [], getElementById: () => null, addEventListener: (name, fn) => { documentEvents.set(name, fn); } };
+  const document = { body, documentElement: { dataset: { theme: 'light' } }, createElement: () => new Element(), querySelector: selector => selector === '.workspace-topbar' && loggedIn ? topbar : selector === '.siga-login-card' && !loggedIn ? loginCard : null, querySelectorAll: () => [], getElementById: () => null, addEventListener: (name, fn) => { documentEvents.set(name, fn); } };
   const window = { matchMedia: query => query.includes('min-width') ? media.desktop : media.reduced, addEventListener(name, fn, capture) { windowEvents.set(name, { fn, capture }); }, requestAnimationFrame: fn => frames.push(fn) };
   vm.runInNewContext(source, { window, document, localStorage: { getItem: () => null, setItem() {} }, setTimeout(fn) { const id = ++nextTimer; timers.set(id, fn); return id; }, clearTimeout: id => timers.delete(id) });
   const button = options => Object.assign(new Element(), { button: true, type: 'button' }, options);
   const fire = (name, target, options = {}) => windowEvents.get(name).fn({ target, button: 0, clientX: 35, clientY: 45, detail: 1, ...options });
-  return { body, topbar, button, fire, media, timers, windowEvents, frames,
+  return { body, topbar, loginCard, button, fire, media, timers, windowEvents, frames,
+    authenticate() { loggedIn = true; window.CourierExperience.refreshUI(); },
     flushFrames() { while (frames.length) frames.shift()(); },
     expire() { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } },
     layer: () => body.children.find(child => child.id === 'siga-feedback-layer') };
@@ -70,6 +71,19 @@ test('keyboard activation uses the button center before document routing can rep
   assert.equal(effect.style.values.get('--feedback-x'), '60px');
   assert.equal(effect.style.values.get('--feedback-y'), '40px');
   assert.equal(button.children.length, 1);
+});
+
+test('a login pointer held across an animation frame transfers its cue after authentication without another wave', () => {
+  const app = boot({ loggedIn: false }), button = app.button({ login: true, type: 'submit' });
+  app.fire('pointerdown', button); app.flushFrames();
+  assert.equal(app.loginCard.classList.contains('siga-activation-glow'), true);
+  app.authenticate(); app.fire('click', button, { detail: 1 });
+  assert.equal(app.loginCard.classList.contains('siga-activation-glow'), false);
+  assert.equal(app.topbar.classList.contains('siga-activation-glow'), true);
+  assert.equal(app.layer().children.length, 1);
+  assert.equal(button.children.length, 1);
+  app.expire();
+  assert.equal(app.topbar.classList.contains('siga-activation-glow'), false);
 });
 
 test('reduced motion and disabled controls create no effects; enabling reduction cleans active effects', () => {

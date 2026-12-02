@@ -74,11 +74,22 @@
       if (label) label.textContent = compact ? 'Affichage aéré' : 'Affichage compact';
     });
   }
+  function transferLoginGlow(state) {
+    if (!state.login || reducedMotion.matches) return;
+    const target = document.querySelector('.workspace-topbar') || document.querySelector('.siga-login-card');
+    if (target === state.glow) return;
+    state.glow?.classList.remove('siga-activation-glow');
+    state.glow = target;
+    state.glow?.classList.add('siga-activation-glow');
+  }
   function refreshUI() {
     const hadDrawer = drawerOpen;
     closeDrawer(false);
     themeControls();
     densityControls();
+    // A pointer may be held long enough for its first frame to precede submit.
+    // Transfer the still-active login cue when authentication replaces the card.
+    for (const state of feedbackEffects.values()) transferLoginGlow(state);
     paperObserver?.disconnect();
     const stage = document.querySelector('.pstage');
     if (stage && 'ResizeObserver' in window) { let width = -1; paperObserver = new ResizeObserver(entries => { const next = entries[0].contentRect.width; if (next > 0 && Math.abs(next - width) > .5) { width = next; if (typeof fit === 'function') fit(); } }); paperObserver.observe(stage); }
@@ -137,19 +148,16 @@
     effect.style.setProperty('--feedback-width', rect.width + 'px');
     effect.style.setProperty('--feedback-height', rect.height + 'px');
     feedbackLayer.appendChild(effect);
-    const state = { circle, timer: setTimeout(() => clearFeedback(effect), 760), glow: null };
+    const state = { circle, timer: setTimeout(() => clearFeedback(effect), 760), glow: null,
+      login: Boolean(button.closest('#lf') && (button.type === 'submit' || button.classList.contains('siga-login-submit'))) };
     feedbackEffects.set(effect, state);
     raiseFeedback();
-    const login = button.closest('#lf') && (button.type === 'submit' || button.classList.contains('siga-login-submit'));
     window.requestAnimationFrame(() => {
       if (!feedbackEffects.has(effect) || reducedMotion.matches) return;
       // Business handlers may already have replaced the button or opened a
       // dialog. Keep the feedback at its viewport coordinates after rendering.
       raiseFeedback();
-      if (login) {
-        state.glow = document.querySelector('.workspace-topbar') || document.querySelector('.siga-login-card');
-        state.glow?.classList.add('siga-activation-glow');
-      }
+      transferLoginGlow(state);
     });
   }
   window.addEventListener('pointerdown', event => {
