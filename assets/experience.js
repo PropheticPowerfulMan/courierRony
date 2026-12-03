@@ -54,7 +54,7 @@
       collapsed = !collapsed;
       try { localStorage.setItem(key, String(collapsed)); } catch (_) {}
       syncMenu();
-      setTimeout(() => typeof fit === 'function' && fit(), reducedMotion.matches ? 0 : 260);
+      setTimeout(() => typeof fit === 'function' && fit(), (reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true') ? 0 : 260);
       return;
     }
     if (drawerOpen) return closeDrawer();
@@ -75,7 +75,7 @@
     });
   }
   function transferLoginGlow(state) {
-    if (!state.login || reducedMotion.matches) return;
+    if (!state.login || (reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true')) return;
     const target = document.querySelector('.workspace-topbar') || document.querySelector('.siga-login-card');
     if (target === state.glow) return;
     state.glow?.classList.remove('siga-activation-glow');
@@ -108,7 +108,7 @@
     }
   }
   function raiseFeedback() {
-    if (!feedbackLayer || !feedbackEffects.size || reducedMotion.matches) return;
+    if (!feedbackLayer || !feedbackEffects.size || (reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true')) return;
     if (typeof feedbackLayer.showPopover !== 'function') {
       const surface = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
       if (feedbackLayer.parentNode !== surface) surface.appendChild(feedbackLayer);
@@ -122,7 +122,7 @@
     } catch (_) {}
   }
   function wave(button, x, y) {
-    if (button.disabled || button.closest('[aria-disabled="true"]') || reducedMotion.matches || button.closest('.paper')) return;
+    if (button.disabled || button.closest('[aria-disabled="true"]') || (reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true') || button.closest('.paper')) return;
     const rect = button.getBoundingClientRect(), circle = document.createElement('span');
     if (!rect.width || !rect.height) return;
     circle.className = 'button-wave';
@@ -153,7 +153,7 @@
     feedbackEffects.set(effect, state);
     raiseFeedback();
     window.requestAnimationFrame(() => {
-      if (!feedbackEffects.has(effect) || reducedMotion.matches) return;
+      if (!feedbackEffects.has(effect) || (reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true')) return;
       // Business handlers may already have replaced the button or opened a
       // dialog. Keep the feedback at its viewport coordinates after rendering.
       raiseFeedback();
@@ -173,7 +173,7 @@
     if (button && event.detail === 0) wave(button);
   }, true);
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) for (const effect of [...feedbackEffects.keys()]) clearFeedback(effect);
+    if ((reducedMotion.matches || document.body.dataset.accountReduceMotion === 'true')) for (const effect of [...feedbackEffects.keys()]) clearFeedback(effect);
   });
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -184,7 +184,7 @@
       window.CourierAppearance?.setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
       return;
     }
-    if (button.hasAttribute('data-density-toggle')) { density = density === 'compact' ? 'comfortable' : 'compact'; try { localStorage.setItem('courier-rony:density', density); } catch (_) {} densityControls(); if (typeof fit === 'function') fit(); return; }
+    if (button.hasAttribute('data-density-toggle')) { density = density === 'compact' ? 'comfortable' : 'compact'; try { localStorage.setItem('courier-rony:density', density); } catch (_) {} densityControls(); window.dispatchEvent(new CustomEvent('courier:densitychange',{detail:{density}})); if (typeof fit === 'function') fit(); return; }
     if (button.hasAttribute('data-editor-view')) {
       document.body.dataset.editorView = button.dataset.editorView;
       document.querySelectorAll('button[data-editor-view]').forEach(control => control.setAttribute('aria-pressed', String(control === button)));
@@ -203,6 +203,6 @@
   desktop.addEventListener('change', () => { const focusInMenu = nav()?.contains(document.activeElement); closeDrawer(false); if (!desktop.matches && focusInMenu) topToggle()?.focus(); if (typeof fit === 'function') fit(); });
   window.addEventListener('courier:themechange', themeControls);
   window.addEventListener('storage', event => { if (event.key === key) { collapsed = event.newValue === 'true'; syncMenu(); } });
-  window.CourierExperience = { refreshUI, closeMenu: closeDrawer, revealMenu() { if (desktop.matches ? collapsed : !drawerOpen) toggleMenu(topToggle()); } };
+  window.CourierExperience = { refreshUI, closeMenu: closeDrawer, setDensity(value) { if(!['comfortable','compact'].includes(value))return;density=value;try{localStorage.setItem('courier-rony:density',density);}catch(_){}densityControls(); }, getDensity:()=>density, revealMenu() { if (desktop.matches ? collapsed : !drawerOpen) toggleMenu(topToggle()); } };
   refreshUI();
 })();

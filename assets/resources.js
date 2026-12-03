@@ -366,5 +366,14 @@
     if (focus && Object.hasOwn(limits, focus.name)) { const field = form.elements.namedItem(focus.name); field?.focus({ preventScroll: true }); try { if (Number.isInteger(focus.start) && Number.isInteger(focus.end)) field?.setSelectionRange(focus.start, focus.end); } catch (_) {} }
     return { ok: true };
   }
-  root.SigaResources = Object.freeze({ render: renderResources, mount, afterRender: mount, hasUnsaved, close, captureDraft, restoreDraft, getSummary: () => model.getSummary(actor()) });
+  function getWorkItems() {
+    const user = actor();
+    if (!user || user.active === false || typeof sigaActiveSession === 'function' && !sigaActiveSession()) return [];
+    return model.list(user).filter(record => record.status !== 'reforme').flatMap(record => {
+      const incident = record.log.findLastIndex(entry => entry.action === 'incident') > record.log.findLastIndex(entry => entry.action === 'verification');
+      if (!incident && record.status !== 'maintenance') return [];
+      return [{ id: record.id, title: record.inventory + ' · ' + record.label, reference: record.inventory, due: '', status: incident ? 'Incident à vérifier' + (record.status === 'maintenance' ? ' · En maintenance' : '') : STATUS[record.status], priority: incident ? 'high' : 'normal', done: false, followUp: incident }];
+    });
+  }
+  root.SigaResources = Object.freeze({ render: renderResources, mount, afterRender: mount, hasUnsaved, close, captureDraft, restoreDraft, getWorkItems, getSummary: () => model.getSummary(actor()) });
 })(typeof window === 'object' ? window : globalThis);

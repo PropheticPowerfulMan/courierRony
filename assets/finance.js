@@ -440,7 +440,14 @@
     }
     return { ok: true };
   }
-  window.CourierFinance = Object.freeze({ render: renderFinance, afterRender: () => {
+  function getWorkItems() {
+    if (!currentAccess() || U.active === false || typeof sigaActiveSession === 'function' && !sigaActiveSession()) return [];
+    return store.read().expenses.filter(item => canSee(U, item) && (item.owner === U.id && item.status === 'brouillon' || U.role === 'dir' && item.status === 'a_valider' || U.role === 'sec' && item.status === 'valide')).map(item => {
+      const returned = item.status === 'brouillon' && item.log.at(-1)?.action === 'Renvoyée en brouillon';
+      return { id: item.id, title: item.description, reference: item.ref, due: '', status: returned ? 'Brouillon à reprendre' : STATUS[item.status], priority: returned ? 'high' : 'normal', done: false, followUp: returned };
+    });
+  }
+  window.CourierFinance = Object.freeze({ render: renderFinance, getWorkItems, afterRender: () => {
     if (!currentAccess()) { closeDialog(true); const dialog = document.querySelector('#finance-dialog'); if (dialog) dialog.innerHTML = ''; return; }
     window.PalatinCurrency?.mount();
   }, hasUnsaved: hasUnsavedFinance, close: closeDialog, captureDraft, restoreDraft, getSummary: () => currentAccess() ? { month: filters.month, ...summary() } : null });

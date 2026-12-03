@@ -367,5 +367,9 @@
     model.reload(); updateResults();
     if (editing && $d('#decisions-dialog')?.open) tell('Le registre a changé dans un autre onglet. Votre saisie reste ouverte ; rouvrez la fiche avant de l’enregistrer.', { kind: 'warning' });
   });
-  root.SigaDecisions = Object.freeze({ render: renderPage, mount, afterRender: mount, hasUnsaved, close, captureDraft, restoreDraft, getSummary: () => permitted() ? model.getSummary() : null, exportJSON: filters => model.exportJSON(filters), exportCSV: filters => model.exportCSV(filters), reload: () => { const result = model.reload(); updateResults(); return result; } });
+  function getWorkItems() {
+    if (!permitted() || typeof sigaActiveSession === 'function' && !sigaActiveSession()) return [];
+    return model.list().filter(record => !terminal(record)).map(record => ({ id: record.id, title: record.title, reference: record.ref, due: record.due, status: STATUS[record.status], priority: record.priority === 'urgent' ? 'high' : record.priority, done: false }));
+  }
+  root.SigaDecisions = Object.freeze({ render: renderPage, mount, afterRender: mount, hasUnsaved, close, captureDraft, restoreDraft, getWorkItems, getSummary: () => permitted() ? model.getSummary() : null, exportJSON: filters => model.exportJSON(filters), exportCSV: filters => model.exportCSV(filters), reload: () => { const result = model.reload(); updateResults(); return result; } });
 })(typeof window === 'object' ? window : globalThis);

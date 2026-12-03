@@ -342,5 +342,14 @@
     }
     return { ok: true };
   }
-  root.CourierOffice = Object.freeze({ render: renderOffice, hasUnsaved, close, captureDraft, restoreDraft, afterRender() {} });
+  function getWorkItems() {
+    const user = actor();
+    if (!user || user.active === false || !['agent', 'sec', 'hier', 'dir'].includes(user.role) || typeof sigaActiveSession === 'function' && !sigaActiveSession()) return [];
+    const data = store.getUser(user.id), date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kinshasa', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return [
+      ...data.tasks.filter(item => item.status !== 'done').map(item => ({ id: 'task:' + item.id, title: item.title, due: item.due, status: statusLabels[item.status], priority: item.priority, done: false, owner: user.id })),
+      ...data.events.filter(item => item.date >= date).map(item => ({ id: 'event:' + item.id, title: item.title, due: item.date, status: 'Rendez-vous personnel', priority: 'normal', done: false, kind: 'event', owner: user.id }))
+    ];
+  }
+  root.CourierOffice = Object.freeze({ render: renderOffice, hasUnsaved, close, captureDraft, restoreDraft, getWorkItems, afterRender() {} });
 })(typeof window === 'object' ? window : globalThis);

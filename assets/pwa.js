@@ -71,6 +71,7 @@
   }
   function editsOrDialogOpen() { return (typeof hasUnsaved === 'function' && hasUnsaved()) || Boolean(document.querySelector('#modal:not([hidden]), dialog[open]:not(#pwa-update-dialog)')); }
   async function prepareBackup() {
+      if(window.SigaAccountAuth?.status?.().busy){state.updateError='Une vérification du compte est en cours. Patientez quelques secondes, puis réessayez la mise à jour.';return false;}
     const recovery = window.PalatinRecovery;
     if (!recovery || typeof recovery.prepare !== 'function') {
       if (editsOrDialogOpen()) { state.updateError = 'Votre travail doit être sauvegardé avant la mise à jour. La protection des brouillons est momentanément indisponible. Réessayez.'; return false; }

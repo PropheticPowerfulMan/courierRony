@@ -69,12 +69,12 @@ test('failed personnel writes roll back data and profiles, retain the form and a
  }
 });
 
-test('logical withdrawal preserves all histories and backups and blocks login, session and agent actions',()=>{
+test('logical withdrawal preserves all histories and backups and blocks login, session and agent actions',async()=>{
  const f=setup();asDirector(f);f.run("SIGA_STAFF_DELETE_ID='1408';var original=JSON.stringify(DB.list);var count=DB.staffDirectory.length");f.nodes['#siga-delete-reason'].value='Décision de test';
  assert.equal(f.run("sigaConfirmStaffDelete('1408')"),true);assert.equal(f.run('JSON.stringify(DB.list)===original'),true);assert.equal(f.run('DB.staffDirectory.length===count'),true);
  assert.equal(f.run('sigaIsActiveUser(USERS[0])'),false);assert.equal(f.run("sigaEditableRoster().some(p=>p.code==='1408')"),false);assert.equal(f.run("sigaPersonRows().some(p=>p[2]==='1 637 149')"),false);
  assert.equal(f.run("sigaValidateBackup(DB).staffDirectory.find(p=>p.code==='1408').active"),false);
- f.nodes['#lu'].value='roni.kabeya';f.nodes['#lp'].value='AgentDemo#01';f.run('U=null');f.listeners.submit[0]({target:{id:'lf'},preventDefault(){}});assert.equal(f.run('U'),null);assert.match(f.nodes['#lerr'].textContent,/retiré/);
+ f.nodes['#lu'].value='roni.kabeya';f.nodes['#lp'].value='AgentDemo#01';f.run("U=null;globalThis.SigaAccountAuth={authenticate:async()=>({ok:true,userId:'agent1'}),logout(){}};");await f.listeners.submit[0]({target:{id:'lf'},preventDefault(){}});assert.equal(f.run('U'),null);assert.match(f.nodes['#lerr'].textContent,/connexion|profil/i);
  f.run("U=USERS[0];E={id:null,tpl:'attest',owner:U.id,status:'brouillon',v:mkV(U.prof),log:[]};S=E.v;V.screen='edit'");assert.equal(f.run('commit(false)'),false);assert.equal(f.run('sigaAutoSaveDraft()'),false);assert.equal(f.run("act('agsign')"),false);assert.equal(f.run("startDraft('attest')"),false);
  const again=setup(f.storage,'agent1');assert.equal(again.run('U'),null);assert.equal(again.run('sigaIsActiveUser(USERS[0])'),false);
 });

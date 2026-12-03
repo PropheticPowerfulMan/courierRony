@@ -44,3 +44,14 @@ test('letter exclusion and blocked popups never invoke the seal issuer',()=>{
   api.open({title:'Lettre',seal:false,body:'<p>Concerne</p>'});assert.equal(issued,0);assert.equal(writes.length,1);assert.doesNotMatch(writes[0],/class="siga-document-qr"|OID 2\.25/);
   assert.equal(createPrintKit({assetURL:path=>path,openWindow:()=>null,sealIssuer:()=>issued++}).open({sealType:'pointage'}),null);assert.equal(issued,0);
 });
+test('the dedicated PDF viewer waits for binary generation on letters as well as reports',async()=>{
+ let finish;const writes=[],popup={document:{write:html=>writes.push(html),close(){}}};
+ const api=createPrintKit({assetURL:path=>path,openWindow:()=>popup,pdfGenerator:()=>new Promise(resolve=>{finish=resolve;})});
+ assert.equal(api.open({seal:false,title:'Lettre',body:'<p>Concerne : contrôle</p>'}),popup);assert.match(writes[0],/data-pdf-toolbar/);assert.match(writes[0],/Télécharger PDF/);assert.match(writes[0],/if\(!window\.__SIGA_PDF_PROMISE__\)window\.print\(\)/);assert.doesNotMatch(writes[0],/innerWidth>=1000/);
+ let ready=false;popup.__SIGA_DOCUMENT_PROMISE__.then(()=>{ready=true;});await Promise.resolve();assert.equal(ready,false);finish({bytes:Uint8Array.from([37,80,68,70,45]),blob:new Blob(['%PDF-'])});assert.equal(await popup.__SIGA_DOCUMENT_PROMISE__,true);
+});
+test('a failed binary composition reports failure without marking the document ready',async()=>{
+ const writes=[],popup={document:{write:html=>writes.push(html),close(){}}};
+ const api=createPrintKit({assetURL:path=>path,openWindow:()=>popup,pdfGenerator:()=>Promise.reject(Error('Local font unavailable'))});
+ api.open({seal:false,title:'Lettre',body:'<p>Concerne : contrôle</p>'});assert.equal(await popup.__SIGA_DOCUMENT_PROMISE__,false);assert.equal(popup.__SIGA_DOCUMENT_ERROR__,true);assert.match(writes.at(-1),/Document non produit/);assert.doesNotMatch(writes.at(-1),/window\.print\(\)/);
+});

@@ -121,7 +121,8 @@ const USERS=[
  {id:'cb2',u:'charles.ilunga',p:'ChefDemo#02',role:'hier',me:'cb2',name:'Mr ILUNGA LUBAMBA Charles',chef:'cd',prof:CB2},
  {id:'cd',u:'jeanpierre.shangalume',p:'DivisionDemo#01',role:'hier',me:'cd',name:'Mr SHANGALUME MASIMANGO Jean-Pierre',chef:'dir',prof:CDPROF},
  {id:'dir',u:'flory.nsumbala',p:'DirDemo#01',role:'dir',name:'Mr NSUMBALA BAMWANGA Flory',prof:DIRPROF}];
-let U=null;try{U=USERS.find(x=>x.id===sessionStorage.getItem('siga_user_v1'))||null}catch(e){}
+// Authentication is restored by account-bridge after the local verifier is ready.
+let U=null;
 if(U)V={role:U.role,screen:'list',tab:0,id:null,me:U.me||'cb1'};
 try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!DB||!DB.list)DB=seed();if(!DB.docs){DB.docs=[];DB.dn=1}if(!DB.chomes)DB.chomes=[];
 let savedState=JSON.stringify(DB);
@@ -295,7 +296,30 @@ const libHTML=()=>`<fieldset><legend>Ajouter une pièce au dossier</legend><div 
 function addDoc(){if(U?.role!=='sec')return false;const f=LIBF;if(!sigaValidDocumentData(f.data)||f.date&&!validDate(f.date))return toast('Choisissez un PDF, JPG ou PNG valide de 1,5 Mo maximum.');if(!f.ref.trim())return toast('Indiquez la référence du document.');if(!f.data)return toast('Choisissez le fichier à conserver.');if(!f.all&&!f.agents.length)return toast('Choisissez les agents concernés, ou cochez « collectif ».');
  DB.docs.unshift({id:DB.dn++,type:f.type,ref:f.ref.trim(),date:f.date,agents:f.all?[]:[...f.agents],data:f.data,name:f.name});if(!save())return false;LIBF=newLib();render();toast('Pièce enregistrée dans le dossier du secrétariat.')}
 function delDoc(id){if(U?.role!=='sec')return false;const n=DB.list.filter(r=>(r.annexes||[]).includes(id)).length;if(n)return toast(`Cette pièce est jointe à ${n} courrier(s) : archivez-la après retrait des références.`);const d=DB.docs.find(x=>x.id===id);if(d)d.archivedAt=Date.now();if(!save())return false;$('#dlist').innerHTML=docListHTML();toast('Pièce désactivée sans suppression définitive.')}
-async function openDoc(id){const d=DB.docs.find(x=>x.id===id);if(!U||!d||!sigaValidDocumentData(d.data,d)||!(['sec','dir'].includes(U.role)||!d.agents.length||d.agents.includes(U.id)||vis().some(r=>(r.annexes||[]).includes(id))))return false;try{const b=await(await fetch(d.data)).blob(),u=URL.createObjectURL(b);setTimeout(()=>URL.revokeObjectURL(u),120000);$('#modal').innerHTML=`<div class="mod wide" role="dialog" aria-modal="true"><h3>${esc(d.type)} ${esc(d.ref)}</h3>${b.type.startsWith('image/')?`<img src="${u}" style="max-width:100%;display:block;margin:0 auto" alt="Aperçu de la pièce">`:`<iframe src="${u}" title="Aperçu PDF" sandbox="allow-same-origin" style="width:100%;height:62vh;border:0"></iframe>`}<div class="row2" style="margin-top:10px"><button class="btn alt" data-act="closemodal">Fermer</button></div></div>`;$('#modal').hidden=false;return true}catch(_){toast('La pièce ne peut pas être ouverte.');return false}}
+async function openDoc(id){
+ const d=DB.docs.find(x=>x.id===id),owner=U?.id;
+ const canRead=()=>Boolean(U&&U.id===owner&&U.active!==false&&d&&DB.docs.find(x=>x.id===id)===d&&(typeof sigaIsActiveUser!=='function'||sigaIsActiveUser(U))&&(typeof sigaActiveSession!=='function'||sigaActiveSession())&&(['sec','dir'].includes(U.role)||!d.agents.length||d.agents.includes(U.id)||vis().some(r=>(r.annexes||[]).includes(id))));
+ if(!canRead()||!sigaValidDocumentData(d.data,d))return false;
+ let previewURL='',previewTimer;
+ try{
+  const data=d.data,blob=await(await fetch(data)).blob(),mime=blob.type.split(';')[0].toLowerCase(),declared=data.match(/^data:([^;,]+)/)?.[1];
+  if(!canRead()||d.data!==data)return false;
+  // The exact legacy SVG example remains allowed only by sigaValidDocumentData.
+  if(!['application/pdf','image/jpeg','image/png','image/svg+xml'].includes(mime)||mime!==declared||!blob.size)throw Error('Unsupported original');
+  const extension={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/svg+xml':'svg'}[mime];
+  const base=String(d.name||'piece-'+d.ref).replace(/\.(?:pdf|jpe?g|png|svg)$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'-').replace(/\.{2,}/g,'-').replace(/^[.\s-]+|[.\s-]+$/g,'').slice(0,140)||'piece-administrative',filename=base+'.'+extension;
+  previewURL=URL.createObjectURL(blob);const modal=$('#modal');
+  const releasePreview=()=>{clearTimeout(previewTimer);if(previewURL){URL.revokeObjectURL(previewURL);previewURL='';}};
+  previewTimer=setTimeout(releasePreview,30*60*1000);modal.addEventListener?.('close',releasePreview,{once:true});
+  modal.innerHTML=`<div class="mod wide" role="dialog" aria-modal="true"><h3>${esc(d.type)} ${esc(d.ref)}</h3><p class="note">Aperçu du fichier original. Sur téléphone ou si l’aperçu est incomplet, ouvrez-le dans le lecteur de votre appareil ou téléchargez-le.</p>${mime.startsWith('image/')?`<img src="${esc(previewURL)}" style="max-width:100%;display:block;margin:0 auto" alt="Aperçu de la pièce">`:`<iframe src="${esc(previewURL)}" title="Aperçu du PDF original" sandbox="allow-same-origin" style="width:100%;height:62vh;border:0"></iframe>`}<div class="row2" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><a class="btn alt" href="${esc(previewURL)}" target="_blank" rel="noopener noreferrer" data-original-document="open">Ouvrir l’original</a><a class="btn" href="${esc(previewURL)}" download="${esc(filename)}" data-original-document="download">Télécharger l’original</a><button class="btn alt" data-act="closemodal">Fermer</button></div></div>`;
+  modal.querySelectorAll('[data-original-document]').forEach(link=>link.addEventListener('click',event=>{
+   if(!canRead()){event.preventDefault();toast('Cette pièce n’est plus accessible à votre compte.');return;}
+   // A separate URL lets the external reader finish loading after the preview closes.
+   const actionURL=URL.createObjectURL(blob);link.href=actionURL;setTimeout(()=>URL.revokeObjectURL(actionURL),10*60*1000);
+  }));
+  modal.hidden=false;return true;
+ }catch(_){clearTimeout(previewTimer);if(previewURL)URL.revokeObjectURL(previewURL);toast('La pièce ne peut pas être ouverte.');return false}
+}
 const apick=r=>{const mine=docsFor(r.owner),oth=DB.docs.filter(d=>!mine.includes(d)),row=d=>`<label class="ck"><input type="checkbox" data-ax="${d.id}" ${(r.annexes||[]).includes(d.id)?'checked':''}>${esc(d.type)} ${esc(d.ref)}</label>`;
  return `<fieldset><legend>Annexes (pièces du dossier)</legend>${r.v.requis?`<p class="note"><b>Pièces demandées par l’agent :</b> ${esc(r.v.requis).replace(/\n/g,' ; ')}</p>`:''}${mine.length?mine.map(row).join(''):'<p class="note">Aucune pièce au dossier de cet agent. Ajoutez-la dans l’onglet « Pièces et documents ».</p>'}${oth.length?`<details><summary class="note">Autres pièces du secrétariat</summary>${oth.map(row).join('')}</details>`:''}</fieldset>`};
 function toggleAx(id,on){const r=byId(V.id);if(!canAct('secok',r)||!DB.docs.some(d=>d.id===id&&!d.archivedAt))return false;r.annexes=r.annexes||[];const i=r.annexes.indexOf(id);if(on&&i<0)r.annexes.push(id);if(!on&&i>=0)r.annexes.splice(i,1);syncAnnex(r);const sl=$('#annexslot');if(sl)sl.innerHTML=annexHTML(lines(r.v.annexe));lg(r,U.name,(on?'Annexe jointe : ':'Annexe retirée : ')+docLine(id));return save()}
@@ -455,7 +479,7 @@ function act(a,tgt){if(!['verify','logout'].includes(a)&&!sigaIsActiveUser(U))re
  if(a==='chadd'){const dd=$('[data-cd]').value,rr=$('[data-cr]').value.trim();if(!validDate(dd)||!rr)return toast('Indiquez une date valide et le motif.');DB.chomes.push({date:dd,reason:rr});DB.chomes.sort((x,y)=>x.date<y.date?-1:1);if(!save())return false;render();return toast('Jour chômé ajouté : les décomptes en tiennent compte.')}
  if(a==='report-request-add')return createReportRequest();
  if(a==='report-request-close'){const x=(DB.reportRequests||[]).find(z=>z.id===Number(tgt?.dataset.requestId||0));if(x&&U&&U.role==='hier'&&x.requesterId===U.id){x.status='closed';x.closedAt=Date.now();if(!save())return false;render();return toast('Demande de rapport clôturée.')}return toast('Demande introuvable ou non autorisée.')}
- if(a==='logout'){U=null;try{sessionStorage.removeItem('siga_user_v1')}catch(e){}V={role:'agent',screen:'list',tab:0,id:null,me:'cb1'};$('#modal').hidden=true;return render()}
+ if(a==='logout'){const signout=globalThis.SigaAccountAuth?.logout();globalThis.SigaAccount?.close(true);U=null;try{sessionStorage.removeItem('siga_user_v1')}catch(e){}V={role:'agent',screen:'list',tab:0,id:null,me:'cb1'};$('#modal').hidden=true;render();if(signout?.ok===false)toast(signout.message,{kind:'error',title:'Fermez cet onglet pour terminer la déconnexion'});return}
  if(a==='draft'||a==='submit')return commit(a==='submit');
  if(a==='secok'){if([...document.querySelectorAll('[data-chk]')].length!==3||[...document.querySelectorAll('[data-chk]')].some(x=>!x.checked))return toast('Terminez les trois contrôles de vérification.');r.html=sanitizeLetterHTML($('#paper').innerHTML);const target=resolve(r.chef||'cb1').id;r.status=target==='dir'?'verifie':'visa';r.from='';lg(r,U.name,target==='dir'?'Vérifié – transmis directement au Directeur':'Vérifié – transmis pour visa à '+PERS[target].n,note);r.comment='';return done(target==='dir'?'Courrier transmis au Directeur.':'Courrier transmis au supérieur hiérarchique.')}
  if(a==='secback'){if(!note)return toast('Écrivez une remarque pour l’agent.');delete r.html;delete r.visa;delete r.sig;delete r.agsig;r.status='retourne';r.comment=note;lg(r,U.name,'Renvoyé à l’agent',note);return done('Courrier renvoyé à l’agent.')}
@@ -499,9 +523,27 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(d.doc){openDoc(+d.doc)}
  else if(d.act==='docdel'){delDoc(+d.id)}
  else if(d.act==='chdel'){if(!['sec','dir'].includes(U?.role))return false;DB.chomes.splice(+d.id,1);if(!save())return false;render()}
- else if(d.fill){const x=USERS.find(a=>a.id===d.fill);$('#lu').value=x.u;$('#lp').value=x.p}
+ else if(d.fill){const x=USERS.find(a=>a.id===d.fill);if(x){$('#lu').value=x.u;$('#lp').value=globalThis.SigaAccountAuth?.canUseDemo(x.id)===true?x.p:'';$('#lp').focus()}}
  else if(d.act)act(d.act,t)});
-document.addEventListener('submit',e=>{if(e.target.id!=='lf')return;e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value,x=USERS.find(a=>a.u===u&&a.p===pw);if(!x){$('#lerr').textContent='Identifiant ou mot de passe incorrect.';toast('Identifiant ou mot de passe incorrect.',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}if(!sigaIsActiveUser(x)){$('#lerr').textContent='Ce compte Agent a été retiré du personnel actif par le Directeur.';toast('Ce compte Agent a été retiré du personnel actif par le Directeur.',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}if(x.role==='hier'&&!['cb1','cb2','cd'].includes(x.me)){$('#lerr').textContent='Le profil supérieur doit correspondre à un Chef de Bureau (CB) ou un Chef de Division (CD).';toast('Le profil supérieur doit correspondre à un Chef de Bureau (CB) ou un Chef de Division (CD).',{kind:'error',title:'Connexion refusée',returnFocus:$('#lp')});return}U=x;try{sessionStorage.setItem('siga_user_v1',x.id)}catch(e){}V={role:x.role,screen:'list',tab:0,id:null,me:x.me||'cb1'};render();toast('Bienvenue, '+x.name+'. Votre espace est prêt.',{kind:'success',title:'Connexion réussie',timeout:3500})});
+let sigaLoginBusy=false;
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='lf')return;e.preventDefault();if(sigaLoginBusy)return;
+ const form=e.target,username=$('#lu').value.trim().toLowerCase(),input=$('#lp'),button=form.querySelector?.('[type="submit"]'),label=button?.textContent;
+ const deny=message=>{const error=$('#lerr');if(error)error.textContent=message;toast(message,{kind:'error',title:'Connexion refusée',returnFocus:input});};
+ if(!globalThis.SigaAccountAuth)return deny('La vérification locale du compte est indisponible. Rechargez SIGA puis réessayez.');
+ sigaLoginBusy=true;if(button){button.disabled=true;button.textContent='Vérification…';}form.setAttribute?.('aria-busy','true');
+ try{
+  const pending=globalThis.SigaAccountAuth.authenticate(username,input.value);input.value='';
+  const result=await pending;
+  if(!result.ok)return deny(result.message||'Identifiant ou mot de passe incorrect.');
+  const x=USERS.find(user=>user.id===result.userId);
+  if(!x||!sigaIsActiveUser(x)||$('#lf')!==form||$('#lu').value.trim().toLowerCase()!==username||x.role==='hier'&&!['cb1','cb2','cd'].includes(x.me)){globalThis.SigaAccountAuth.logout();return deny('La connexion ne peut pas être finalisée. Vérifiez votre profil puis réessayez.');}
+  U=x;V={role:x.role,screen:'list',tab:0,id:null,me:x.me||'cb1'};
+  window.dispatchEvent(new CustomEvent('siga:authenticated',{detail:{userId:x.id}}));render();
+  toast('Bienvenue, '+x.name+'. Votre espace est prêt.',{kind:'success',title:'Connexion réussie',timeout:3500});
+ }catch(_){deny('La vérification locale a échoué. Votre espace reste déconnecté. Réessayez.');}
+ finally{sigaLoginBusy=false;form.setAttribute?.('aria-busy','false');if(button){button.disabled=false;button.textContent=label;}}
+});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.k){S[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='requis')syncAnnex(E);if(t.dataset.k==='type'&&E.tpl==='conge'){S.jours='';buildForm()}fillPaper(E);updBal()}
  else if(t.dataset.i!==undefined){S.items[t.dataset.i][t.dataset.j]=t.value;fillPaper(E)}

@@ -3,6 +3,12 @@
   "sha256": "b661a5e08c3e7c8ec37441632b1ad27102238ae01307a8a34fdedea91ef1393e",
   "bytes": 336554,
   "integratedOn": "2026-12-03",
+  "release": "3.6.0",
+  "additionalUserRequests": [
+    "Per-account settings, local password verification and personal display preferences inspired by the KCS Nexus reference",
+    "Role-scoped priorities and searchable practical guides without new business records",
+    "Device-independent local PDF composition with embedded fonts, weekly pointage grids and responsive document controls"
+  ],
   "runtime": [
     "assets/siga-core.js",
     "assets/siga-base.css",

@@ -1,0 +1,21 @@
+{
+  "name": "pdfmake",
+  "version": "0.3.15",
+  "license": "MIT",
+  "upstream": "https://github.com/bpampuch/pdfmake/tree/0.3.15",
+  "registry": "https://registry.npmjs.org/pdfmake/0.3.15",
+  "tarball": "https://registry.npmjs.org/pdfmake/-/pdfmake-0.3.15.tgz",
+  "integrity": "sha512-szzvtHyDEf8N/ZSPKy2t41fCiGnZgwaFXdZqAl6MhBj3O5l36/MDEq4GJRjIojdvgC2ICb3lrSO5LDDhuf3njg==",
+  "files": [
+    {
+      "file": "assets/vendor/pdfmake-0.3.15-LICENSE",
+      "bytes": 1113,
+      "sha256": "ab919430421c2e244dbb8694d70916eae16235b75c0ea07e9a6c67cd4265c954"
+    },
+    {
+      "file": "assets/vendor/pdfmake-0.3.15.min.js",
+      "bytes": 880700,
+      "sha256": "a3453acc05b244d2a9264d1231abf7e53f869c56a834553046be56a514a7e0f6"
+    }
+  ]
+}

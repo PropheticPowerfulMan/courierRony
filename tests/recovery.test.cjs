@@ -83,7 +83,7 @@ test('attendance recovery preserves raw Secretariat fields and restores them wit
 });
 
 test('attendance is an optional slot in earlier five-module update backups', async () => {
-  const f = fixture(); assert.equal((await f.api.prepare()).ok, true); const previous = JSON.parse(f.session.getItem(KEY)); delete previous.drafts.attendance;
+  const f = fixture(); assert.equal((await f.api.prepare()).ok, true); const previous = JSON.parse(f.session.getItem(KEY)); delete previous.drafts.attendance; delete previous.drafts.account;
   assert.equal(Object.keys(previous.drafts).length, 5); f.session.setItem(KEY, JSON.stringify(previous));
   assert.equal(parse(f.session.getItem(KEY)).drafts.attendance, null);
   assert.equal((await createRecovery(f.env).restore()).restored, true); assert.equal(f.calls.filter(call => call[0] === 'office').length, 1);
@@ -120,7 +120,7 @@ test('revoked attendance access preserves the original backup, redacts exports a
 
 async function browserAttendanceRecovery(role = 'sec', active = true) {
   const session = storage(), local = storage(), state = { active, dirty: false, captures: 0, restores: 0, renders: 0 };
-  const context = { console, document: { addEventListener() {} }, sessionStorage: session, localStorage: local,
+  const context = { console, addEventListener() {}, document: { addEventListener() {} }, sessionStorage: session, localStorage: local,
     U: { id: 'sec1', role }, V: { screen: 'attendance', tab: 0, id: null }, SIGA_MOD: 'attendance',
     sigaIsActiveUser: () => state.active, render() { state.renders++; },
     SigaAttendance: { hasUnsaved: () => state.dirty,

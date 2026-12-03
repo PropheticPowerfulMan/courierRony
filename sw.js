@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-v13-seals-1';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-account-documents-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -58,7 +58,18 @@ const SHELL_FILES = [
   "assets/attendance-roster.js",
   "assets/attendance-model.js",
   "assets/attendance.js",
+  "assets/account-auth.js",
+  "assets/account-seeds.js",
+  "assets/account-bridge.js",
+  "assets/account.js",
+  "assets/account.css",
+  "assets/workspace-hub.js",
+  "assets/workspace-hub.css",
   "assets/print-kit.js",
+  "assets/vendor/pdfmake-0.3.15.min.js",
+  "assets/print-content.js",
+  "assets/print-pdf.js",
+  "assets/print-pdf-worker.js",
   "assets/print-documents.css",
   "assets/print-emblem.svg",
   "assets/document-seal.js",

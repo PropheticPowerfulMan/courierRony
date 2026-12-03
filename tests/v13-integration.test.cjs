@@ -13,7 +13,7 @@ test('v13 attendance source preserves all four lists, stable numbering and its d
 });
 test('attendance navigation stays Secretariat-only without changing financial access or restoring Absences',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../assets/siga-shell.js'),'utf8');
-  const start=source.indexOf('function sigaAvailableModules()'),end=source.indexOf('const sigaInitials',start);
+  const start=source.indexOf('function sigaAvailableModules('),end=source.indexOf('const sigaInitials',start);
   for(const role of ['agent','hier','sec','dir']){
     const modules=vm.runInNewContext(source.slice(start,end)+';sigaAvailableModules()',{U:{role}});
     assert.equal(modules.includes('attendance'),role==='sec');assert.equal(modules.filter(x=>x==='attendance').length,role==='sec'?1:0);

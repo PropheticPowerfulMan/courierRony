@@ -10,7 +10,7 @@
   const identity = value => text(value, 128) && /^[a-z0-9_:-]+$/i.test(value);
   const app = () => document.getElementById('app');
   function fieldKey(node) {
-    if (['password', 'file'].includes(String(node.type).toLowerCase())) return null;
+    if (['password', 'file'].includes(String(node.type).toLowerCase()) || node.hasAttribute?.('data-sensitive') || [node.id,node.name].some(value=>/password|passwd|passphrase|(?:^|[-_])(?:pin|secret)(?:$|[-_])/i.test(String(value||''))) || /(?:current|new)-password/.test(String(node.autocomplete||''))) return null;
     if (node.id) return { kind: 'id', key: node.id };
     if (node.dataset.df !== undefined) return { kind: 'df', key: node.dataset.df };
     if (node.dataset.dg !== undefined) return { kind: 'dg', key: node.dataset.dg };

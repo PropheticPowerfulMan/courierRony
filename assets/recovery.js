@@ -7,13 +7,13 @@
   const MAX_LENGTH = 4000000;
   const SERVICE_SCREENS = ['finance', 'office', 'decisions', 'resources', 'attendance'];
   const SCREENS = ['list', ...SERVICE_SCREENS, 'edit', 'review', 'view'];
-  const DRAFT_KEYS = ['correspondence', 'finance', 'office', 'decisions', 'resources', 'attendance'];
+  const DRAFT_KEYS = ['correspondence', 'finance', 'office', 'decisions', 'resources', 'attendance', 'account'];
   const userIdValid = value => typeof value === 'string' && /^[a-z0-9_-]{1,64}$/i.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
   const nonceValid = value => typeof value === 'string' && /^[a-z0-9_-]{12,100}$/i.test(value);
   function stringify(value) {
     const result = JSON.stringify(value, (key, item) => {
       if (['__proto__', 'constructor', 'prototype'].includes(key)) throw Error('Clé de sauvegarde invalide.');
-      if (/^(password|passwd|pin|credentials|accessToken|refreshToken)$/i.test(key)) return undefined;
+      if (/(?:password|passwd|passphrase|credentials|accessToken|refreshToken|privateKey|^pin$|^verifier$|^salt$)/i.test(key)) return undefined;
       if (typeof item === 'function' || typeof item === 'symbol' || typeof item === 'bigint' || typeof item === 'number' && !Number.isFinite(item)) throw Error('Valeur de sauvegarde invalide.');
       return item;
     });
@@ -27,7 +27,7 @@
       if (!value || value.version !== 1 || !nonceValid(value.tabId) || !nonceValid(value.id) || !userIdValid(value.userId) || !Number.isFinite(value.createdAt) || value.createdAt < 0 || !value.route || !SCREENS.includes(value.route.screen) || !value.drafts || typeof value.drafts !== 'object' || Array.isArray(value.drafts)) return null;
       if (value.sequence !== undefined && (!Number.isSafeInteger(value.sequence) || value.sequence < 0)) return null;
       for (const key of DRAFT_KEYS) {
-        if (value.drafts[key] === undefined && ['decisions', 'resources', 'attendance'].includes(key)) value.drafts[key] = null;
+        if (value.drafts[key] === undefined && ['decisions', 'resources', 'attendance', 'account'].includes(key)) value.drafts[key] = null;
         if (value.drafts[key] !== null && (typeof value.drafts[key] !== 'object' || Array.isArray(value.drafts[key]))) return null;
       }
       return JSON.parse(stringify(value));
@@ -227,11 +227,11 @@
     getWindowName: () => root.name, setWindowName: value => { root.name = value; },
     getUser: () => typeof U !== 'undefined' ? U : null,
     getRoute: () => typeof V !== 'undefined' ? V : { screen: 'list', tab: 0, id: null },
-    getModules: () => ({ correspondence: root.PalatinCorrespondence, finance: root.CourierFinance, office: root.CourierOffice, decisions: root.SigaDecisions, resources: root.SigaResources, attendance: root.SigaAttendance }),
+    getModules: () => ({ correspondence: root.PalatinCorrespondence, finance: root.CourierFinance, office: root.CourierOffice, decisions: root.SigaDecisions, resources: root.SigaResources, attendance: root.SigaAttendance, account: root.SigaAccount }),
     canRestoreDraft: (kind, user) => kind === 'attendance' ? user?.role === 'sec' && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)) : kind !== 'finance' || ['sec', 'hier', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
     archiveRestrictedDraft: (snapshot, backup, user) => archiveRestrictedDraft(root.localStorage, snapshot, backup, user),
     canExportRestricted: user => ['sec', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
-    hasActiveWork: () => Boolean(typeof hasUnsaved === 'function' && hasUnsaved() || root.CourierFinance?.hasUnsaved?.() || root.CourierOffice?.hasUnsaved?.() || root.SigaDecisions?.hasUnsaved?.() || root.SigaResources?.hasUnsaved?.() || root.SigaAttendance?.hasUnsaved?.()),
+    hasActiveWork: () => Boolean(typeof hasUnsaved === 'function' && hasUnsaved() || root.CourierFinance?.hasUnsaved?.() || root.CourierOffice?.hasUnsaved?.() || root.SigaDecisions?.hasUnsaved?.() || root.SigaResources?.hasUnsaved?.() || root.SigaAttendance?.hasUnsaved?.() || root.SigaAccount?.hasUnsaved?.()),
     restoreRoute: (route, user) => {
       if (typeof V === 'undefined' || typeof render !== 'function') throw Error('L’espace de travail n’est pas prêt.');
       const screen = SERVICE_SCREENS.includes(route.screen) ? route.screen : 'list';
@@ -248,5 +248,5 @@
   root.PalatinRecovery = api;
   const restore = () => { api.restore().then(result => { if (!result.ok && result.message && typeof toast === 'function') toast(result.message); }); };
   Promise.resolve().then(restore);
-  document.addEventListener('submit', event => { if (event.target.id === 'lf') Promise.resolve().then(restore); });
+  root.addEventListener('siga:authenticated', () => Promise.resolve().then(restore));
 })(typeof window === 'object' ? window : globalThis);

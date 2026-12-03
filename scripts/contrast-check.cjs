@@ -96,10 +96,16 @@ async function audit(name, screenshot = false) {
   fs.writeFileSync(path.join(out, 'progress.json'), JSON.stringify({ name, states: results.length, failures: results.flatMap(x=>x.failures.map(y=>({state:x.name,...y}))) }, null, 2));
   if (screenshot) await shot(name);
 }
-async function signIn(id) {
+async function setInspectionTheme(theme) {
+  // Render the requested test theme without saving an account preference.
+  await evaluate(`(() => {const p=window.SigaAccountAuth?.getPreferences?.();if(p&&window.SigaAccountApplyPreferences)SigaAccountApplyPreferences({...p,theme:${JSON.stringify(theme)}});else CourierAppearance.setTheme(${JSON.stringify(theme)});})()`);
+  assert.equal(await evaluate(() => document.documentElement.dataset.theme),theme,'Inspection theme is active');
+}
+async function signIn(id,theme) {
   await evaluate(`(() => {if(U) document.querySelector('[data-act=logout]').click(); const user=USERS.find(x=>x.id===${JSON.stringify(id)});document.querySelector('#lu').value=user.u;document.querySelector('#lp').value=user.p;document.querySelector('#lf').requestSubmit();})()`);
   await waitFor(() => document.body.classList.contains('authenticated'), 'login ' + id);
   assert.equal(await evaluate(() => U.id), id);
+  if(theme)await setInspectionTheme(theme);
   assert.equal(await evaluate(() => SigaFeedback.getState().kind), 'success', 'Login result window');
   await audit('login-feedback-' + id + '-' + await evaluate(() => innerWidth + '-' + document.documentElement.dataset.theme));
   await evaluate(() => SigaFeedback.dismiss());
@@ -120,6 +126,69 @@ async function inspectNavigation(prefix, id) {
   await click('[data-nav-clear]');
   assert.equal(await evaluate(() => SigaNavigation.getState().keys.length),allowed.length);
   await click('[data-siga="courrier"]');
+}
+async function inspectAccount(prefix, id, allowed) {
+  // Only DOM checker examples: no credential change or preference save in this tour.
+  const before=await evaluate(() => localStorage.getItem(SigaAccountAuthModel.KEY));
+  await click('.workspace-topbar [data-settings-open]');
+  await waitFor(() => document.querySelector('#account-dialog')?.open,'account settings');
+  assert.equal(await evaluate(() => SigaAccount.getState().userId),id);
+  assert.equal(await evaluate(() => document.querySelector('#app').contains(document.querySelector('#account-dialog'))),false,'Secrets stay outside the business form');
+  const rect=await evaluate(() => {const r=document.querySelector('#account-dialog').getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,w:innerWidth,h:innerHeight};});
+  assert.ok(Math.abs(rect.x+rect.width/2-rect.w/2)<12 && Math.abs(rect.y+rect.height/2-rect.h/2)<12,'Account window is centered');
+  for (const tab of ['account','security','preferences','help']) {
+    await click('#account-dialog [role="tab"][data-account-tab="'+tab+'"]');
+    assert.equal(await evaluate(() => SigaAccount.getState().tab),tab);
+    await audit(prefix+'-'+id+'-account-'+tab,tab==='account');
+    if(tab==='security') {
+      await evaluate(() => {const f=document.querySelector('#account-new-password');f.value='court';f.dispatchEvent(new Event('input',{bubbles:true}));});
+      assert.equal(await evaluate(() => SigaAccountAuth.checkPassword(document.querySelector('#account-new-password').value).valid),false);
+      await audit(prefix+'-'+id+'-account-checker-invalid');
+      await evaluate(() => {const value='Des lanternes accompagnent la rivière paisible';for(const key of ['account-new-password','account-confirmation']){const f=document.getElementById(key);f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}));}});
+      assert.equal(await evaluate(() => SigaAccountAuth.checkPassword(document.querySelector('#account-new-password').value).valid),true);
+      assert.equal(await evaluate(() => document.querySelector('#account-password-match').dataset.match),'true');
+      await audit(prefix+'-'+id+'-account-checker-valid');
+      await click('#account-dialog [data-account-action="reveal"][data-account-target="account-new-password"]');
+      assert.deepEqual(await evaluate(() => {const f=document.querySelector('#account-new-password');return{type:f.type,sensitive:f.hasAttribute('data-sensitive')};}),{type:'text',sensitive:true});
+      const captures=await evaluate(() => JSON.stringify({account:SigaAccount.captureDraft(),correspondence:PalatinCorrespondence.captureDraft()}));
+      assert.equal(captures.includes('Des lanternes accompagnent'),false,'Revealed password never enters draft capture');
+      await audit(prefix+'-'+id+'-account-checker-revealed');
+      await evaluate(() => SigaAccount.clearSecrets());
+      assert.equal(await evaluate(() => SigaAccount.hasUnsaved()),false);
+    }
+    if(tab==='preferences') {
+      const choices=await evaluate(() => [...document.querySelector('#account-preferences-form [name="homeModule"]').options].map(option=>option.value));
+      assert.deepEqual(choices,allowed,'Account landing pages preserve module permissions');
+      assert.equal(await evaluate(() => document.querySelectorAll('#account-preferences-form [name="theme"] option').length),3);
+    }
+    if(tab==='help') {
+      await click('#account-dialog [data-account-action="diagnose"]');
+      await audit(prefix+'-'+id+'-account-diagnostics');
+    }
+  }
+  await evaluate(() => SigaAccount.close(true));
+  assert.equal(await evaluate(() => localStorage.getItem(SigaAccountAuthModel.KEY)),before,'Account tour does not save credentials or preferences');
+}
+async function inspectPriorities(name) {
+  await evaluate(() => {const f=document.querySelector('#hub-query');f.value='zzzintrouvable';f.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await evaluate(() => document.querySelectorAll('#hub-results .hub-item').length),0);
+  await audit(name+'-empty');
+  await evaluate(() => {const f=document.querySelector('#hub-query');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));});
+  for(const period of ['attention','today','week','all']) {
+    await evaluate(`(() => {const f=document.querySelector('[data-hub-filter="period"]');f.value=${JSON.stringify(period)};f.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await audit(name+'-'+period);
+  }
+}
+async function inspectGuides(name,id) {
+  await evaluate(() => document.querySelectorAll('#guides-root details').forEach(node=>node.open=true));
+  assert.ok(await evaluate(() => document.querySelectorAll('#guides-root details').length)>0,'Guides for the active role');
+  if(id==='agent1')assert.equal(await evaluate(() => document.querySelector('#guide-finances')!==null),false,'Agent guide does not expose the financial module');
+  if(id!=='sec1')assert.equal(await evaluate(() => document.querySelector('#guide-presences')!==null),false,'Attendance guide stays Secretariat only');
+  await audit(name+'-all-open');
+  await evaluate(() => {const f=document.querySelector('#hub-guide-query');f.value='zzzintrouvable';f.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await evaluate(() => document.querySelectorAll('#guides-root details').length),0);
+  await audit(name+'-empty');
+  await evaluate(() => {const f=document.querySelector('#hub-guide-query');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));});
 }
 function writeReport(error) {
   const unique = new Map();
@@ -312,7 +381,7 @@ async function main() {
     await evaluate(() => { document.querySelectorAll('details.siga-demo-accounts').forEach(x => x.open = true); });
     await audit(prefix + '-login-accounts');
     for (const id of ['agent1', 'cb1', 'cb2', 'sec1', 'dir']) {
-      await signIn(id);
+      await signIn(id,theme);
       if (id === 'agent1') {
         const selector = width > 1100 ? '.siga-sidebar [data-menu-toggle]' : '.workspace-topbar [data-menu-toggle]';
         await click(selector);
@@ -323,8 +392,9 @@ async function main() {
       }
       await inspectNavigation(prefix,id);
       const modules = await evaluate(() => sigaAvailableModules());
-      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources'],id==='sec1'?['attendance']:[]);
+      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources','pilotage','guides'],id==='sec1'?['attendance']:[]);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);
+      await inspectAccount(prefix,id,modules);
       for (const module of modules) {
         await click('[data-siga="' + module + '"]');
         const name = prefix + '-' + id + '-' + module;
@@ -344,6 +414,8 @@ async function main() {
         }
         if (module === 'personnel' && ['sec1', 'dir'].includes(id)) await inspectPersonnel(name, id);
         if (module === 'attendance') await inspectAttendance(name);
+        if (module === 'pilotage') await inspectPriorities(name);
+        if (module === 'guides') await inspectGuides(name,id);
         if (module === 'administration') {
           const tabs = await evaluate(() => [...document.querySelectorAll('[data-mx="admin-tab"]')].map(x => x.dataset.v));
           assert.equal(tabs.length, 5, 'Administration coverage');
@@ -380,27 +452,31 @@ async function main() {
             await click('#resources-dialog [data-res-action="print"]');
             await audit(name+'-handover-preview');
             await evaluate(() => {
-              window.__sigaOriginalOpen=window.open;window.__sigaResourcePopup=null;window.__sigaResourcePrint=null;
+              window.__sigaOriginalOpen=window.open;window.__sigaResourcePopup=null;
               window.open=function(...args){
                 const popup=window.__sigaOriginalOpen.apply(window,args);window.__sigaResourcePopup=popup;
-                if(popup)popup.print=()=>{
-                  const sheet=popup.document.querySelector('.resources-print-sheet'),seal=popup.__SIGA_DOCUMENT_SEAL__;
-                  window.__sigaResourcePrint={sheet:!!sheet,visibility:sheet&&popup.getComputedStyle(sheet).visibility,display:sheet&&popup.getComputedStyle(sheet).display,body:popup.getComputedStyle(popup.document.body).backgroundColor,ready:popup.__SIGA_PRINT_READY__===true,seal:seal?{type:seal.type,uuid:seal.uuid,oid:seal.oid,sha256:seal.sha256,token:seal.token}:null};
-                };
                 return popup;
               };
             });
             try {
               await click('#resources-dialog [data-res-action="print-now"]',true);
               assert.equal(await evaluate(() => !!window.__sigaResourcePopup),true,'Handover popup opened');
-              await waitFor(() => !!window.__sigaResourcePrint || window.__sigaResourcePopup?.__SIGA_DOCUMENT_ERROR__ === true || window.__sigaResourcePopup?.closed === true,'Handover sealed popup print ready');
-              const printed = await evaluate(() => window.__sigaResourcePrint);
-              assert.ok(printed?.sheet, 'Handover print requested');
-              assert.equal(printed.ready,true);assert.equal(printed.visibility,'visible');assert.notEqual(printed.display,'none');assert.equal(printed.body,'rgb(255, 255, 255)');
+              await waitFor(() => window.__sigaResourcePopup?.__SIGA_PRINT_READY__ === true || window.__sigaResourcePopup?.__SIGA_DOCUMENT_ERROR__ === true || window.__sigaResourcePopup?.closed === true,'Handover binary PDF ready');
+              const printed = await evaluate(() => {
+                const popup=window.__sigaResourcePopup;
+                if(!popup||popup.closed)return null;
+                const sheet=popup.document.querySelector('.resources-print-sheet'),paper=popup.document.querySelector('.siga-print-sheet'),seal=popup.__SIGA_DOCUMENT_SEAL__,bytes=popup.__SIGA_PDF_BYTES__;
+                const links=['download','open'].map(action=>{const link=popup.document.querySelector('[data-pdf-'+action+']');return{action,href:link?.href||'',enabled:!!link&&!link.hasAttribute('data-pdf-pending')&&link.getAttribute('aria-disabled')!=='true'&&link.disabled!==true};});
+                return{sheet:!!sheet,paper:!!paper,visibility:sheet&&popup.getComputedStyle(sheet).visibility,display:sheet&&popup.getComputedStyle(sheet).display,paperBackground:paper&&popup.getComputedStyle(paper).backgroundColor,ready:popup.__SIGA_PRINT_READY__===true,error:popup.__SIGA_DOCUMENT_ERROR__===true,blobType:popup.__SIGA_PDF_BLOB__?.type||'',byteLength:bytes?.length||0,prefix:bytes?Array.from(bytes.slice(0,5)):[],url:popup.__SIGA_PDF_URL__||'',links,seal:seal?{type:seal.type,uuid:seal.uuid,oid:seal.oid,sha256:seal.sha256,token:seal.token}:null};
+              });
+              assert.ok(printed?.sheet&&printed.paper, 'Handover document and A4 sheet exist');
+              assert.equal(printed.error,false,'Binary PDF composition succeeded');assert.equal(printed.ready,true);assert.equal(printed.visibility,'visible');assert.notEqual(printed.display,'none');assert.equal(printed.paperBackground,'rgb(255, 255, 255)');
+              assert.equal(printed.blobType,'application/pdf');assert.ok(printed.byteLength>1000,'Composed PDF has binary content');assert.deepEqual(printed.prefix,[37,80,68,70,45],'%PDF- signature');assert.match(printed.url,/^blob:/);
+              for(const link of printed.links){assert.equal(link.enabled,true,link.action+' PDF link enabled');assert.equal(link.href,printed.url,link.action+' opens the generated PDF');}
               assert.equal(printed.seal?.type,'handover');assert.match(printed.seal.oid,/^2\.25\.[0-9]{1,39}$/);assert.match(printed.seal.uuid,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);assert.match(printed.seal.sha256,/^[a-f0-9]{64}$/);
               const checked=await evaluate('SigaDocumentSeal.verifyToken('+JSON.stringify(printed.seal.token)+')');
-              assert.equal(checked.valid,true,'Handover popup carries a coherent signature');assert.equal(checked.oid,printed.seal.oid);
-            } finally { await evaluate(() => {window.open=window.__sigaOriginalOpen;if(window.__sigaResourcePopup&&!window.__sigaResourcePopup.closed)window.__sigaResourcePopup.close();delete window.__sigaOriginalOpen;delete window.__sigaResourcePopup;delete window.__sigaResourcePrint;}); }
+              assert.equal(checked.valid,true,'Handover popup carries a coherent signature');assert.equal(checked.oid,printed.seal.oid);assert.equal(checked.uuid,printed.seal.uuid);assert.equal(checked.sha256,printed.seal.sha256);
+            } finally { await evaluate(() => {window.open=window.__sigaOriginalOpen;if(window.__sigaResourcePopup&&!window.__sigaResourcePopup.closed)window.__sigaResourcePopup.close();delete window.__sigaOriginalOpen;delete window.__sigaResourcePopup;}); }
             await evaluate(() => SigaResources.close(true));
             await click('[data-res-action="view"][data-res-id="'+record+'"]');
           }
@@ -498,12 +574,19 @@ async function main() {
         await evaluate(() => document.querySelector('#pwa-help-dialog').close());
       }
     }
+    // The business tour above covers representative roles; account settings cover every account.
+    const otherAccounts=await evaluate(() => USERS.filter(user=>!['agent1','cb1','cb2','sec1','dir'].includes(user.id)&&sigaIsActiveUser(user)).map(user=>user.id));
+    for(const id of otherAccounts) {
+      await signIn(id,theme);
+      const allowed=await evaluate(() => sigaAvailableModules());
+      await inspectAccount(prefix,id,allowed);
+    }
     console.log('Inspected', prefix, results.length, 'states');
   }
   assert.equal(await evaluate(() => localStorage.getItem('siga_registry_v1')), registryBaseline, 'The inspection must not save business mutations');
   for (const width of widths) for (const theme of themes) for (const kind of ['success','error','warning','info']) {
     await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
-    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await setInspectionTheme(theme);
     assert.equal(await evaluate(`SigaFeedback.show({kind:'${kind}',title:'Résultat de l’opération',message:'Message de contrôle de lisibilité. Votre saisie et vos informations restent disponibles.',autoClose:false})`), true);
     assert.equal(await evaluate(() => document.querySelector('#siga-feedback-dialog')?.open), true);
     await audit(width + '-' + theme + '-feedback-' + kind, true);
@@ -514,7 +597,7 @@ async function main() {
   await evaluate(() => sigaLockRevokedSession());
   for (const width of widths) for (const theme of themes) {
     await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
-    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await setInspectionTheme(theme);
     await audit(width + '-' + theme + '-account-locked', true);
   }
   await evaluate(() => { const dialog=document.querySelector('#siga-account-dialog');dialog.close();dialog.remove(); });
@@ -528,7 +611,7 @@ async function main() {
   });
   for (const width of widths) for (const theme of themes) {
     await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
-    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await setInspectionTheme(theme);
     await audit(width + '-' + theme + '-mandatory-update', true);
     await evaluate(() => { document.querySelector('[data-pwa-update-message]').textContent='La protection des brouillons a échoué. Réessayez ou exportez votre saisie.';document.querySelector('[data-pwa-export]').hidden=false; });
     await audit(width + '-' + theme + '-mandatory-update-error');
