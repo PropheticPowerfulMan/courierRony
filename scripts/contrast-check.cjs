@@ -6,12 +6,61 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const { auditContrast } = require('./lib/contrast-audit.cjs');
 const { seedContrastFixtures } = require('./lib/contrast-fixtures.cjs');
+const { webcrypto } = require('node:crypto');
+const vm = require('node:vm');
+const { createSeal } = require('../assets/document-seal.js');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, '.preview', 'contrast');
 fs.mkdirSync(out, { recursive: true });
 let ws, session, context, sequence = 0, browser, server, profile;
 const pending = new Map(), errors = [], results = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function verificationFixtures() {
+  // Isolated Node identity: no browser IndexedDB and no application business record.
+  const qrContext = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/vendor/qrcodegen-v1.8.0.js'), 'utf8') + ';globalThis.qr=qrcodegen;', qrContext);
+  let identity = null, now = Date.now();
+  const seal = createSeal({ crypto:webcrypto, qrcodegen:qrContext.qr, clock:() => now, keyStore:{ read:async() => identity, add:async record => { identity = record; } } });
+  const input = { type:'presence', title:'Contrôle de lisibilité du sceau', reference:'CI-VERIFY', orientation:'landscape', body:'<p>Contrôle automatisé sans donnée de personnel.</p>' };
+  const valid = await seal.issue(input);
+  now += 24 * 60 * 60 * 1000;
+  const future = await seal.issue(input), invalid = Buffer.from(valid.token, 'base64url'); invalid[26] ^= 1;
+  return { valid, future, invalid:invalid.toString('base64url') };
+}
+async function inspectPublicVerifier(url, widths, themes) {
+  const fixtures = await verificationFixtures();
+  const observer = await call('Page.addScriptToEvaluateOnNewDocument', { source:"window.__SIGA_VERIFY_IDB_OPENS__=0;if(globalThis.IDBFactory)IDBFactory.prototype.open=function(){window.__SIGA_VERIFY_IDB_OPENS__++;throw Error('Le lecteur public ne doit pas ouvrir IndexedDB.');};" });
+  await evaluate(() => { window.__sigaContrastPreviousDocument = true; });
+  await call('Page.navigate', { url:new URL('verify.html',url).href+'#s='+fixtures.valid.token });
+  await waitFor(() => !window.__sigaContrastPreviousDocument && !!window.SigaVerifier && document.querySelector('#verify-form') && SigaVerifier.getState().state === 'valid', 'public document verifier');
+  await evaluate(() => document.fonts.ready.then(() => true));
+  assert.equal(await evaluate(() => document.querySelector('#verify-uuid').textContent.length),36,'QR fragment auto-verification');
+  for (const width of widths) for (const theme of themes) {
+    const prefix=width+'-'+theme+'-public-verifier';
+    await call('Emulation.setDeviceMetricsOverride', { width, height:1000, deviceScaleFactor:1, mobile:width<600 });
+    await evaluate(`CourierAppearance.setTheme('${theme}')`);
+    await evaluate(() => SigaVerifier.reset());
+    await audit(prefix+'-idle',true);
+    await inspectHover(prefix+'-theme-hover','#verify-theme');
+    assert.equal((await evaluate('SigaVerifier.run('+JSON.stringify(fixtures.valid.token)+')')).valid,true,'Signed fixture accepted');
+    assert.equal(await evaluate(() => document.querySelector('#verify-details').hidden),false);
+    await audit(prefix+'-valid',true);
+    await evaluate(`(() => {document.querySelector('.verify-compare').open=true;document.querySelector('#verify-known-hash').value=${JSON.stringify(fixtures.valid.sha256)};document.querySelector('#verify-compare-form').requestSubmit();})()`);
+    assert.equal(await evaluate(() => document.querySelector('#verify-comparison').dataset.match),'true');
+    await audit(prefix+'-known-hash-match');
+    await evaluate(() => { document.querySelector('#verify-known-hash').value='0'.repeat(64);document.querySelector('#verify-compare-form').requestSubmit(); });
+    assert.equal(await evaluate(() => document.querySelector('#verify-comparison').dataset.match),'false');
+    await audit(prefix+'-known-hash-mismatch');
+    assert.equal((await evaluate('SigaVerifier.run('+JSON.stringify(fixtures.invalid)+')')).valid,false,'Tampered fixture rejected');
+    assert.equal(await evaluate(() => document.querySelector('#verify-details').hidden),true);
+    await audit(prefix+'-invalid',true);
+    assert.equal((await evaluate('SigaVerifier.run('+JSON.stringify(fixtures.future.token)+')')).valid,true,'Future declared clock does not invalidate a coherent signature');
+    assert.equal(await evaluate(() => document.querySelector('#verify-time-warning').hidden),false);
+    await audit(prefix+'-future-clock',true);
+    assert.equal(await evaluate(() => window.__SIGA_VERIFY_IDB_OPENS__),0,'Public reader never opens the device key database');
+  }
+  await call('Page.removeScriptToEvaluateOnNewDocument', { identifier:observer.identifier });
+}
 function call(method, params = {}, sid = session) {
   return new Promise((resolve, reject) => {
     const id = ++sequence;
@@ -139,6 +188,43 @@ async function inspectPersonnel(name, id) {
   await audit(name + '-new-person');
   await click('[data-mx="staff-edit-cancel"]');
 }
+async function inspectAttendance(name) {
+  assert.ok(await evaluate(() => !!document.querySelector('#attendance-root')),'Attendance module mounted');
+  await evaluate(() => {
+    for(const [key,value] of [['scope','documentation'],['week','2026-11-02'],['month','2026-11']]) {
+      const input=document.querySelector('[data-att-filter="'+key+'"]');input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  });
+  for(const action of ['edit','rename','transmit']) {
+    await click('[data-att-action="'+action+'"]');
+    assert.ok(await evaluate(() => document.querySelector('#attendance-dialog')?.open && document.querySelector('#attendance-dialog').contains(document.activeElement)),action+' attendance dialog focus');
+    await audit(name+'-'+action);
+    await click('#attendance-dialog [data-att-action="close"]');
+  }
+  if(await evaluate(() => !document.querySelector('[data-att-action="receive-demo"]').disabled)) {
+    await click('[data-att-action="receive-demo"]');
+    await audit(name+'-receipt-confirmation');
+    await evaluate(() => document.querySelector('#attendance-form').requestSubmit());
+    assert.equal(await evaluate(() => SigaFeedback.getState().kind),'error');
+    await audit(name+'-receipt-validation');
+    await evaluate(() => SigaFeedback.dismiss());
+    await evaluate(() => { const input=document.querySelector('#attendance-form [name="confirm"]');input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#attendance-form').requestSubmit(); });
+    assert.equal(await evaluate(() => SigaFeedback.getState().kind),'success');
+    await evaluate(() => SigaFeedback.dismiss());
+  }
+  await audit(name+'-received-demo');
+  await click('[data-att-action="tab"][data-att-view="grid"]');
+  assert.ok(await evaluate(() => document.querySelectorAll('[data-att-mark]:not(:disabled)').length>0),'Received division unlocks marks');
+  await audit(name+'-monthly-grid');
+  await evaluate(() => document.querySelectorAll('#attendance-root .attendance-person details').forEach(node=>node.open=true));
+  await audit(name+'-monthly-person-details');
+  await click('[data-att-action="leave"]');
+  await audit(name+'-informative-leave');
+  await click('#attendance-dialog [data-att-action="close"]');
+  await click('[data-att-action="tab"][data-att-view="summary"]');
+  await audit(name+'-monthly-summary');
+  await click('[data-att-action="tab"][data-att-view="lists"]');
+}
 async function main() {
   let url = process.env.SIGA_QA_URL;
   if (!url) {
@@ -235,7 +321,7 @@ async function main() {
       }
       await inspectNavigation(prefix,id);
       const modules = await evaluate(() => sigaAvailableModules());
-      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources']);
+      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources'],id==='sec1'?['attendance']:[]);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);
       for (const module of modules) {
         await click('[data-siga="' + module + '"]');
@@ -255,6 +341,7 @@ async function main() {
           for (const tab of tabs) { await click('#app [data-tab="' + tab + '"]'); await audit(name + '-tab-' + tab); }
         }
         if (module === 'personnel' && ['sec1', 'dir'].includes(id)) await inspectPersonnel(name, id);
+        if (module === 'attendance') await inspectAttendance(name);
         if (module === 'administration') {
           const tabs = await evaluate(() => [...document.querySelectorAll('[data-mx="admin-tab"]')].map(x => x.dataset.v));
           assert.equal(tabs.length, 5, 'Administration coverage');
@@ -443,6 +530,7 @@ async function main() {
     await audit(width + '-' + theme + '-offline', true);
     await inspectHover(width + '-' + theme + '-offline-retry', 'main > a');
   }
+  await inspectPublicVerifier(url,widths,themes);
   const report = writeReport();
   console.log(JSON.stringify({ states: report.states, checked: report.checked, failures: report.failures, unresolved: report.unresolved.slice(0,20), errors }, null, 2));
   if (!process.env.SIGA_CONTRAST_REPORT_ONLY) { assert.deepEqual(report.failures, [], 'Insufficient contrast'); assert.deepEqual(report.unresolved, [], 'Unresolved painted backgrounds'); }

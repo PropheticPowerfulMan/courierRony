@@ -1,23 +1,33 @@
 {
-  "source": "DANTIC_SIGA_prototype_v9.html",
-  "sha256": "0b29e0cee54e07b4e42e84afd33a1202240aa1e6f952aed5a220969adff71956",
-  "bytes": 243078,
-  "integratedOn": "2026-12-02",
+  "source": "DANTIC_SIGA_prototype_v13.html",
+  "sha256": "b661a5e08c3e7c8ec37441632b1ad27102238ae01307a8a34fdedea91ef1393e",
+  "bytes": 336554,
+  "integratedOn": "2026-12-03",
   "runtime": [
     "assets/siga-core.js",
-    "assets/siga-base.css"
+    "assets/siga-base.css",
+    "assets/attendance-roster.js",
+    "assets/attendance-model.js",
+    "assets/attendance.js",
+    "assets/attendance.css"
   ],
+  "integration": "Incremental: attendance additions only; existing SIGA engine, design, services and data retained.",
   "changes": [
-    "Incremental v9 personnel transfers and logical withdrawal",
-    "History and local data preserved; concurrency and inactive profiles guarded",
-    "Absences module remains disabled",
-    "Finance restricted to Secretariat, Hierarchy and Director",
-    "Source Sans 3 and Plus Jakarta Sans local fonts",
-    "RDC watermark throughout light and dark modes",
-    "Carmine accents, finite button effects, reduced motion",
-    "Protected PWA updates and role-aware draft migration",
-    "Themed native horizontal and vertical scrollbars"
+    "115 attendance entries in four independent lists, original numbering preserved",
+    "Weekly lists, selected-week printing and local transmission receipts",
+    "Monthly pointage unlocked separately by division and received week",
+    "Secretariat-only access, validated persistence and protected PWA drafts",
+    "Existing Personnel dialogs, role restrictions, data and local service stores retained",
+    "Shared professional PDF stationery: RDC emblem letterhead and watermark, local static fonts, pagination",
+    "Non-letter reports: real QR, UUID-derived numeric OID, canonical SHA-256 and local-device P-256 signature with standalone public verifier",
+    "Absences module remains disabled"
   ],
-  "previousSource": "DANTIC_SIGA_prototype_v8.html",
-  "previousSha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f"
+  "previousSource": "DANTIC_SIGA_prototype_v9.html",
+  "previousSha256": "0b29e0cee54e07b4e42e84afd33a1202240aa1e6f952aed5a220969adff71956",
+  "previousSources": [
+    {
+      "source": "DANTIC_SIGA_prototype_v8.html",
+      "sha256": "3ad52f95dd9f30eea5f416febe6faa82f5253ffbcf02c65203dbb7f8911eeb6f"
+    }
+  ]
 }

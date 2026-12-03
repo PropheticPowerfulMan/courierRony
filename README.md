@@ -1,6 +1,6 @@
 # SIGA · DANTIC
 
-Système intégré de gestion administrative, fondé sur le prototype v8 et enrichi avec **DANTIC_SIGA_prototype_v9.html** fourni par l’utilisateur. La provenance et l’empreinte SHA-256 sont consignées dans `prototype-source.json`.
+Système intégré de gestion administrative, fondé sur les prototypes v8 et v9, puis enrichi des améliorations de **DANTIC_SIGA_prototype_v13.html** fourni par l’utilisateur. L’intégration v13 ajoute les présences et le pointage ; le moteur existant, les données, le design et les corrections antérieures sont conservés. La provenance et l’empreinte SHA-256 sont consignées dans `prototype-source.json`.
 
 Site : https://propheticpowerfulman.github.io/courierRony/
 
@@ -16,6 +16,7 @@ Le logiciel et les métadonnées du projet portent le nom **SIGA**. L’URL hist
 - Organisation du bureau : tâches, agenda, notes personnelles et annuaire.
 - Décisions et instructions : actions assignées au personnel, échéances et retards, progression, référence justificative et vérification, historique et exports selon le périmètre du profil.
 - Matériel et dotations : inventaire, détenteurs et lieux, prêts, retours, transferts, maintenance, incidents, vérification physique et fiche de remise de démonstration, sans accès financier supplémentaire pour les Agents.
+- Présences et pointage, réservés au Secrétariat : quatre listes hebdomadaires, corrections, impressions, bordereaux locaux de transmission, réceptions par division et synthèses mensuelles.
 - **Le module Absences est retiré de la navigation et de ses anciens onglets**, à la demande de l’utilisateur. Les modèles de congé, de disponibilité et leurs calculs restent présents.
 
 ## Présentation
@@ -26,9 +27,29 @@ La recherche intégrée au menu filtre les seules rubriques autorisées pour le 
 
 Les propositions de circuits sont chargées selon le modèle choisi ; les brouillons de réponses aux demandes de rapports sont repris sans doublon. L’impression de l’organigramme ouvre une vraie vue imprimable du personnel actif. Les saisies des frais et du bureau sont conservées en cas de conflit entre onglets ; une version périmée ou un registre financier corrompu ne peut plus écraser les données existantes.
 
-Interface entièrement revue : navigation latérale rétractable, accès rapide `Ctrl/Cmd K`, tableaux paginés, formulaires repliables, fenêtres de courrier centrées, clavier et focus contenus dans les dialogues. Thèmes graphite et clair adouci, surfaces de verre, chiffres colorés, ligne tricolore et emblème RDC en filigrane sur la connexion. Les barres de défilement horizontales et verticales des pages, tableaux, fenêtres et champs longs suivent les thèmes graphite/carmin, avec un contraste contrôlé et un mode de contraste forcé natif. Le filigrane RDC apparaît dans tous les espaces connectés et les fenêtres, dans les deux thèmes, avec un papier A4 opaque sans filigrane imprimé. Les accents carmin et effets de pression, vague et halo sur les boutons respectent la réduction des mouvements.
+Interface entièrement revue : navigation latérale rétractable, accès rapide `Ctrl/Cmd K`, tableaux paginés, formulaires repliables, fenêtres de courrier centrées, clavier et focus contenus dans les dialogues. Thèmes graphite et clair adouci, surfaces de verre, chiffres colorés, ligne tricolore et emblème RDC en filigrane sur la connexion. Les barres de défilement horizontales et verticales des pages, tableaux, fenêtres et champs longs suivent les thèmes graphite/carmin, avec un contraste contrôlé et un mode de contraste forcé natif. Le filigrane RDC apparaît dans tous les espaces connectés et les fenêtres, dans les deux thèmes. Les accents carmin et effets de pression, vague et halo sur les boutons respectent la réduction des mouvements.
+
+Les impressions PDF partagent une charte documentaire : emblème RDC dans l’en-tête répété et en filigrane discret, police Source Sans 3 statique embarquée, références, marges A4 et pagination. Les courriers, comptes rendus, organigrammes, calendriers, feuilles de présence, bilans de pointage et fiches de remise utilisent le même cadre. Les tableaux répètent leur en-tête, les lignes restent groupées et les grilles larges passent en paysage. L’impression attend le chargement des polices et des images. Les zones de signature manuscrite et les mentions de démonstration restent explicites.
+
+Les en-têtes répétés utilisent les [boîtes de marge d’impression de Chromium](https://developer.chrome.com/blog/print-margins) lorsque leur prise en charge est détectée. Un en-tête HTML est conservé en repli pour les autres moteurs. Le corps des documents reste dans le flux normal afin que les listes groupées puissent se paginer sans tableau englobant.
 
 Source Sans 3 pour les textes et Plus Jakarta Sans pour les titres sont hébergées localement avec leurs licences SIL OFL et leurs provenances dans `assets/fonts/v9-sources.txt`. L’impression utilise Source Sans 3 Regular/Bold statiques ; les signatures de démonstration gardent une écriture manuscrite. L’emblème est le fichier original fourni par l’utilisateur.
+
+## Identifiants et QR des documents hors courriers
+
+Les éditions de listes de présence, jeux de listes, bilans de pointage, organigrammes, calendriers et fiches de remise reçoivent un sceau technique. Les courriers et lettres restent exclus de ce nouveau mécanisme ; leur circuit et leur suivi existants sont conservés.
+
+Chaque édition reçoit un UUIDv4, suivant le format de la [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html), et sa représentation numérique `2.25.<UUID converti en entier décimal>` selon l’usage des UUID dans les OID décrit par [ITU-T X.667](https://www.itu.int/rec/T-REC-X.667). Ces identifiants ne constituent ni un agrément ni une certification par ces organismes.
+
+Le sceau associe le type du document, son UUID/OID, une date déclarée par l’appareil, une empreinte SHA-256 et la clé publique de l’appareil. La signature utilise ECDSA P-256 et SHA-256 via WebCrypto. L’empreinte porte sur une représentation canonique de l’édition SIGA — type, titre, référence, orientation et corps HTML — et non sur les octets du fichier PDF produit par le navigateur. Une modification de ce contenu canonique peut être contrôlée avec `verifyDocument` ; scanner le QR ne compare pas, à lui seul, le texte visible du PDF.
+
+La clé privée est conservée localement dans IndexedDB, sous l’identité propre à ce projet `courier-rony-siga-document-seal-v1`, et n’est pas incluse dans le QR ni dans les exports JSON métier. La clé publique est embarquée dans le jeton : la vérification ne consulte aucune clé privée. Cette clé est autodéclarée par l’appareil et n’est pas certifiée par une autorité. Une signature mathématiquement cohérente n’établit donc pas l’identité institutionnelle de l’émetteur et ne remplace pas une signature institutionnelle. Une anomalie d’horloge future est signalée distinctement de la validité cryptographique ; la date n’est pas un horodatage tiers.
+
+Le QR contient une URL de [vérification publique SIGA](https://propheticpowerfulman.github.io/courierRony/verify.html) avec un jeton dans le fragment `#s=…`. Ce jeton compact ne contient ni nom, ni matricule, ni contenu du document. La page fonctionne sans connexion à un compte, n’envoie pas le jeton à un serveur, ne permet aucun téléversement et affiche « Sceau technique cohérent » lorsque la signature et les métadonnées correspondent. Son empreinte de clé est affichée pour une comparaison indépendante. La page et son lecteur sont inclus dans le cache PWA après un chargement complet de SIGA.
+
+La génération QR locale utilise la version 1.8.0 de la bibliothèque de Project Nayuki, sous licence MIT, sans requête à un générateur externe. L’URL source exacte, l’empreinte SHA-256 et la licence conservée sont documentées dans [assets/vendor/NOTICE.md](assets/vendor/NOTICE.md).
+
+## Atlas des services
 
 L’**Atlas des services** associe à chaque rattachement reconnu une couleur, un symbole et un code court. Les familles regroupent les divisions ; les bureaux gardent leur propre repère. Le guide filtrable est accessible depuis le profil et les vues de personnel et d’organigramme. Les couleurs ne représentent ni grade, ni autorité, ni permission. Les personnes hors cadre restent distinctes, et un rattachement inconnu est signalé sans inventer de département. Les repères sont repris dans l’annuaire, les décisions et les dotations.
 
@@ -38,13 +59,17 @@ Le registre des décisions reprend le principe action–responsable–échéance
 
 ## Données et limites
 
+Le registre de présence comporte les 115 entrées intégrées au prototype v13 fourni : Documentation 33, Applications 36, Réseaux 34 et Secrétariat 12. Il reste distinct du répertoire Personnel de 113 entrées. Les numéros sources sont conservés, y compris l’absence du numéro 22 dans Applications ; aucune identité ni aucun compte n’est inventé. Le document PDF cité par le prototype n’ayant pas été fourni avec cette version, ces listes sont présentées comme des données du prototype, à vérifier sur la source institutionnelle.
+
+La réception est enregistrée pour la semaine et la division sélectionnées. La réception réelle s’ouvre le vendredi à 16 h, heure de Kinshasa ; la simulation porte explicitement la mention DÉMO. Seules les journées ouvrables des listes reçues sont éligibles au pointage : une semaine non reçue reste en attente. Après réception, une case non cochée est comptée comme absence selon le fonctionnement du prototype. Les jours de congé saisis sont informatifs et ne réduisent pas automatiquement les absences. Les bordereaux sont des traces locales ; ils n’envoient aucun message.
+
 Application statique de démonstration. Les noms et rattachements sont ceux du référentiel intégré au fichier fourni ; les opérations, identifiants de connexion, mots de passe, visas, signatures et paiements sont simulés. Ces identifiants ne sont pas des comptes institutionnels. L’emblème ne confère aucune valeur officielle.
 
 Les données restent dans ce navigateur, sans synchronisation ni serveur d’authentification. Ne saisir que des données de démonstration. Pour un usage administratif réel, il faut une API, des autorisations serveur, une base sauvegardée et une solution de signature adaptée.
 
 Les transferts et retraits sont transactionnels : un échec de stockage conserve la saisie, et une modification concurrente ne peut pas être écrasée par un ancien onglet. Les nouvelles fenêtres de transfert/retrait sont protégées lors des mises à jour.
 
-Les registres sont `siga_registry_v1`, `siga_finance_v1`, `siga_office_v1`, `siga_decisions_v1` et `siga_resources_v1`, avec une session `siga_user_v1`. Les données de Palatin restent intactes ; elles ne sont pas fusionnées automatiquement avec les nouvelles identités. Si elles existent, Administration → Sauvegarde propose leur export séparé, y compris les brouillons de l’ancienne version. Les sauvegardes JSON du prototype v8 peuvent être importées dans Administration après validation. Un échec d’écriture ne fait pas avancer le circuit ; les brouillons restent modifiables.
+Les registres sont `siga_registry_v1`, `siga_finance_v1`, `siga_office_v1`, `siga_decisions_v1`, `siga_resources_v1` et `siga_attendance_v1`, avec une session `siga_user_v1`. Le registre de présence est initialisé sans remplacer les autres registres. Les données de Palatin restent intactes ; elles ne sont pas fusionnées automatiquement avec les nouvelles identités. Si elles existent, Administration → Sauvegarde propose leur export séparé, y compris les brouillons de l’ancienne version. Les sauvegardes JSON du prototype v8 peuvent être importées dans Administration après validation. Un échec d’écriture ne fait pas avancer le circuit ; les brouillons restent modifiables.
 
 Les dates, durées, références, statuts, acteurs et sauvegardes sont contrôlés. Les lettres enrichies sont nettoyées ; les faux QR de la base ont été remplacés par un suivi local explicitement simulé. Les pièces sont limitées aux PDF, JPEG et PNG de 1,5 Mo ; les aperçus SVG d’exemple proviennent uniquement du générateur local.
 

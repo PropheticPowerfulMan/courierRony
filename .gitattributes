@@ -1,2 +1,3 @@
 * text=auto eol=lf
 *.jpg binary
+assets/vendor/qrcodegen-v1.8.0.js -whitespace

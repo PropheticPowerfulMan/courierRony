@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161b22">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="description" content="Lecture locale des métadonnées et du sceau technique d’une édition SIGA, sans connexion à un compte.">
+  <title>SIGA · Vérifier un sceau technique</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/siga-rdc.svg">
+  <script src="./assets/theme-init.js"></script>
+  <link rel="stylesheet" href="./assets/siga-fonts.css">
+  <link rel="stylesheet" href="./assets/siga-design.css">
+  <link rel="stylesheet" href="./assets/typography.css">
+  <link rel="stylesheet" href="./assets/siga-scrollbars.css">
+  <link rel="stylesheet" href="./assets/verify.css">
+  <script defer src="./assets/document-seal.js"></script>
+  <script defer src="./assets/verify.js"></script>
+</head>
+<body class="verify-page">
+  <a class="verify-skip" href="#verify-main">Aller à la vérification</a>
+  <div class="verify-shell">
+    <header class="verify-header">
+      <a class="verify-brand" href="./" aria-label="Ouvrir SIGA"><img src="./assets/emblem-rdc.jpg" alt="Emblème de la République démocratique du Congo" width="52" height="52"><span><strong>SIGA<span>.</span></strong><small>DANTIC · VÉRIFICATION</small></span></a>
+      <div class="verify-header-actions"><button type="button" class="verify-theme" id="verify-theme" aria-label="Changer le thème"><svg class="verify-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"></path></svg><svg class="verify-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg><span id="verify-theme-label">Apparence</span></button><a class="verify-back" href="./">Ouvrir SIGA <span aria-hidden="true">↗</span></a></div>
+    </header>
+    <main id="verify-main" tabindex="-1">
+      <section class="verify-intro"><p class="eyebrow">LECTURE PUBLIQUE · SANS CONNEXION À UN COMPTE</p><h1>Vérifier un sceau<br><em>technique.</em></h1><p>Contrôlez la cohérence des métadonnées signées d’une édition SIGA, directement dans ce navigateur.</p></section>
+      <div class="verify-workspace">
+        <section class="verify-input-card" aria-labelledby="verify-input-title"><div class="verify-card-heading"><span class="verify-step" aria-hidden="true">01</span><div><h2 id="verify-input-title">Le lien du document</h2><p>Le QR ouvre normalement cette page automatiquement.</p></div></div><form id="verify-form" novalidate><label for="verify-input">Coller le lien du QR ou son jeton</label><textarea id="verify-input" rows="3" maxlength="800" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="verify-input-help" placeholder="https://propheticpowerfulman.github.io/courierRony/verify.html#s=…"></textarea><p id="verify-input-help" class="verify-help">La lecture du sceau s’effectue localement. Aucun document à téléverser, aucun contenu du jeton envoyé à un serveur.</p><div class="verify-form-actions"><button type="submit" class="verify-submit" id="verify-submit"><span class="verify-spinner" id="verify-spinner" hidden aria-hidden="true"></span><span id="verify-submit-label">Vérifier le sceau</span></button><button type="button" class="verify-clear" id="verify-clear">Effacer</button></div></form></section>
+        <section class="verify-result-card" id="verify-result" data-state="idle" aria-labelledby="verify-result-title"><div class="verify-result-heading"><span class="verify-result-symbol" id="verify-result-symbol" aria-hidden="true">○</span><div><p class="verify-result-kicker" id="verify-result-kicker">LECTURE DU SCEAU</p><h2 id="verify-result-title">Un sceau à vérifier</h2></div></div><p class="verify-result-message" id="verify-result-message" role="status" aria-live="polite">Scannez un QR SIGA ou collez son lien pour afficher le résultat.</p><p id="verify-time-warning" class="verify-time-warning" role="status" hidden></p><div id="verify-details" hidden><dl class="verify-metadata"><div><dt>Type de document</dt><dd id="verify-type"></dd></div><div><dt>Date déclarée à l’émission · UTC</dt><dd id="verify-issued"></dd><p class="verify-field-help">Date déclarée par l’appareil émetteur, sans horodatage tiers.</p></div><div class="verify-wide"><dt>Identifiant du document · UUID</dt><dd><code id="verify-uuid"></code></dd></div><div class="verify-wide"><dt>Identifiant numérique · OID</dt><dd><code id="verify-oid"></code></dd></div><div class="verify-wide"><dt>Empreinte du contenu à l’édition · SHA-256</dt><dd><code id="verify-sha256"></code></dd></div><div class="verify-wide"><dt>Empreinte de la clé publique embarquée · SHA-256</dt><dd><code id="verify-key-fingerprint"></code></dd></div></dl><details class="verify-compare"><summary>Comparer une empreinte d’édition connue</summary><p>Utilisez une empreinte SIGA reçue par une source séparée. Ce contrôle ne calcule pas l’empreinte du fichier PDF.</p><form id="verify-compare-form" novalidate><label for="verify-known-hash">Empreinte SHA-256 · 64 caractères hexadécimaux</label><input id="verify-known-hash" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="verify-clear">Comparer</button><p id="verify-comparison" role="status" aria-live="polite"></p></form></details></div></section>
+      </div>
+      <aside class="verify-scope" aria-labelledby="verify-scope-title"><span class="verify-scope-icon" aria-hidden="true">i</span><div><h2 id="verify-scope-title">Ce que ce contrôle établit</h2><p>La clé publique est fournie par le document lui-même et n’est pas certifiée par une autorité. Un sceau cohérent indique que ses métadonnées correspondent à la signature de cette clé d’appareil.</p><p>Vérifier ce QR ne compare pas, à lui seul, le texte du PDF et ne remplace pas une signature institutionnelle ni la confirmation de son émetteur.</p></div></aside>
+    </main>
+    <footer class="verify-footer"><span>SIGA · DANTIC</span><span>Vérification locale du sceau technique · aucun compte requis</span></footer>
+  </div>
+</body>
+</html>

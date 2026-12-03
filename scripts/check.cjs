@@ -7,7 +7,11 @@ function requireAsset(asset) {
   const file = path.resolve(root, asset);
   if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) throw new Error('Ressource manquante : '+asset);
 }
-for (const [,asset] of html.matchAll(/(?:src|href)="\.\/([^"#]+)"/g)) requireAsset(asset);
+for (const page of [html, fs.readFileSync(path.join(root,'verify.html'),'utf8')]) {
+  for (const [,asset] of page.matchAll(/(?:src|href)="\.\/([^"#]+)"/g)) requireAsset(asset);
+  const linkedScripts=[...page.matchAll(/<script[^>]+src="\.\/([^"]+)"/g)].map(match=>fs.readFileSync(path.join(root,match[1]),'utf8'));
+  new vm.Script(linkedScripts.join('\n'),{filename:'page-scripts'});
+}
 for (const file of fs.readdirSync(path.join(root,'assets')).filter(file => file.endsWith('.js'))) new vm.Script(fs.readFileSync(path.join(root,'assets',file),'utf8'), {filename:file});
 for (const file of fs.readdirSync(path.join(root,'assets')).filter(file => file.endsWith('.css'))) {
   const css = fs.readFileSync(path.join(root,'assets',file),'utf8');

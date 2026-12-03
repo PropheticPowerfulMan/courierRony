@@ -1,12 +1,14 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-personnel-1';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-v13-seals-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
+const VERIFY_URL = new URL('verify.html', BASE_URL).href;
 const SHELL_FILES = [
   "index.html",
   "offline.html",
+  "verify.html",
   "manifest.webmanifest",
   "assets/siga-base.css",
   "assets/siga-design.css",
@@ -52,6 +54,17 @@ const SHELL_FILES = [
   "assets/navigation.js",
   "assets/personnel.css",
   "assets/personnel.js",
+  "assets/attendance.css",
+  "assets/attendance-roster.js",
+  "assets/attendance-model.js",
+  "assets/attendance.js",
+  "assets/print-kit.js",
+  "assets/print-documents.css",
+  "assets/print-emblem.svg",
+  "assets/document-seal.js",
+  "assets/vendor/qrcodegen-v1.8.0.js",
+  "assets/verify.css",
+  "assets/verify.js",
   "assets/fonts/v9-source-sans-3-latin.woff2",
   "assets/fonts/v9-source-sans-3-latin-ext.woff2",
   "assets/fonts/v9-plus-jakarta-sans-latin.woff2",
@@ -89,7 +102,7 @@ self.addEventListener('message', event => {
 function isAppNavigation(request, url) {
   const pathMatches = url.pathname === BASE_URL.pathname || url.href.split('?')[0] === INDEX_URL;
   const allowedQuery = [...url.searchParams.entries()].every(([key, value]) =>
-    (key === 'source' && ['courier-rony-pwa', 'courier-rony-shortcut'].includes(value)) || (key === 'section' && ['finance', 'office'].includes(value)));
+    (key === 'source' && ['courier-rony-pwa', 'courier-rony-shortcut'].includes(value)) || (key === 'section' && ['finance', 'office', 'attendance'].includes(value)));
   return request.mode === 'navigate' && pathMatches && allowedQuery;
 }
 
@@ -119,6 +132,9 @@ self.addEventListener('fetch', event => {
   if (url.origin !== BASE_URL.origin || !url.pathname.startsWith(BASE_URL.pathname)) return;
   if (isAppNavigation(request, url)) {
     event.respondWith(networkWithShellFallback(request, INDEX_URL, true));
+  } else if (request.mode === 'navigate' && url.pathname === new URL(VERIFY_URL).pathname && !url.search) {
+    // QR data stays in the fragment; the public reader also works with the cached shell.
+    event.respondWith(networkWithShellFallback(request, VERIFY_URL, true));
   } else if (!url.search && ALLOWED_ASSETS.has(url.href)) {
     event.respondWith(networkWithShellFallback(request, url.href, false));
   }

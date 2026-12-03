@@ -65,6 +65,88 @@ test('new module draft slots remain compatible with earlier SIGA update backups'
   const parsed = parse(JSON.stringify(value)); assert.ok(parsed);
   assert.equal(parsed.drafts.decisions, null); assert.equal(parsed.drafts.resources, null);
 });
+
+function attendanceFixture() {
+  const f = fixture(); f.data.user.role = 'sec'; f.data.route = { screen: 'attendance', tab: 0, id: null }; f.data.draft = null;
+  f.rawAttendance = { version: 1, userId: 'grace', context: { mode: 'person', id: 'applications-01' }, fields: { noms: '', mat: ' 12, ', note: 'Dernière ligne\n' }, baseline: '' };
+  f.modules.attendance = { captureDraft: () => f.rawAttendance, restoreDraft: value => { f.calls.push(['attendance', value]); return { ok: true }; } };
+  return f;
+}
+
+test('attendance recovery preserves raw Secretariat fields and restores them without a business write', async () => {
+  const f = attendanceFixture(); f.local.setItem('siga_attendance_v1', 'business register untouched'); const beforeWrites = f.local.writes;
+  assert.equal((await f.api.prepare()).ok, true);
+  const snapshot = parse(f.session.getItem(KEY)); assert.equal(snapshot.route.screen, 'attendance'); assert.deepEqual(snapshot.drafts.attendance, f.rawAttendance);
+  const result = await createRecovery(f.env).restore(); assert.equal(result.restored, true);
+  assert.deepEqual(f.calls.find(call => call[0] === 'attendance')[1], f.rawAttendance); assert.equal(f.session.getItem(KEY), null);
+  assert.equal(f.local.getItem('siga_attendance_v1'), 'business register untouched'); assert.equal(f.local.writes, beforeWrites);
+});
+
+test('attendance is an optional slot in earlier five-module update backups', async () => {
+  const f = fixture(); assert.equal((await f.api.prepare()).ok, true); const previous = JSON.parse(f.session.getItem(KEY)); delete previous.drafts.attendance;
+  assert.equal(Object.keys(previous.drafts).length, 5); f.session.setItem(KEY, JSON.stringify(previous));
+  assert.equal(parse(f.session.getItem(KEY)).drafts.attendance, null);
+  assert.equal((await createRecovery(f.env).restore()).restored, true); assert.equal(f.calls.filter(call => call[0] === 'office').length, 1);
+});
+
+test('attendance preparation refuses a missing editor instead of silently losing its pending input', async () => {
+  const f = attendanceFixture(); delete f.modules.attendance;
+  const result = await f.api.prepare(); assert.equal(result.ok, false); assert.match(result.message, /présences.*prêt/);
+  assert.equal(f.session.getItem(KEY), null); assert.equal(f.calls.length, 0); assert.equal(f.local.writes, 0);
+});
+
+test('attendance backup stays exportable while its editor is unavailable and retries only unfinished work', async () => {
+  const f = attendanceFixture(); f.modules.office.captureDraft = () => ({ version: 1, userId: 'grace', fields: { body: 'Note' } });
+  assert.equal((await f.api.prepare()).ok, true); const original = f.session.getItem(KEY); const module = f.modules.attendance; delete f.modules.attendance;
+  const recovering = createRecovery(f.env); assert.equal((await recovering.restore()).ok, false); assert.equal(f.session.getItem(KEY), original);
+  assert.equal(f.calls.filter(call => call[0] === 'office').length, 1); assert.equal(recovering.exportDrafts().ok, false, 'a missing active editor cannot be recaptured');
+  f.data.route.screen = 'list'; assert.equal(recovering.exportDrafts().ok, true);
+  assert.deepEqual(JSON.parse(f.downloads.at(-1).value).pending.drafts.attendance, f.rawAttendance);
+  f.modules.attendance = module; assert.equal((await recovering.restore()).restored, true);
+  assert.equal(f.calls.filter(call => call[0] === 'office').length, 1); assert.equal(f.calls.filter(call => call[0] === 'attendance').length, 1); assert.equal(f.session.getItem(KEY), null);
+});
+
+test('revoked attendance access preserves the original backup, redacts exports and never archives it as finance', async () => {
+  for (const revoke of [f => { f.data.user.role = 'agent'; }, f => { f.data.user.role = 'hier'; }, f => { f.data.user.role = 'dir'; }, f => { f.data.user.active = false; }, f => { f.env.canRestoreDraft = kind => kind !== 'attendance'; }]) {
+    const f = attendanceFixture(); await f.api.prepare(); const original = f.session.getItem(KEY); let archives = 0, captures = 0;
+    f.env.archiveRestrictedDraft = () => { archives++; return { ok: true }; }; f.modules.attendance.captureDraft = () => { captures++; return f.rawAttendance; }; revoke(f);
+    const recovering = createRecovery(f.env), result = await recovering.restore(); assert.equal(result.ok, false); assert.match(result.message, /Secrétariat actif/);
+    assert.equal(f.session.getItem(KEY), original); assert.equal(recovering.hasBackup(), true); assert.equal(f.calls.length, 0); assert.equal(archives, 0);
+    assert.equal(recovering.exportDrafts().ok, true); assert.doesNotMatch(f.downloads.at(-1).value, /applications-01|Dernière ligne|12,/); assert.equal(captures, 0);
+    f.data.user.role = 'sec'; f.data.user.active = true; delete f.env.canRestoreDraft;
+    assert.equal((await recovering.restore()).restored, true); assert.equal(f.calls.filter(call => call[0] === 'attendance').length, 1); assert.equal(f.session.getItem(KEY), null);
+  }
+});
+
+async function browserAttendanceRecovery(role = 'sec', active = true) {
+  const session = storage(), local = storage(), state = { active, dirty: false, captures: 0, restores: 0, renders: 0 };
+  const context = { console, document: { addEventListener() {} }, sessionStorage: session, localStorage: local,
+    U: { id: 'sec1', role }, V: { screen: 'attendance', tab: 0, id: null }, SIGA_MOD: 'attendance',
+    sigaIsActiveUser: () => state.active, render() { state.renders++; },
+    SigaAttendance: { hasUnsaved: () => state.dirty,
+      captureDraft() { state.captures++; return { version: 1, userId: 'sec1', fields: { note: '  Note brute\n' } }; },
+      restoreDraft(value) { state.restores++; state.restored = value; return { ok: true }; }
+    } };
+  context.window = context; vm.createContext(context); vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/recovery.js'), 'utf8'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  return { context, state, session, local, api: context.PalatinRecovery };
+}
+
+test('browser attendance adapter restores its route and respects active work without a registry write', async () => {
+  const f = await browserAttendanceRecovery(); assert.equal((await f.api.prepare()).ok, true); assert.equal(f.state.captures, 1);
+  f.state.dirty = true; assert.equal((await f.api.restore()).ok, false); assert.equal(f.state.restores, 0); assert.ok(f.session.getItem(KEY));
+  f.state.dirty = false; assert.equal((await f.api.restore()).restored, true);
+  assert.equal(f.context.V.screen, 'attendance'); assert.equal(f.context.SIGA_MOD, 'attendance'); assert.equal(f.state.restores, 1);
+  assert.equal(f.state.restored.fields.note, '  Note brute\n'); assert.equal(f.local.writes, 0);
+});
+
+test('browser attendance adapter never captures or opens attendance for another role or inactive Secretariat', async () => {
+  for (const [role, active] of [['agent', true], ['hier', true], ['dir', true], ['sec', false]]) {
+    const f = await browserAttendanceRecovery(role, active); assert.equal((await f.api.prepare()).ok, true);
+    assert.equal(parse(f.session.getItem(KEY)).drafts.attendance, null); assert.equal(f.state.captures, 0);
+    assert.equal((await f.api.restore()).restored, true); assert.equal(f.state.restores, 0); assert.equal(f.context.V.screen, 'list'); assert.equal(f.context.SIGA_MOD, 'courrier'); assert.equal(f.local.writes, 0);
+  }
+});
 test('reload restores exactly once for the same account, without a model commit', async () => {
   const f = fixture(); await f.api.prepare();
   const reloaded = createRecovery(f.env);

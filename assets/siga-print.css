@@ -1,5 +1,7 @@
 /* Un courrier ouvert doit se paginer dans le flux A4, sans le cadre fixe de sa fenêtre. */
 @media print {
+  @page { size:A4 portrait; margin:12mm 17mm 16mm; }
+  #correspondence-dialog[open] .siga-native-print-frame .siga-document-watermark img { opacity:.055!important; filter:grayscale(1)!important; }
   #correspondence-dialog[open],
   #correspondence-dialog[open] * {
     animation: none !important;

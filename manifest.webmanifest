@@ -2,7 +2,7 @@
   "id": "/courierRony/",
   "name": "SIGA — Gestion administrative",
   "short_name": "SIGA",
-  "description": "Le bureau administratif DANTIC : courriers, frais de fonctionnement, tâches et agenda.",
+  "description": "Le bureau administratif DANTIC : courriers, frais, tâches, présences et pointage.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./?source=courier-rony-pwa",
@@ -42,6 +42,12 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "Présences et pointage",
+      "short_name": "Présences",
+      "url": "./?source=courier-rony-shortcut&section=attendance",
+      "description": "Listes et pointage du Secrétariat, selon les droits du profil."
+    },
     {
       "name": "Frais de fonctionnement",
       "short_name": "Fonctionnement",

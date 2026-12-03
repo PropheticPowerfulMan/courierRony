@@ -62,6 +62,20 @@ test('a waiting update activates only after an explicit message from this app sc
  w.listeners.message({data:type,source:{url:'https://example.github.io/courierRony/?source=courier-rony-pwa'}});assert.equal(w.skipped,1);
 });
 
+test('all declared PWA shortcuts including attendance keep their scoped offline launch fallback',async()=>{
+ const base='https://example.github.io/courierRony/',manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
+ assert.ok(manifest.shortcuts.some(shortcut=>new URL(shortcut.url,base).searchParams.get('section')==='attendance'));
+ const w=worker({online:false,cached:{[base+'index.html']:new Response('cached app')}});
+ for(const shortcut of manifest.shortcuts){const url=new URL(shortcut.url,base);assert.ok(url.href.startsWith(base));assert.equal(await(await dispatchFetch(w,request(url.href,'navigate'))).text(),'cached app',shortcut.name);}
+ for(const suffix of ['?section=attendance&token=private','?section=absences','?section=unknown'])assert.equal(await dispatchFetch(w,request(base+suffix,'navigate')),null);
+});
+
+test('the public QR reader has its own offline document and never falls back to a signed-in dashboard',async()=>{
+ const base='https://example.github.io/courierRony/',w=worker({online:false,cached:{[base+'index.html']:new Response('cached dashboard'),[base+'verify.html']:new Response('cached public reader')}});
+ assert.equal(await(await dispatchFetch(w,request(base+'verify.html#s=TOKEN','navigate'))).text(),'cached public reader');
+ assert.equal(await dispatchFetch(w,request(base+'verify.html?token=private','navigate')),null);
+});
+
 function pwaUI(options={}) {
  const events={},docEvents={},swEvents={},registrationEvents={},messages=[],notices=[],log=[],elements=new Map(),timers=new Map();let nextTimer=0;
  const flags={unsaved:false,dialog:false,reloads:0,reloadAuthorized:false,prompts:0,prepareCalls:0,updateCalls:0,draft:'premier brouillon',backups:[],now:Date.UTC(2026,10,30,12)};

@@ -62,7 +62,7 @@
 
   /* Les fenêtres natives vivent dans le top layer : chacune a son propre sceau.
      L'aperçu .paper masque naturellement celui du courrier avec son fond blanc. */
-  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog),
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog, .attendance-dialog),
   body.authenticated #modal .mod {
     isolation: isolate;
   }
@@ -71,7 +71,7 @@
     position: relative;
   }
 
-  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog)::before,
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog, .attendance-dialog)::before,
   body.authenticated #modal .mod::before {
     content: "";
     position: absolute;
@@ -125,7 +125,7 @@
    d'impression du courrier et de l'option « graphiques d'arrière-plan ». */
 @media print {
   body.authenticated #app.siga-workspace::before,
-  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog)::before,
+  body.authenticated :is(.correspondence-dialog, .finance-dialog, .office-dialog, .decisions-dialog, .resources-dialog, .siga-personnel-dialog, .attendance-dialog)::before,
   body.authenticated #modal .mod::before {
     content: none !important;
     display: none !important;

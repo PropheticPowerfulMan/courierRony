@@ -1,0 +1,49 @@
+/* Print-only institutional stationery, shared by letters and every report. */
+@font-face{font-family:SIGADocument;src:url('./fonts/v9-source-sans-3-400.ttf') format('truetype');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:SIGADocument;src:url('./fonts/v9-source-sans-3-700.ttf') format('truetype');font-weight:700;font-style:normal;font-display:block}
+@page{size:A4 portrait;margin:12mm 17mm 16mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt SIGADocument,Arial,sans-serif;color:#556172}}
+.siga-document{margin:0;background:#fff;color:#1c2938;font:10.5pt/1.45 SIGADocument,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.siga-document *{box-sizing:border-box}
+.siga-document-letterhead{position:relative;min-height:23mm;display:flex;align-items:center;gap:5mm;border-bottom:1.2pt solid #25364b;padding:0 0 3mm;color:#1c2938;background:#fff;font-family:SIGADocument,Arial,sans-serif;z-index:2}
+.siga-document-letterhead::after{content:"";position:absolute;left:0;right:0;bottom:-1.8mm;height:.6mm;background:linear-gradient(90deg,#426e98 0 33.33%,#b69b55 33.33% 66.66%,#a04d5c 66.66%)}
+.siga-document-letterhead>img{width:20mm;height:20mm;object-fit:contain;flex-shrink:0}
+.siga-document-letterhead>div{flex:1;min-width:0}
+.siga-document-letterhead strong{display:block;font-size:10pt;letter-spacing:.35pt;line-height:1.4}
+.siga-document-letterhead span{display:block;font-size:7.5pt;line-height:1.5;margin-top:1mm}
+.siga-document-letterhead b{display:block;font-size:11pt;letter-spacing:1.6pt;line-height:1.4;margin-top:1mm}
+.siga-document-letterhead>small{font:700 7pt/1.5 SIGADocument,Arial,sans-serif;text-align:right;color:#526173;max-width:34mm}
+.siga-document-qr{display:block;flex:0 0 32mm;width:32mm;text-align:center;text-decoration:none;color:#536172}
+.siga-document-qr img{display:block;width:32mm;height:32mm}
+.siga-document-qr span{font:700 6pt/1.1 SIGADocument,Arial,sans-serif;letter-spacing:.3pt}
+.siga-document-watermark{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:-1}
+.siga-document-watermark img{width:115mm;height:115mm;object-fit:contain;opacity:.055;filter:grayscale(1)}
+.siga-document-footer{display:flex;justify-content:space-between;gap:6mm;border-top:.5pt solid #bbc4cf;padding-top:2.5mm;font:7.5pt/1.4 SIGADocument,Arial,sans-serif;color:#536172;background:#fff}
+.siga-document-footer>span:last-child{text-align:right}
+.siga-document-footer>span:first-child{white-space:pre-line;overflow-wrap:anywhere;font-size:7pt;font-variant-ligatures:none;font-feature-settings:'liga' 0}
+.siga-letter section{margin-bottom:8px!important}
+.siga-letter section>h3{margin-top:3mm;margin-bottom:1.5mm}
+.siga-letter section>div[style*="line-height"]{line-height:1.25!important}
+.siga-letter div:has(>#visaslot){break-inside:avoid;page-break-inside:avoid}
+.siga-document-content{position:relative;z-index:0}
+.siga-document-kicker{font-size:8pt;letter-spacing:1.3pt;font-weight:700;color:#8b4b58;margin:0 0 2mm;text-transform:uppercase}
+.siga-document-title{display:flex;align-items:flex-end;justify-content:space-between;gap:8mm;margin:0 0 4mm;padding-bottom:4mm;border-bottom:.5pt solid #c4cdd5;break-inside:avoid;break-after:avoid}
+.siga-document-title h1{font-size:22pt;line-height:1.15;font-weight:700;margin:0;color:#1b2c41;letter-spacing:-.5pt}
+.siga-document-title>span{font-size:8.5pt;font-weight:700;color:#526173;text-align:right;overflow-wrap:anywhere;max-width:60mm}
+.siga-document-subtitle{font-size:10pt;color:#536172;margin:0 0 6mm;line-height:1.5;break-after:avoid}
+.siga-document h2{font-size:14pt;line-height:1.3;margin:6mm 0 3mm;color:#243951;break-after:avoid}
+.siga-document h3{font-size:11pt;line-height:1.4;margin:4mm 0 2mm;color:#243951;break-after:avoid}
+.siga-document p{orphans:3;widows:3}
+.siga-document table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:3mm 0 5mm}
+.siga-document th,.siga-document td{border:.5pt solid #b9c4cf;padding:2.3mm 2.5mm;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+.siga-document thead{display:table-header-group}
+.siga-document thead th{background:#edf1f4;color:#263a51;font-size:9pt;font-weight:700}
+.siga-document tbody tr{break-inside:avoid}
+.siga-document ul,.siga-document ol{padding-left:5mm}
+.siga-document li{margin:1.5mm 0;break-inside:avoid}
+.siga-document .sg{font-family:'Segoe Script','Brush Script MT',cursive;font-size:17pt}
+.siga-document small{font-size:8.5pt}
+.siga-document .print-page{break-after:page}
+.siga-document .print-page:last-child{break-after:auto}
+@media screen{.siga-document{max-width:265mm;margin:12mm auto 16mm;padding:0 12mm}.siga-document-watermark{z-index:-1}.siga-native-print-frame>.siga-document-watermark,.siga-native-print-frame>.siga-document-letterhead,.siga-native-print-frame>.siga-document-footer{display:none}}
+@media print{.siga-document,.siga-document-content{background:transparent}.siga-native-print-frame .siga-document-letterhead,.siga-native-print-frame .siga-document-footer{display:flex!important}.siga-native-print-frame .siga-document-watermark{display:flex!important;z-index:0!important}.siga-native-print-frame .siga-document-watermark img{opacity:.055!important;filter:grayscale(1)!important}}
+@media print{html.siga-margin-brand .siga-document-letterhead,html.siga-margin-brand .siga-document-footer{display:none!important}}

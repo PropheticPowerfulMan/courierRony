@@ -71,6 +71,21 @@ test('personnel organigram print prepares the active roster for printing and res
  assert.match(context.document.querySelector('#toast').textContent,/fenêtre d’impression/);
 });
 
+test('organigram and selected annual calendar use the shared institutional print kit',()=>{
+ const{run,context,nodes}=setup(),calls=[];context.SigaPrint={open(options){calls.push(options);return{document:{}}}};nodes['#siga-year']={value:'2032'};
+ run("U=USERS.find(u=>u.role==='sec');sigaPrintOrganigramme();DB.chomes.push({date:'2032-05-03',reason:'Jour test <script>'});sigaAnnualPrint()");
+ assert.equal(calls.length,2);assert.equal(calls[0].orientation,'portrait');assert.equal((calls[0].body.match(/<li>/g)||[]).length,113);assert.match(calls[0].subtitle,/113 personnes actives/);assert.match(calls[0].footer,/Démonstration/);
+ const calendar=calls[1];assert.equal(calendar.orientation,'landscape');assert.match(calendar.title,/2032/);assert.match(calendar.reference,/2032/);const months=calendar.body.match(/<section class="calendar-month">[\s\S]*?<\/section>/g);assert.equal(months.length,12);assert.equal((calendar.body.match(/<td /g)||[]).length,504);assert.match(months[1],/>29</);assert.doesNotMatch(months[1],/>30</);assert.match(calendar.body,/Jour test &lt;script&gt;/);assert.match(calendar.footer,/Démonstration/);
+ run('U=USERS[0];sigaPrintOrganigramme();sigaAnnualPrint()');assert.equal(calls.length,2);
+ nodes['#siga-year'].value='2032.5';run("U=USERS.find(u=>u.role==='dir');sigaAnnualPrint()");assert.equal(calls.length,2);assert.match(nodes['#toast'].textContent,/année entière/);
+ context.SigaPrint.open=()=>null;nodes['#siga-year'].value='2032';assert.equal(run('sigaPrintOrganigramme()'),false);assert.match(nodes['#toast'].textContent,/fenêtre d’impression/);assert.equal(run('sigaAnnualPrint()'),false);assert.match(nodes['#toast'].textContent,/fenêtre d’impression/);
+});
+
+test('annual calendar fallback remains printable with all twelve months',()=>{
+ const{run,context,nodes}=setup();let markup='',opened=0;context.window={open(){opened++;return{document:{write(value){markup=value},close(){}}}}};nodes['#siga-year']={value:'2032'};
+ assert.equal(run("U=USERS.find(u=>u.role==='sec');sigaAnnualPrint()"),true);assert.equal(opened,1);assert.match(markup,/A4 landscape/);assert.match(markup,/window.print/);assert.equal((markup.match(/<section class="calendar-month">/g)||[]).length,12);
+});
+
 test('requested report resumes its draft or returned response without creating duplicates',()=>{
  const{run}=setup();run("U=USERS[0];buildForm=()=>{};fillPaper=()=>{};DB.reportRequests.push({id:1,recipientIds:[U.id],title:'Rapport test',status:'open'});startReportAnswer(1);E.v.constats='Travail déjà rédigé';sigaAutoSaveDraft();var firstId=E.id;var count=DB.list.length;V.screen='list';startReportAnswer(1)");
  assert.equal(run('E.id===firstId'),true);assert.equal(run('V.screen'),'edit');assert.equal(run('V.id===firstId'),true);assert.equal(run('E.v.constats'),'Travail déjà rédigé');assert.equal(run('DB.list.length===count'),true);
