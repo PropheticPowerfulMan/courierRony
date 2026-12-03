@@ -45,6 +45,26 @@ test('prepare twice stores the latest incomplete draft and excludes credentials'
   assert.equal(value.sequence, 2); assert.doesNotMatch(raw, /secret-credential|"pin"|"password"/);
   assert.equal(f.calls.length, 0);
 });
+
+for (const screen of ['decisions', 'resources']) test(screen + ': update recovery preserves raw work and restores without a business write', async () => {
+  const f = fixture(); f.data.route = { screen, tab: 0, id: null }; f.data.draft = null;
+  const rawDraft = { version: 1, userId: 'grace', fields: { title: 'Saisie non terminée', note: 'Dernière ligne\n', date: '' } };
+  f.modules[screen] = { captureDraft: () => rawDraft, restoreDraft: draft => { f.calls.push([screen, draft]); return { ok: true }; } };
+  assert.equal((await f.api.prepare()).ok, true);
+  const snapshot = parse(f.session.getItem(KEY)); assert.equal(snapshot.route.screen, screen);
+  assert.deepEqual(snapshot.drafts[screen], rawDraft);
+  const reloaded = createRecovery(f.env); assert.equal((await reloaded.restore()).restored, true);
+  assert.equal(f.calls.filter(call => call[0] === screen).length, 1);
+  assert.deepEqual(f.calls.find(call => call[0] === screen)[1], rawDraft);
+  assert.equal(f.session.getItem(KEY), null);
+});
+
+test('new module draft slots remain compatible with earlier SIGA update backups', async () => {
+  const f = fixture(); await f.api.prepare(); const value = JSON.parse(f.session.getItem(KEY));
+  delete value.drafts.decisions; delete value.drafts.resources;
+  const parsed = parse(JSON.stringify(value)); assert.ok(parsed);
+  assert.equal(parsed.drafts.decisions, null); assert.equal(parsed.drafts.resources, null);
+});
 test('reload restores exactly once for the same account, without a model commit', async () => {
   const f = fixture(); await f.api.prepare();
   const reloaded = createRecovery(f.env);

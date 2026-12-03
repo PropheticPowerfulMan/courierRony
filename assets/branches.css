@@ -1,0 +1,60 @@
+/* Atlas: local color pairs always travel together; no rank is encoded by color. */
+@media screen {
+  [data-branch-id] { --branch-ink: var(--branch-light, #56616e); --branch-soft: var(--branch-light-soft, #e9ecee); }
+  html[data-theme="dark"] [data-branch-id] { --branch-ink: var(--branch-dark, #bec9d5); --branch-soft: var(--branch-dark-soft, #2a3038); }
+  .branch-badge { display:inline-flex; align-items:center; gap:7px; max-width:100%; vertical-align:middle; margin-top:5px; padding:5px 8px 5px 5px; border:1px solid color-mix(in srgb,var(--branch-ink) 28%,var(--branch-soft)); border-radius:8px; color:var(--branch-ink); background:var(--branch-soft); line-height:1.35; }
+  .branch-mark { display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px; border-radius:6px; color:var(--branch-ink); background:var(--branch-soft); }
+  .branch-mark svg { width:18px; height:18px; }
+  .branch-badge-copy { display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-width:0; }
+  .branch-code { color:var(--branch-ink); font-size:11px; font-weight:750; letter-spacing:.35px; white-space:nowrap; }
+  .branch-label { color:var(--branch-ink); font-size:12px; font-weight:550; overflow-wrap:anywhere; }
+  .branch-badge-compact { padding:3px 7px 3px 3px; border-radius:7px; }
+  .branch-badge-compact .branch-mark { width:21px; height:21px; flex-basis:21px; }
+  .branch-badge-compact .branch-mark svg { width:15px; height:15px; }
+  .branch-label-sr { position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; padding:0!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+  .branch-person { border-inline-start:3px solid var(--branch-ink); padding-inline-start:9px; }
+  .siga-profile-branch { display:block; max-width:100%; margin:4px 0 0; padding:0; border:0; background:transparent; text-align:left; cursor:pointer; }
+  .siga-profile-branch .branch-badge { margin-top:0; }
+  .branch-guide-trigger { flex-shrink:0; }
+  .branch-staff-row > td:first-child { border-inline-start:3px solid var(--branch-ink); }
+  .branch-panel { border-top-color:var(--branch-ink)!important; box-shadow:inset 0 2px 0 var(--branch-ink),var(--shadow); }
+  .branch-panel .branch-badge { margin-bottom:5px; }
+  .branch-panel .office-contact-avatar, .branch-profile .siga-avatar { background:var(--branch-soft); color:var(--branch-ink); }
+  .branch-atlas-dialog { width:min(960px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); padding:0; margin:auto; border:1px solid var(--line); border-radius:19px; background:var(--surface); color:var(--ink); overflow:auto; box-shadow:var(--shadow-pop); }
+  .branch-atlas-dialog::backdrop { background:#080c1599; backdrop-filter:blur(7px); }
+  .branch-atlas-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:26px 28px 20px; border-bottom:1px solid var(--line); background:var(--surface); }
+  .branch-atlas-header h2 { margin:0; font-size:clamp(24px,3vw,32px); letter-spacing:-1px; }
+  .branch-atlas-header h2 > span { color:var(--red); }
+  .branch-atlas-header p:not(.branch-atlas-eyebrow) { max-width:600px; margin:9px 0 0; color:var(--mut); font-size:14px; line-height:1.6; }
+  .branch-atlas-header .icon-button { flex:0 0 42px; font-size:26px; min-width:42px; width:42px; }
+  .branch-atlas-eyebrow { margin:0 0 9px; color:var(--mut); font-size:12px; letter-spacing:1.3px; font-weight:650; }
+  .branch-atlas-tools { position:sticky; top:0; z-index:2; display:flex; align-items:flex-end; gap:18px; padding:15px 28px; background:var(--surface-raised); border-bottom:1px solid var(--line); }
+  .branch-atlas-tools label { flex:1; margin:0; font-size:13px; }
+  .branch-atlas-tools input { margin-top:5px; background:var(--surface); }
+  .branch-atlas-result { flex:0 0 auto; margin:0 0 9px; color:var(--mut); font-size:13px; white-space:nowrap; }
+  .branch-atlas-body { padding:20px 28px 28px; }
+  .branch-atlas-note { margin:0 0 20px; padding:13px 15px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); color:var(--mut); font-size:13px; line-height:1.75; }
+  .branch-atlas-note b { color:var(--ink); }
+  .branch-atlas-family { margin:0 0 13px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .branch-atlas-family > summary { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px; cursor:pointer; list-style:none; color:var(--ink); }
+  .branch-atlas-family > summary::-webkit-details-marker { display:none; }
+  .branch-atlas-family > summary > span:first-child { display:flex; align-items:center; gap:12px; min-width:0; }
+  .branch-atlas-family > summary svg { width:26px; height:26px; color:var(--blue-text); flex:0 0 26px; }
+  .branch-atlas-family > summary b { display:block; font-size:15px; font-weight:650; }
+  .branch-atlas-family > summary small { display:block; margin-top:4px; color:var(--mut); font-size:12px; line-height:1.5; }
+  .branch-atlas-family > summary::after { content:"+"; color:var(--mut); font-size:22px; }
+  .branch-atlas-family[open] > summary::after { content:"−"; }
+  .branch-atlas-count { margin-left:auto; color:var(--mut); font-size:12px; white-space:nowrap; }
+  .branch-atlas-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 13px 13px; }
+  .branch-atlas-card { display:flex; align-items:flex-start; gap:12px; min-width:0; padding:15px 13px; border:1px solid color-mix(in srgb,var(--branch-ink) 32%,var(--line)); border-inline-start:3px solid var(--branch-ink); border-radius:10px; background:var(--surface); }
+  .branch-atlas-symbol { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border:1px solid color-mix(in srgb,var(--branch-ink) 25%,var(--branch-soft)); border-radius:12px; background:var(--branch-soft); color:var(--branch-ink); }
+  .branch-atlas-symbol svg { width:25px; height:25px; }
+  .branch-atlas-card > div { min-width:0; }
+  .branch-atlas-code { display:inline-block; padding:3px 6px; border-radius:4px; background:var(--branch-soft); color:var(--branch-ink); font-size:11px; font-weight:700; letter-spacing:.2px; }
+  .branch-atlas-card h3 { margin:8px 0 7px; color:var(--ink); font-family:"Source Sans 3",sans-serif; font-size:15px; font-weight:650; line-height:1.45; overflow-wrap:anywhere; }
+  .branch-atlas-card p { margin:0; color:var(--mut); font-size:12px; line-height:1.65; }
+  .branch-atlas-empty { padding:22px; margin:0; text-align:center; color:var(--mut); font-size:14px; }
+  @media(prefers-reduced-motion:no-preference) { .branch-atlas-dialog[open] { animation:branch-atlas-enter 240ms cubic-bezier(.2,.8,.2,1) both; } .branch-atlas-card { transition:border-color 160ms ease,translate 180ms ease; } .branch-atlas-card:hover { border-color:var(--branch-ink); translate:0 -1px; } @keyframes branch-atlas-enter { from { opacity:0; transform:translateY(14px) scale(.985); } to { opacity:1; transform:none; } } }
+  @media(max-width:600px) { .branch-atlas-dialog { width:calc(100vw - 14px); max-height:calc(100dvh - 14px); border-radius:13px; } .branch-atlas-header { padding:21px 17px 17px; gap:12px; } .branch-atlas-tools { padding:12px 17px; align-items:stretch; flex-direction:column; gap:6px; } .branch-atlas-result { margin:0; font-size:12px; } .branch-atlas-body { padding:16px 12px 20px; } .branch-atlas-grid { grid-template-columns:1fr; padding:0 9px 9px; } .branch-atlas-family > summary { gap:9px; padding:13px 11px; } .branch-atlas-family > summary > span:first-child { gap:9px; } .branch-atlas-family > summary b { font-size:14px; } .branch-atlas-count { display:none; } .branch-atlas-card { padding:13px 11px; } .branch-label { font-size:12px; } }
+}
+@media print { .branch-atlas-dialog { display:none!important; } .branch-badge { display:inline-flex; gap:5px; color:#222!important; background:none!important; border:1px solid #777; padding:2px 4px; font-size:10px; } .branch-mark svg { width:13px; height:13px; } .branch-label-sr { display:none; } .branch-person { border-inline-start:2px solid #777; padding-inline-start:6px; } }

@@ -1,6 +1,6 @@
 {
   "name": "siga-dantic",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "private": true,
   "description": "SIGA — gestion administrative DANTIC, améliorations du prototype v9",
   "scripts": {

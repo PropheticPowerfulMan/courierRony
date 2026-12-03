@@ -32,7 +32,7 @@
   }
   function captureDraft() {
     if (recordScreens.includes(V.screen)) return base.captureDraft();
-    if (!U || ['finance', 'office'].includes(V.screen)) return null;
+    if (!U || ['finance', 'office', 'decisions', 'resources'].includes(V.screen)) return null;
     const module = typeof SIGA_MOD === 'string' ? SIGA_MOD : 'courrier';
     if (module === 'absences' || !sigaAvailableModules().includes(module)) throw Error('Cet espace SIGA ne peut pas être sauvegardé pour le compte actif.');
     const nodes = fields();
@@ -61,7 +61,7 @@
     if (U && typeof sigaIsActiveUser === 'function' && !sigaIsActiveUser(U)) return { ok: false, message: 'Ce profil n’est plus actif. La sauvegarde est conservée pour export.' };
     if (snapshot?.kind !== 'siga-module') return base.restoreDraft(snapshot);
     try {
-      if (!U || snapshot.version !== 1 || snapshot.userId !== U.id || !identity(snapshot.module) || snapshot.module === 'absences' || ['finance', 'office'].includes(snapshot.module) || !sigaAvailableModules().includes(snapshot.module)) throw Error('Ce brouillon SIGA ne correspond pas au compte ou au module autorisé.');
+      if (!U || snapshot.version !== 1 || snapshot.userId !== U.id || !identity(snapshot.module) || snapshot.module === 'absences' || ['finance', 'office', 'decisions', 'resources'].includes(snapshot.module) || !sigaAvailableModules().includes(snapshot.module)) throw Error('Ce brouillon SIGA ne correspond pas au compte ou au module autorisé.');
       if (!adminTabs.includes(snapshot.adminTab) || !Number.isInteger(snapshot.tab) || snapshot.tab < 0 || snapshot.tab > 20 || snapshot.staffEditId !== null && !identity(snapshot.staffEditId)) throw Error('La vue SIGA sauvegardée est invalide.');
       const transferId = snapshot.staffTransferId ?? null, deleteId = snapshot.staffDeleteId ?? null;
       if ([transferId, deleteId].some(id => id !== null && !identity(id)) || [snapshot.staffEditId, transferId, deleteId].filter(id => id !== null).length > 1 || (transferId !== null || deleteId !== null) && (U.role !== 'dir' || snapshot.module !== 'personnel')) throw Error('La fiche de mouvement du personnel n’est pas autorisée.');

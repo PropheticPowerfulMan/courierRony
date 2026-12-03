@@ -1,0 +1,86 @@
+/* Matériel et dotations — mêmes surfaces et couleurs sémantiques dans les deux thèmes. */
+.resources-page { padding-bottom:48px; }
+.resources-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:22px; }
+.resources-heading h2 { margin:0 0 10px; }
+.resources-heading p:not(.eyebrow) { max-width:640px; margin:0; color:var(--mut); }
+.resources-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.resources-actions .btn,.resources-pagination .btn,.resources-card-footer .btn,.resources-dialog-heading .btn,.resources-form-actions .btn { min-height:44px; font-family:inherit; }
+.resources-notice,.resources-footnote { color:var(--mut); font-size:13px; line-height:1.7; }
+.resources-notice { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:13px 16px; margin:0 0 24px; }
+.resources-alert,.resources-inline-error { padding:14px; color:var(--danger-text); background:var(--danger-soft); border:1px solid var(--danger-text); border-radius:9px; line-height:1.7; }
+.resources-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0 0 24px; }
+.resources-kpi { display:flex; flex-direction:column; min-width:0; padding:20px; border:1px solid var(--line); border-radius:13px; }
+.resources-kpi span { font-size:14px; font-weight:600; }
+.resources-kpi strong { font-size:36px; line-height:1.2; letter-spacing:-1px; margin:12px 0 7px; }
+.resources-kpi small { font-size:12px; }
+.resources-blue { color:var(--blue-text); background:var(--blue-soft); }
+.resources-success { color:var(--success-text); background:var(--success-soft); }
+.resources-warning { color:var(--warning-text); background:var(--warning-soft); }
+.resources-danger { color:var(--danger-text); background:var(--danger-soft); }
+.resources-toolbar { display:flex; flex-wrap:wrap; gap:14px; padding:18px; margin:0 0 24px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.resources-toolbar label { flex:1 1 150px; min-width:0; margin:0; color:var(--mut); font-size:14px; }
+.resources-toolbar .resources-search { flex:2 1 230px; }
+.resources-toolbar input,.resources-toolbar select,.resources-dialog input,.resources-dialog select,.resources-dialog textarea { background:var(--surface); color:var(--ink); min-height:44px; margin-top:7px; font-family:inherit; font-size:16px; border:1px solid var(--line); border-radius:8px; }
+.resources-results-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; }
+.resources-results-title h3 { margin:0; font-size:19px; }
+.resources-results-title span { color:var(--mut); font-size:13px; }
+.resources-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.resources-card { min-width:0; padding:22px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow-soft); }
+.resources-card-top,.resources-card-footer,.resources-detail-top { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+.resources-inventory { color:var(--accent-text); font-size:12px; font-weight:700; letter-spacing:.04em; overflow-wrap:anywhere; }
+.resources-tag { display:inline-flex; align-items:center; padding:4px 9px; font-size:12px; font-weight:600; line-height:1.5; border-radius:6px; }
+.resources-card h4 { font-family:inherit; font-size:18px; line-height:1.5; font-weight:650; margin:18px 0 6px; overflow-wrap:anywhere; }
+.resources-card>p { margin:0 0 18px; font-size:13px; color:var(--mut); }
+.resources-card dl,.resources-detail { display:grid; gap:11px; margin:18px 0; }
+.resources-card dl>div,.resources-detail>div { display:grid; grid-template-columns:85px minmax(0,1fr); gap:12px; }
+.resources-card dt,.resources-detail dt { color:var(--mut); font-size:12px; }
+.resources-card dd,.resources-detail dd { margin:0; color:var(--ink); font-size:14px; overflow-wrap:anywhere; }
+.resources-card dd small { display:block; color:var(--mut); font-size:12px; margin-top:3px; }
+.resources-card .resources-check { margin:18px 0; padding:12px 0 0; border-top:1px solid var(--line); font-size:12px; line-height:1.7; }
+.resources-demo-tag { font-size:12px; color:var(--mut); }
+.resources-pagination { display:flex; align-items:center; justify-content:flex-end; gap:14px; margin:22px 0; }
+.resources-pagination>span { color:var(--mut); font-size:13px; }
+.resources-empty { padding:44px 22px; border:1px dashed var(--line); border-radius:13px; background:var(--surface); text-align:center; }
+.resources-empty h4 { margin:0 0 10px; color:var(--ink); font-size:19px; }
+.resources-empty p { color:var(--mut); margin:0; }
+.resources-dialog { width:min(700px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 40px); margin:auto; padding:28px; border:1px solid var(--line); border-radius:17px; box-shadow:var(--shadow-pop); background:var(--surface); color:var(--ink); overflow:auto; }
+.resources-dialog::backdrop { background:color-mix(in srgb,var(--desk) 50%,transparent); backdrop-filter:blur(7px); }
+.resources-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.resources-dialog-heading .eyebrow { margin:0; }
+.resources-dialog h2 { font-size:27px; margin:18px 0 10px; overflow-wrap:anywhere; }
+.resources-dialog-note { color:var(--mut); font-size:13px; line-height:1.7; margin:0 0 22px; }
+.resources-dialog label { color:var(--mut); font-size:14px; margin:0 0 17px; }
+.resources-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.resources-form-grid>* { min-width:0; }
+.resources-dialog textarea { resize:vertical; min-height:100px; }
+.resources-readonly { padding:13px; background:var(--surface-soft); color:var(--ink); border:1px solid var(--line); border-radius:8px; font-size:14px; line-height:1.8; overflow-wrap:anywhere; }
+.resources-readonly .resources-tag { margin-left:8px; }
+.resources-form-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
+.resources-detail { padding:18px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); gap:16px; }
+.resources-detail>div { grid-template-columns:145px minmax(0,1fr); }
+.resources-journal-title { margin:28px 0 14px; font-size:18px; }
+.resources-journal { margin:0; padding:0; list-style:none; display:grid; gap:12px; }
+.resources-journal li { padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); }
+.resources-journal li>div { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:space-between; }
+.resources-journal strong { font-size:14px; color:var(--ink); }
+.resources-journal time,.resources-journal small { color:var(--mut); font-size:12px; }
+.resources-journal p { font-size:14px; color:var(--ink); line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; margin:10px 0; }
+.resources-print-sheet { color:var(--ink); background:var(--surface); font-size:14px; line-height:1.8; }
+.resources-print-sheet>p:first-child { color:var(--danger-text); font-weight:700; }
+.resources-print-sheet h3 { margin:20px 0; font-size:24px; }
+.resources-print-actions { justify-content:flex-end; margin-top:22px; }
+.resources-page button:focus-visible,.resources-dialog button:focus-visible,.resources-page input:focus-visible,.resources-page select:focus-visible,.resources-dialog input:focus-visible,.resources-dialog textarea:focus-visible,.resources-dialog select:focus-visible { outline:3px solid var(--focus-ring); outline-offset:3px; }
+@media(max-width:900px) { .resources-heading { flex-direction:column; gap:18px; } .resources-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .resources-grid,.resources-form-grid { grid-template-columns:1fr; } .resources-card { padding:18px; } .resources-kpi { padding:16px; } .resources-kpi strong { font-size:30px; } .resources-heading .resources-actions { width:100%; } .resources-heading .resources-actions .btn { flex:1 1 140px; } .resources-pagination { justify-content:center; gap:8px; } .resources-pagination .btn { padding:9px; font-size:13px; } .resources-dialog { padding:20px; } .resources-detail>div { grid-template-columns:110px minmax(0,1fr); } }
+@media(prefers-reduced-motion:reduce) { .resources-page *,.resources-dialog * { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+@media print {
+  html:has(body.resources-printing),body.resources-printing { color-scheme:light!important; width:auto!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; overflow:visible!important; background:#fff!important; color:#000!important; }
+  body.resources-printing #resources-dialog,body.resources-printing #resources-dialog * { visibility:visible!important; opacity:1!important; animation:none!important; transition:none!important; transform:none!important; filter:none!important; }
+  body.resources-printing>*:not(#resources-dialog) { display:none!important; }
+  body.resources-printing #resources-dialog { display:block!important; position:static!important; margin:0!important; width:100%!important; max-width:none!important; max-height:none!important; padding:0!important; overflow:visible!important; border:0!important; border-radius:0!important; box-shadow:none!important; color:#000!important; background:#fff!important; }
+  body.resources-printing #resources-dialog::backdrop { background:transparent; }
+  body.resources-printing #resources-dialog>.resources-dialog-heading,body.resources-printing #resources-dialog>h2,body.resources-printing #resources-dialog>.resources-dialog-note,body.resources-printing .resources-print-actions { display:none!important; }
+  body.resources-printing .resources-print-sheet { color:#000!important; background:#fff!important; }
+  body.resources-printing .resources-print-sheet * { color:#000!important; background:transparent!important; box-shadow:none!important; }
+  body.resources-printing .resources-print-sheet .resources-detail { break-inside:avoid; }
+}

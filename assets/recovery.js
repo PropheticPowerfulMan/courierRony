@@ -5,7 +5,8 @@
   const TAB_KEY = 'siga_update_tab_v1';
   const RESTRICTED_KEY = 'siga_restricted_drafts_v1';
   const MAX_LENGTH = 4000000;
-  const SCREENS = ['list', 'finance', 'office', 'edit', 'review', 'view'];
+  const SCREENS = ['list', 'finance', 'office', 'decisions', 'resources', 'edit', 'review', 'view'];
+  const DRAFT_KEYS = ['correspondence', 'finance', 'office', 'decisions', 'resources'];
   const userIdValid = value => typeof value === 'string' && /^[a-z0-9_-]{1,64}$/i.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
   const nonceValid = value => typeof value === 'string' && /^[a-z0-9_-]{12,100}$/i.test(value);
   function stringify(value) {
@@ -24,7 +25,10 @@
       const value = JSON.parse(raw);
       if (!value || value.version !== 1 || !nonceValid(value.tabId) || !nonceValid(value.id) || !userIdValid(value.userId) || !Number.isFinite(value.createdAt) || value.createdAt < 0 || !value.route || !SCREENS.includes(value.route.screen) || !value.drafts || typeof value.drafts !== 'object' || Array.isArray(value.drafts)) return null;
       if (value.sequence !== undefined && (!Number.isSafeInteger(value.sequence) || value.sequence < 0)) return null;
-      for (const key of ['correspondence', 'finance', 'office']) if (value.drafts[key] !== null && (typeof value.drafts[key] !== 'object' || Array.isArray(value.drafts[key]))) return null;
+      for (const key of DRAFT_KEYS) {
+        if (value.drafts[key] === undefined && ['decisions', 'resources'].includes(key)) value.drafts[key] = null;
+        if (value.drafts[key] !== null && (typeof value.drafts[key] !== 'object' || Array.isArray(value.drafts[key]))) return null;
+      }
       return JSON.parse(stringify(value));
     } catch (_) { return null; }
   }
@@ -97,7 +101,7 @@
       const screen = SCREENS.includes(current.screen) ? current.screen : 'list';
       if (['edit', 'review', 'view'].includes(screen) && !modules.correspondence?.captureDraft) throw Error('La fenêtre du courrier n’est pas prête pour sauvegarder sa saisie.');
       const drafts = {};
-      for (const key of ['correspondence', 'finance', 'office']) drafts[key] = env.canRestoreDraft?.(key, user) === false ? null : modules[key]?.captureDraft?.() || null;
+      for (const key of DRAFT_KEYS) drafts[key] = env.canRestoreDraft?.(key, user) === false ? null : modules[key]?.captureDraft?.() || null;
       const value = {
         version: 1, id: token(), tabId: tabIdentity().id, userId: user.id,
         createdAt: env.now?.() ?? Date.now(), sequence: (currentBackup().value?.sequence || 0) + 1,
@@ -148,11 +152,11 @@
       }
       try {
         if (!progress.route) {
-          const route = ['finance', 'office'].includes(value.route.screen) && env.canRestoreDraft?.(value.route.screen, user) === false ? { ...value.route, screen: 'list', tab: 0, id: null } : value.route;
+          const route = ['finance', 'office', 'decisions', 'resources'].includes(value.route.screen) && env.canRestoreDraft?.(value.route.screen, user) === false ? { ...value.route, screen: 'list', tab: 0, id: null } : value.route;
           await env.restoreRoute?.(route, user); progress.route = true;
         }
         const modules = env.getModules?.() || {};
-        for (const key of ['correspondence', 'finance', 'office']) {
+        for (const key of DRAFT_KEYS) {
           if (!value.drafts[key] || progress.done.has(key)) continue;
           if (env.canRestoreDraft?.(key, user) === false) {
             if (typeof env.archiveRestrictedDraft !== 'function') return { ok: false, message: 'L’ancienne demande attend sa conservation pour les responsables. Votre sauvegarde reste disponible.' };
@@ -215,15 +219,15 @@
     getWindowName: () => root.name, setWindowName: value => { root.name = value; },
     getUser: () => typeof U !== 'undefined' ? U : null,
     getRoute: () => typeof V !== 'undefined' ? V : { screen: 'list', tab: 0, id: null },
-    getModules: () => ({ correspondence: root.PalatinCorrespondence, finance: root.CourierFinance, office: root.CourierOffice }),
+    getModules: () => ({ correspondence: root.PalatinCorrespondence, finance: root.CourierFinance, office: root.CourierOffice, decisions: root.SigaDecisions, resources: root.SigaResources }),
     canRestoreDraft: (kind, user) => kind !== 'finance' || ['sec', 'hier', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
     archiveRestrictedDraft: (snapshot, backup, user) => archiveRestrictedDraft(root.localStorage, snapshot, backup, user),
     canExportRestricted: user => ['sec', 'dir'].includes(user?.role) && (typeof sigaIsActiveUser !== 'function' || sigaIsActiveUser(user)),
-    hasActiveWork: () => Boolean(typeof hasUnsaved === 'function' && hasUnsaved() || root.CourierFinance?.hasUnsaved?.() || root.CourierOffice?.hasUnsaved?.()),
+    hasActiveWork: () => Boolean(typeof hasUnsaved === 'function' && hasUnsaved() || root.CourierFinance?.hasUnsaved?.() || root.CourierOffice?.hasUnsaved?.() || root.SigaDecisions?.hasUnsaved?.() || root.SigaResources?.hasUnsaved?.()),
     restoreRoute: (route, user) => {
       if (typeof V === 'undefined' || typeof render !== 'function') throw Error('L’espace de travail n’est pas prêt.');
-      V = { role: user.role, screen: ['finance', 'office'].includes(route.screen) ? route.screen : 'list', tab: route.tab, id: null, me: user.me || 'cb1' };
-      if (typeof SIGA_MOD !== 'undefined') SIGA_MOD = ['finance', 'office'].includes(route.screen) ? route.screen : 'courrier';
+      V = { role: user.role, screen: ['finance', 'office', 'decisions', 'resources'].includes(route.screen) ? route.screen : 'list', tab: route.tab, id: null, me: user.me || 'cb1' };
+      if (typeof SIGA_MOD !== 'undefined') SIGA_MOD = ['finance', 'office', 'decisions', 'resources'].includes(route.screen) ? route.screen : 'courrier';
       render();
     },
     notify: message => { if (typeof toast === 'function') toast(message); },

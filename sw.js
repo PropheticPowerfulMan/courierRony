@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-02-siga-clarity-3';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-services-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -42,6 +42,12 @@ const SHELL_FILES = [
   "assets/siga-focus.js",
   "assets/feedback.css",
   "assets/feedback.js",
+  "assets/branches.css",
+  "assets/branches.js",
+  "assets/decisions.css",
+  "assets/decisions.js",
+  "assets/resources.css",
+  "assets/resources.js",
   "assets/fonts/v9-source-sans-3-latin.woff2",
   "assets/fonts/v9-source-sans-3-latin-ext.woff2",
   "assets/fonts/v9-plus-jakarta-sans-latin.woff2",

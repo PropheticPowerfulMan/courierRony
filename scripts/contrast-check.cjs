@@ -33,6 +33,7 @@ async function click(selector) {
   await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el)throw Error('Missing '+${JSON.stringify(selector)}); el.click(); })()`);
 }
 async function shot(name) {
+  if (process.env.SIGA_QA_SCREENSHOTS === '0') return;
   const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   fs.writeFileSync(path.join(out, name.replace(/[^\w-]/g, '-') + '.png'), Buffer.from(result.data, 'base64'));
 }
@@ -142,7 +143,7 @@ async function main() {
   if (!endpoint) {
     profile = fs.mkdtempSync(path.join(os.tmpdir(), 'siga-contrast-'));
     const chrome = process.env.CHROME_PATH || (process.platform === 'win32' ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe') : '/usr/bin/google-chrome');
-    browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'pipe', windowsHide: true });
+    browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disk-cache-size=10485760', '--disable-features=OptimizationHints,OptimizationGuideOnDeviceModel,OptimizationGuideModelDownloading,MediaRouter', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'pipe', windowsHide: true });
     browser.once('error', error => errors.push(String(error)));
     for (let i = 0; i < 150; i++) {
       try { const [port, suffix] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); endpoint = 'ws://127.0.0.1:' + port + suffix; break; } catch {}
@@ -208,7 +209,7 @@ async function main() {
         assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), false);
       }
       const modules = await evaluate(() => sigaAvailableModules());
-      const expected = id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office'];
+      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources']);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);
       for (const module of modules) {
         await click('[data-siga="' + module + '"]');
@@ -236,6 +237,52 @@ async function main() {
         if (module === 'organigramme' || module === 'agent-bureau') {
           await evaluate(() => document.querySelectorAll('#app details').forEach(x => x.open = true));
           await audit(name + '-expanded');
+        }
+        if (module === 'agent-bureau') {
+          await click('#app [data-branch-guide]');
+          await waitFor(() => document.querySelector('#branch-atlas-dialog')?.open, 'branch atlas');
+          await audit(name + '-atlas', true);
+          await evaluate(() => document.querySelectorAll('#branch-atlas-dialog details').forEach(node=>node.open=true));
+          await audit(name + '-atlas-all-families');
+          assert.ok(await evaluate(() => document.querySelectorAll('#branch-atlas-dialog .branch-atlas-card').length >= 15), 'Branch identity coverage');
+          await evaluate(() => SigaBranches.close());
+        }
+        if (module === 'decisions') {
+          const views = await evaluate(() => [...document.querySelectorAll('[data-decisions-view]')].map(node=>node.dataset.decisionsView));
+          assert.equal(views.length, 2, 'Decision views covered');
+          for (const view of views) { await click('[data-decisions-view="'+view+'"]'); await audit(name+'-'+view); }
+          const record = await evaluate(() => document.querySelector('[data-decisions-open]')?.dataset.decisionsOpen);
+          assert.ok(record, 'Decision sample within scope');
+          await click('[data-decisions-open="'+record+'"]'); await audit(name+'-details', true);
+          await evaluate(() => SigaDecisions.close(true));
+          if (id === 'sec1') { await click('[data-decisions-new]'); await audit(name+'-create'); await evaluate(() => SigaDecisions.close(true)); }
+        }
+        if (module === 'resources') {
+          const record = await evaluate(() => document.querySelector('[data-res-action="view"]')?.dataset.resId);
+          assert.ok(record, 'Inventory sample within scope');
+          await click('[data-res-action="view"][data-res-id="'+record+'"]'); await audit(name+'-details', true);
+          if (id === 'sec1') {
+            await click('#resources-dialog [data-res-action="print"]');
+            await audit(name+'-handover-preview');
+            await evaluate(() => { window.__sigaOriginalPrint = window.print; window.__sigaResourcePrint = null; window.print = () => { const sheet=document.querySelector('.resources-print-sheet'), dialog=document.querySelector('#resources-dialog');window.__sigaResourcePrint={sheet:!!sheet,visibility:sheet&&getComputedStyle(sheet).visibility,color:sheet&&getComputedStyle(sheet).color,background:getComputedStyle(dialog).backgroundColor,body:getComputedStyle(document.body).backgroundColor}; }; });
+            try {
+              await call('Emulation.setEmulatedMedia', {media:'print'});
+              await click('#resources-dialog [data-res-action="print-now"]');
+              const printed = await evaluate(() => window.__sigaResourcePrint);
+              assert.ok(printed?.sheet, 'Handover print requested');
+              assert.equal(printed.visibility,'visible'); assert.equal(printed.background,'rgb(255, 255, 255)'); assert.equal(printed.body,'rgb(255, 255, 255)');
+            } finally { await evaluate(() => {window.print=window.__sigaOriginalPrint;delete window.__sigaOriginalPrint;});await call('Emulation.setEmulatedMedia',{media:'screen',features:[{name:'prefers-reduced-motion',value:'reduce'}]}); }
+            await evaluate(() => SigaResources.close(true));
+            await click('[data-res-action="view"][data-res-id="'+record+'"]');
+          }
+          const actions = await evaluate(() => [...document.querySelectorAll('#resources-dialog [data-res-action]')].map(node=>node.dataset.resAction).filter(action=>['edit','move','verify','incident'].includes(action)));
+          await evaluate(() => SigaResources.close(true));
+          for (const action of actions) {
+            await click('[data-res-action="view"][data-res-id="'+record+'"]');
+            await click('#resources-dialog [data-res-action="'+action+'"]'); await audit(name+'-'+action);
+            await evaluate(() => SigaResources.close(true));
+          }
+          if (id === 'sec1') { await click('[data-res-action="new"]'); await audit(name+'-create'); await evaluate(() => SigaResources.close(true)); }
         }
         if (module === 'office') {
           const tabs = await evaluate(() => [...document.querySelectorAll('[data-office-tab]')].map(x => x.dataset.officeTab));
@@ -311,6 +358,11 @@ async function main() {
       if (id === 'dir') await inspectRecord(2, 'review', prefix + '-letter-director-review', 'dirsign');
       if (id === 'sec1') {
         await evaluate(() => sigaCommand()); await audit(prefix + '-command');
+        for (const [query,key] of [['decisions','decisions'],['materiel','resources']]) {
+          await evaluate(`sigaCommandResults(${JSON.stringify(query)})`);
+          assert.equal(await evaluate(`!!document.querySelector('#siga-command-results [data-command-module="${key}"]')`),true,'Accent-free module search');
+          await audit(prefix+'-command-'+key);
+        }
         await evaluate(() => document.querySelector('#siga-command-dialog').close());
         await click('[data-install-help]'); await audit(prefix + '-pwa-help');
         await evaluate(() => document.querySelector('#pwa-help-dialog').close());
