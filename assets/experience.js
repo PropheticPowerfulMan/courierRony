@@ -195,7 +195,7 @@
     if (!drawerOpen || desktop.matches || !document.getElementById('modal').hidden || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') { event.preventDefault(); closeDrawer(); return; }
     if (event.key !== 'Tab') return;
-    const controls = [...nav().querySelectorAll('a[href],button:not(:disabled),summary')].filter(element => !element.hidden && element.getClientRects().length);
+    const controls = [...nav().querySelectorAll('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')].filter(element => !element.hidden && element.getClientRects().length);
     const first = controls[0], last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -203,6 +203,6 @@
   desktop.addEventListener('change', () => { const focusInMenu = nav()?.contains(document.activeElement); closeDrawer(false); if (!desktop.matches && focusInMenu) topToggle()?.focus(); if (typeof fit === 'function') fit(); });
   window.addEventListener('courier:themechange', themeControls);
   window.addEventListener('storage', event => { if (event.key === key) { collapsed = event.newValue === 'true'; syncMenu(); } });
-  window.CourierExperience = { refreshUI, closeMenu: closeDrawer };
+  window.CourierExperience = { refreshUI, closeMenu: closeDrawer, revealMenu() { if (desktop.matches ? collapsed : !drawerOpen) toggleMenu(topToggle()); } };
   refreshUI();
 })();

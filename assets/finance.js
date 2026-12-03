@@ -61,7 +61,7 @@
   }
   const newId = prefix => prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
   function audit(record, user, action, note = '') {
-    record.updatedAt = Date.now();
+    record.updatedAt = Math.max(Date.now(), (record.updatedAt || 0) + 1);
     record.log.push({ at: record.updatedAt, by: user.name || user.id, action, note: text(note, 1000) });
   }
   function saveBudget(state, user, input, bureaus, id) {
@@ -76,7 +76,7 @@
       if (used && (existing.bureau !== bureau || existing.month !== month || existing.currency !== currency)) throw Error('Un budget engagé ne peut plus changer de bureau, de mois ou de devise.');
       if (amount < used) throw Error('Le budget ne peut pas être inférieur aux montants déjà engagés et payés.');
     }
-    const budget = { id: existing?.id || newId('b'), bureau, month, currency, amount, updatedAt: Date.now() };
+    const budget = { id: existing?.id || newId('b'), bureau, month, currency, amount, updatedAt: Math.max(Date.now(), (existing?.updatedAt || 0) + 1) };
     if (existing) state.budgets[state.budgets.indexOf(existing)] = budget;
     else state.budgets.push(budget);
     return budget;
@@ -131,17 +131,35 @@
     state.expenses = state.expenses.filter(item => item.id !== id);
   }
   function createStore(storage, seed, bureaus, userIds) {
-    let issue = '', data;
-    try { const raw = storage.getItem(KEY); data = raw ? normalize(JSON.parse(raw), bureaus, userIds) : null; if (raw && !data) issue = 'Les données financières locales sont invalides. Les exemples sont affichés.'; }
-    catch { issue = 'Le stockage financier local est indisponible. Les exemples restent consultables.'; }
-    if (!data) data = copy(seed);
-    return { read: () => data, issue: () => issue, transact(operation) {
-      const candidate = copy(data);
+    let issue = '', data = copy(seed), raw = null;
+    function reload() {
+      let observed;
+      try { observed = storage.getItem(KEY) ?? null; }
+      catch { issue = 'Le stockage financier local est indisponible. La dernière vue reste consultable ; aucune écriture n’est autorisée.'; return false; }
       try {
+        const parsed = observed === null ? copy(seed) : normalize(JSON.parse(observed), bureaus, userIds);
+        if (!parsed) throw Error('Invalid finance data');
+        data = parsed; raw = observed; issue = ''; return true;
+      } catch { issue = 'Les données financières locales sont invalides. La dernière vue reste consultable ; le contenu original est conservé et aucune écriture n’est autorisée.'; return false; }
+    }
+    reload();
+    return { read: () => data, issue: () => issue, reload, transact(operation) {
+      try {
+        if (issue) throw Error(issue);
+        let observed;
+        try { observed = storage.getItem(KEY) ?? null; }
+        catch { throw Error('Le stockage financier ne peut pas être relu. Votre saisie est conservée.'); }
+        if (observed !== raw) {
+          reload();
+          throw Error(issue || 'Le registre financier a changé dans un autre onglet. Votre saisie reste ouverte ; relisez la fiche avant de réessayer.');
+        }
+        const candidate = copy(data);
         const value = operation(candidate);
         const safe = normalize(candidate, bureaus, userIds);
         if (!safe) throw Error('Les données financières ne sont pas cohérentes.');
-        try { storage.setItem(KEY, JSON.stringify(safe)); } catch { throw Error('Enregistrement local impossible. Vérifiez le stockage du navigateur, puis réessayez.'); } data = safe; issue = '';
+        const serialized = JSON.stringify(safe);
+        try { storage.setItem(KEY, serialized); } catch { throw Error('Enregistrement local impossible. Vérifiez le stockage du navigateur, puis réessayez.'); }
+        data = safe; raw = serialized; issue = '';
         return { ok: true, value };
       } catch (error) { return { ok: false, error: error.message || 'Enregistrement impossible. Vérifiez le stockage de ce navigateur.' }; }
     } };
@@ -290,6 +308,7 @@
     dialogBaseline = formSnapshot(); if (!dialog.open) dialog.showModal();
   }
   function displayError(message) {
+    refreshPanels();
     const error = document.querySelector('#finance-error');
     if (error) { error.textContent = message; error.scrollIntoView({ block: 'nearest' }); }
     notify(message, { kind: 'error', title: 'Opération financière non effectuée', returnFocus: document.activeElement });
@@ -303,6 +322,9 @@
     const result = store.transact(state => dialogMode === 'budget' ? saveBudget(state, U, input, bureaus, dialogId) : saveExpense(state, U, input, bureaus, dialogId));
     if (!result.ok) return displayError(result.error);
     afterMutation(dialogMode === 'budget' ? 'Budget enregistré dans ce navigateur.' : 'Brouillon de dépense enregistré.');
+  }
+  function requireDialogVersion(state, collection, id) {
+    if (id === dialogId && state[collection].find(item => item.id === id)?.updatedAt !== dialogVersion) throw Error('Cette fiche a changé. Votre saisie est conservée ; fermez la fiche et rouvrez sa dernière version.');
   }
   function exportCSV() {
     if (!currentAccess()) return notify(ACCESS_MESSAGE);
@@ -337,12 +359,12 @@
     if (action === 'export') return exportCSV();
     if (['delete-budget', 'delete-expense'].includes(action)) {
       if (!window.confirm(action === 'delete-budget' ? 'Supprimer cette enveloppe budgétaire sans engagement ?' : 'Supprimer définitivement ce brouillon de dépense ?')) return;
-      const result = store.transact(state => action === 'delete-budget' ? deleteBudget(state, U, id) : deleteExpense(state, U, id));
+      const result = store.transact(state => { requireDialogVersion(state, action === 'delete-budget' ? 'budgets' : 'expenses', id); return action === 'delete-budget' ? deleteBudget(state, U, id) : deleteExpense(state, U, id); });
       return result.ok ? afterMutation('Élément supprimé du registre local.') : displayError(result.error);
     }
     if (['submit', 'approve', 'return', 'pay'].includes(action)) {
       const remark = document.querySelector('#finance-dialog [name="financeRemark"]')?.value || '';
-      const result = store.transact(state => transition(state, U, id, action, remark));
+      const result = store.transact(state => { requireDialogVersion(state, 'expenses', id); return transition(state, U, id, action, remark); });
       if (!result.ok) return displayError(result.error);
       afterMutation({ submit: 'Dépense soumise à la direction.', approve: 'Engagement validé et réservé sur le budget.', return: 'Dépense renvoyée en brouillon.', pay: 'Paiement simulé enregistré. Aucune opération bancaire.' }[action]);
     }
@@ -357,6 +379,11 @@
   }
   document.addEventListener('input', event => { if (event.target.dataset.financeFilter === 'search') handleFilter(event); });
   document.addEventListener('change', handleFilter);
+  window.addEventListener('storage', event => {
+    if (event.key !== KEY && event.key !== null) return;
+    store.reload(); refreshPanels();
+    if (document.querySelector('#finance-dialog')?.open) notify('Le registre financier a changé dans un autre onglet. Votre saisie reste ouverte ; relisez la fiche avant de l’enregistrer.', { kind: 'warning' });
+  });
   const recoveryFields = { bureau: 250, month: 16, date: 24, currency: 12, amount: 80, description: 600, category: 100, vendor: 400, receipt: 400, note: 4000, financeRemark: 4000 };
   function draftFields() {
     const dialog = document.querySelector('#finance-dialog'), fields = {};

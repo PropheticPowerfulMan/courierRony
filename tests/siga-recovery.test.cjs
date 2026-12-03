@@ -14,7 +14,7 @@ function fixture(options = {}) {
   const container = { scrollTop: 90, querySelectorAll: selector => selector === 'details' ? state.sections : state.fields,
     querySelector: selector => selector === 'input[data-dfile]' ? state.fields.find(node => node.dataset.dfile !== undefined) : null };
   const base = { paint() {}, dismiss() { state.dismissed++; }, captureDraft() { state.capture++; return { kind: 'record' }; }, restoreDraft(value) { state.restore++; return { ok: true, delegated: value }; }, isActive: () => false };
-  const context = { console, U: { id: 'sec1', role: 'sec' }, V: { screen: 'list', tab: 2, id: null }, SIGA_MOD: 'administration', SIGA_ADMIN_TAB: 'settings', SIGA_STAFF_EDIT_ID: null,
+  const context = { console, U: { id: 'sec1', role: 'sec' }, V: { screen: 'list', tab: 2, id: null }, SIGA_MOD: 'administration', SIGA_WORKFLOW_TYPE: 'conge', T: { conge: {}, rapport: {} }, SIGA_ADMIN_TAB: 'settings', SIGA_STAFF_EDIT_ID: null,
     LIBF: { type: 'Arrêté', ref: '', date: '2026-12-02', name: '', data: null, agents: [], all: false },
     window: { PalatinCorrespondence: Object.freeze(base), scrollY: 120, scrollTo(x, y) { state.scrolled = [x, y]; } },
     document: { activeElement: state.fields[0], getElementById: id => id === 'app' ? container : state.fields.find(node => node.id === id) },
@@ -48,6 +48,50 @@ test('SIGA restore reinstates raw values, tab, staff edit, focus and sections wi
   assert.equal(f.state.fields[0].focused, true); assert.deepEqual(f.state.fields[0].selection, [1, 3]);
   assert.deepEqual(f.state.sections.map(node => node.open), [true, false]); assert.deepEqual(f.state.scrolled, [0, 120]);
   assert.equal(f.context.DB.personnel.length, 0); assert.equal(f.context.DB.audit.length, 0);
+});
+
+test('SIGA workflow recovery restores the selected type before rendering and preserves raw steps without a business write', () => {
+  const steps = 'Agent;\nSecrétariat <à compléter> & Directeur — saisie non enregistrée';
+  const f = fixture({ fields: [field('siga-wftype', 'rapport', 'select-one'), field('siga-wfsteps', steps, 'textarea')], render(state, context) {
+    assert.equal(context.SIGA_WORKFLOW_TYPE, 'rapport');
+    state.fields = [field('siga-wftype', context.SIGA_WORKFLOW_TYPE, 'select-one'), field('siga-wfsteps', 'Proposition enregistrée', 'textarea')];
+  } });
+  f.context.SIGA_MOD = 'workflow'; f.context.SIGA_WORKFLOW_TYPE = 'rapport';
+  const snapshot = f.api.captureDraft(); assert.equal(snapshot.workflowType, 'rapport');
+  f.context.SIGA_MOD = 'courrier'; f.context.SIGA_WORKFLOW_TYPE = 'conge';
+  assert.equal(f.api.restoreDraft(snapshot).ok, true);
+  assert.equal(f.context.SIGA_MOD, 'workflow'); assert.equal(f.context.SIGA_WORKFLOW_TYPE, 'rapport');
+  assert.equal(f.state.fields[0].value, 'rapport'); assert.equal(f.state.fields[1].value, steps);
+  assert.equal(f.state.renders, 1); assert.equal(f.context.DB.audit.length, 0); assert.equal(f.context.DB.personnel.length, 0);
+  f.context.SIGA_MOD = 'administration'; assert.equal(Object.hasOwn(f.api.captureDraft(), 'workflowType'), false);
+});
+
+test('SIGA workflow recovery accepts legacy field selections and defaults to leave when absent', () => {
+  for (const selected of ['rapport', null]) {
+    const initial = selected ? [field('siga-wftype', selected, 'select-one'), field('siga-wfsteps', 'Texte brut à conserver', 'textarea')] : [field('siga-wfsteps', 'Texte brut à conserver', 'textarea')];
+    const expected = selected || 'conge';
+    const f = fixture({ fields: initial, render(state, context) {
+      assert.equal(context.SIGA_WORKFLOW_TYPE, expected);
+      state.fields = selected ? [field('siga-wftype', context.SIGA_WORKFLOW_TYPE, 'select-one'), field('siga-wfsteps', '', 'textarea')] : [field('siga-wfsteps', '', 'textarea')];
+    } });
+    f.context.SIGA_MOD = 'workflow'; f.context.SIGA_WORKFLOW_TYPE = 'rapport';
+    const snapshot = f.api.captureDraft(); delete snapshot.workflowType;
+    f.context.SIGA_WORKFLOW_TYPE = 'conge';
+    assert.equal(f.api.restoreDraft(snapshot).ok, true); assert.equal(f.context.SIGA_WORKFLOW_TYPE, expected);
+    assert.equal(f.state.fields.at(-1).value, 'Texte brut à conserver'); assert.equal(f.context.DB.audit.length, 0);
+  }
+});
+
+test('SIGA workflow recovery rejects unknown and inconsistent types before changing the workspace', () => {
+  const f = fixture({ fields: [field('siga-wftype', 'rapport', 'select-one'), field('siga-wfsteps', 'Saisie intacte', 'textarea')] });
+  f.context.SIGA_MOD = 'workflow'; const snapshot = f.api.captureDraft();
+  for (const type of ['unknown', 'constructor', null, 42]) assert.equal(f.api.restoreDraft({ ...snapshot, workflowType: type }).ok, false);
+  assert.equal(f.api.restoreDraft({ ...snapshot, workflowType: 'conge' }).ok, false);
+  const legacy = f.plain(snapshot); delete legacy.workflowType; legacy.fields[0].value = 'unknown';
+  assert.equal(f.api.restoreDraft(legacy).ok, false);
+  assert.equal(f.state.renders, 0); assert.equal(f.state.dismissed, 0); assert.equal(f.context.SIGA_WORKFLOW_TYPE, 'conge');
+  assert.equal(f.state.fields[1].value, 'Saisie intacte'); assert.equal(f.context.DB.audit.length, 0);
+  f.state.fields[0].value = 'unknown'; assert.throws(() => f.api.captureDraft(), /circuit.*inconnu/);
 });
 
 test('SIGA module recovery checks current account, allowed modules and excludes Absences before rendering', () => {

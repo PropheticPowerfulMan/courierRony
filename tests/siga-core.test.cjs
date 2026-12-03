@@ -46,3 +46,38 @@ test('backup validation rejects corrupt counters, owners, durations, documents a
 test('document payloads require supported formats and matching signatures',()=>{
  const{run}=setup();assert.equal(run('sigaValidDocumentData(DB.docs[0].data,DB.docs[0])'),true);assert.equal(run("sigaValidDocumentData('data:application/pdf;base64,JVBERi0xLjQK')"),true);assert.equal(run("sigaValidDocumentData('data:image/png;base64,PHNjcmlwdD4=')"),false);assert.equal(run("sigaValidDocumentData('https://example.com/document.pdf')"),false);assert.equal(run("sigaValidDocumentData('data:image/svg+xml;utf8,<svg onload=alert(1)>')"),false);
 });
+
+
+test('workflow selection reloads and retains the saved proposal for each document type',()=>{
+ const{run,nodes,listeners,storage}=setup();
+ nodes['#siga-wftype']={value:'rapport'};nodes['#siga-wfsteps']={value:'Agent; Chef; Directeur — rapport'};
+ run("U=USERS.find(u=>u.role==='sec');DB.workflows.conge='Agent; Secrétariat — congé';sigaHandleMx({dataset:{mx:'workflow-save'}})");
+ const select=nodes['#siga-wftype'];select.id='siga-wftype';select.dataset={};
+ for(const listener of listeners.change)listener({target:select});
+ assert.equal(nodes['#siga-wfsteps'].value,'Agent; Chef; Directeur — rapport');
+ assert.match(run('sigaWorkflow()'),/<option value="rapport" selected>/);assert.match(run('sigaWorkflow()'),/Chef; Directeur — rapport<\/textarea>/);
+ select.value='conge';for(const listener of listeners.change)listener({target:select});
+ assert.equal(nodes['#siga-wfsteps'].value,'Agent; Secrétariat — congé');
+ assert.equal(setup(storage).run('DB.workflows.rapport'),'Agent; Chef; Directeur — rapport');
+});
+
+test('personnel organigram print prepares the active roster for printing and respects permission',()=>{
+ const{run,context}=setup();let opened=0,markup='',closed=false;
+ context.window={open(){opened++;return{document:{write(value){markup=value},close(){closed=true}}}}};
+ run("U=USERS.find(u=>u.role==='sec');DB.staffDirectory.find(p=>p.code==='1403').active=false;sigaHandleMx({dataset:{mx:'org-print'}})");
+ assert.equal(opened,1);assert.equal(closed,true);assert.match(markup,/Organigramme DANTIC/);assert.match(markup,/window.print/);assert.match(markup,/KABEYA LOBO Roni/);assert.doesNotMatch(markup,/KASONGO KAMONA Annie/);assert.doesNotMatch(markup,/SIGA_organigramme_demo.csv/);
+ run("U=USERS[0];sigaHandleMx({dataset:{mx:'org-print'}})");assert.equal(opened,1);
+ context.window.open=()=>null;run("U=USERS.find(u=>u.role==='dir');sigaHandleMx({dataset:{mx:'org-print'}})");
+ assert.match(context.document.querySelector('#toast').textContent,/fenêtre d’impression/);
+});
+
+test('requested report resumes its draft or returned response without creating duplicates',()=>{
+ const{run}=setup();run("U=USERS[0];buildForm=()=>{};fillPaper=()=>{};DB.reportRequests.push({id:1,recipientIds:[U.id],title:'Rapport test',status:'open'});startReportAnswer(1);E.v.constats='Travail déjà rédigé';sigaAutoSaveDraft();var firstId=E.id;var count=DB.list.length;V.screen='list';startReportAnswer(1)");
+ assert.equal(run('E.id===firstId'),true);assert.equal(run('V.screen'),'edit');assert.equal(run('V.id===firstId'),true);assert.equal(run('E.v.constats'),'Travail déjà rédigé');assert.equal(run('DB.list.length===count'),true);
+ run("byId(firstId).status='retourne';V.screen='list';startReportAnswer(1)");assert.equal(run('V.screen'),'edit');assert.equal(run('E.status'),'retourne');
+ run("byId(firstId).status='soumis';V.screen='list';startReportAnswer(1)");assert.equal(run('V.screen'),'view');assert.equal(run('V.id===firstId'),true);
+});
+
+test('reporting links to the available office organizer',()=>{
+ const{run}=setup();run("U=USERS.find(u=>u.role==='sec')");const html=run('sigaReporting()');assert.match(html,/data-siga="office"/);assert.doesNotMatch(html,/data-siga="absences"/);
+});

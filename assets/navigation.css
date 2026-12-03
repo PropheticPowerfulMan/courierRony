@@ -1,0 +1,23 @@
+@media screen {
+  .siga-sidebar .siga-nav-search { position:sticky; top:0; z-index:3; margin:0; padding:12px 13px 7px; background:var(--sidebar); }
+  .siga-sidebar .siga-nav-search label { display:block; margin:0 0 6px; color:#b9c6d8; font-size:12px; font-weight:600; letter-spacing:.3px; }
+  .siga-nav-search-field { position:relative; display:flex; align-items:center; }
+  .siga-nav-search-field > svg { position:absolute; left:10px; width:15px; height:15px; color:#b9c6d8; pointer-events:none; }
+  .siga-sidebar .siga-nav-search input { width:100%; min-width:0; margin:0; min-height:42px; padding:10px 34px 10px 33px; border:1px solid #536379; border-radius:8px; background:#242c38; color:#e8eef6; font-size:13px; }
+  .siga-sidebar .siga-nav-search input::placeholder { color:#a9b8ca; opacity:1; }
+  .siga-sidebar .siga-nav-search input:focus-visible { outline:2px solid #e5a3b5; outline-offset:2px; }
+  .siga-nav-search input::-webkit-search-cancel-button { -webkit-appearance:none; }
+  .siga-nav-search .siga-nav-clear { position:absolute; right:3px; display:grid; place-items:center; width:32px; height:34px; min-height:34px; padding:0; border:0; border-radius:6px; color:#e8eef6; background:transparent; font-size:22px; cursor:pointer; }
+  .siga-nav-clear:hover { background:#3a485c; }
+  .siga-nav-search .siga-nav-search-count { margin:7px 1px 0; color:#a9b8ca; font-size:12px; line-height:1.4; }
+  .siga-sidebar .siga-nav-empty { margin:12px 16px 20px; padding:12px; border:1px solid #536379; border-radius:8px; color:#d5dde8; font-size:13px; line-height:1.6; }
+  .siga-nav-search-toggle { display:none; }
+  @media(min-width:1101px) {
+    .nav-collapsed .siga-sidebar .siga-nav-search { padding:11px 13px 0; }
+    .nav-collapsed .siga-nav-search > :not(.siga-nav-search-toggle) { display:none; }
+    .nav-collapsed .siga-sidebar .siga-nav-search-toggle { display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:auto; padding:10px; border:1px solid #536379; border-radius:8px; color:#e8eef6; background:#242c38; cursor:pointer; }
+    .nav-collapsed .siga-nav-empty { display:none; }
+  }
+  @media(max-width:1100px) { .siga-sidebar .siga-nav-search input { min-height:44px; font-size:16px; } .siga-nav-search .siga-nav-clear { height:40px; width:36px; min-height:40px; } }
+}
+@media print { .siga-nav-search,.siga-nav-empty { display:none!important; } }

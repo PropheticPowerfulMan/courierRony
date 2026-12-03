@@ -20,6 +20,10 @@ Le logiciel et les métadonnées du projet portent le nom **SIGA**. L’URL hist
 
 ## Présentation
 
+La recherche intégrée au menu filtre les seules rubriques autorisées pour le profil, avec accents et synonymes usuels (agenda, budget, matériel…). Elle fonctionne au clavier, dans le menu réduit et sur mobile ; elle conserve les formulaires ouverts et se réinitialise au changement de compte. `Ctrl/Cmd K` garde son rôle de recherche globale des modules et courriers.
+
+Les propositions de circuits sont chargées selon le modèle choisi ; les brouillons de réponses aux demandes de rapports sont repris sans doublon. L’impression de l’organigramme ouvre une vraie vue imprimable du personnel actif. Les saisies des frais et du bureau sont conservées en cas de conflit entre onglets ; une version périmée ou un registre financier corrompu ne peut plus écraser les données existantes.
+
 Interface entièrement revue : navigation latérale rétractable, accès rapide `Ctrl/Cmd K`, tableaux paginés, formulaires repliables, fenêtres de courrier centrées, clavier et focus contenus dans les dialogues. Thèmes graphite et clair adouci, surfaces de verre, chiffres colorés, ligne tricolore et emblème RDC en filigrane sur la connexion. Les barres de défilement horizontales et verticales des pages, tableaux, fenêtres et champs longs suivent les thèmes graphite/carmin, avec un contraste contrôlé et un mode de contraste forcé natif. Le filigrane RDC apparaît dans tous les espaces connectés et les fenêtres, dans les deux thèmes, avec un papier A4 opaque sans filigrane imprimé. Les accents carmin et effets de pression, vague et halo sur les boutons respectent la réduction des mouvements.
 
 Source Sans 3 pour les textes et Plus Jakarta Sans pour les titres sont hébergées localement avec leurs licences SIL OFL et leurs provenances dans `assets/fonts/v9-sources.txt`. L’impression utilise Source Sans 3 Regular/Bold statiques ; les signatures de démonstration gardent une écriture manuscrite. L’emblème est le fichier original fourni par l’utilisateur.

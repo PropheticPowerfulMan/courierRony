@@ -48,13 +48,13 @@
     return result;
   }
   function createOfficeStore(storage, clock = Date.now) {
-    let db = emptyDB(), readError = '', counter = 0;
+    let db = emptyDB(), readError = '', counter = 0, raw = null;
     function reload() {
       try {
-        const raw = storage?.getItem(KEY);
-        const parsed = raw ? normalizeDB(JSON.parse(raw)) : emptyDB();
+        const observed = storage?.getItem(KEY) ?? null;
+        const parsed = observed === null ? emptyDB() : normalizeDB(JSON.parse(observed));
         if (!parsed) throw Error('Invalid office data');
-        db = parsed; readError = ''; return true;
+        db = parsed; raw = observed; readError = ''; return true;
       } catch (_) { readError = 'Les données du bureau n’ont pas pu être relues. Elles restent inchangées dans le navigateur.'; return false; }
     }
     reload();
@@ -62,27 +62,35 @@
     function transact(id, mutate) {
       if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id || '') || id === '__proto__') return { ok: false, error: 'Aucun compte actif pour cette opération.' };
       if (readError) return { ok: false, error: readError };
+      try {
+        if ((storage?.getItem(KEY) ?? null) !== raw) {
+          reload();
+          return { ok: false, error: readError || 'Le bureau a changé dans un autre onglet. Votre saisie reste ouverte ; relisez l’élément avant de réessayer.' };
+        }
+      } catch (_) { return { ok: false, error: 'Le stockage du bureau ne peut pas être relu. Votre saisie est conservée.' }; }
       const next = clone(db);
       if (!Object.hasOwn(next.users, id)) next.users[id] = { tasks: [], events: [], notes: [] };
       const result = mutate(next.users[id]);
       if (!result.ok) return result;
+      const serialized = JSON.stringify(next);
       try {
         if (!storage?.setItem) throw Error('Storage unavailable');
-        storage.setItem(KEY, JSON.stringify(next));
+        storage.setItem(KEY, serialized);
       } catch (_) { return { ok: false, error: 'Enregistrement impossible. Vérifiez le stockage du navigateur puis réessayez ; vos données précédentes sont conservées.' }; }
-      db = next;
+      db = next; raw = serialized;
       return result;
     }
     return {
       getUser, reload, getError: () => readError,
-      upsert(id, kind, input) {
+      upsert(id, kind, input, expectedVersion = input.updatedAt) {
         const checked = validateRecord(kind, input);
         if (!checked.ok) return checked;
         return transact(id, user => {
           const index = input.id ? user[kind].findIndex(record => record.id === input.id) : -1;
           if (input.id && index < 0) return { ok: false, error: 'Cet élément n’est plus disponible dans votre espace.' };
+          if (index >= 0 && expectedVersion !== undefined && user[kind][index].updatedAt !== expectedVersion) return { ok: false, error: 'Cet élément du bureau a changé. Votre saisie est conservée ; fermez la fiche et rouvrez sa dernière version.' };
           if (index < 0 && user[kind].length >= 1000) return { ok: false, error: 'Cette rubrique contient déjà 1 000 éléments. Supprimez les éléments devenus inutiles.' };
-          const now = clock(), existing = index < 0 ? null : user[kind][index];
+          const existing = index < 0 ? null : user[kind][index], now = Math.max(clock(), (existing?.updatedAt || 0) + 1);
           let recordId = existing?.id;
           if (!recordId) do { recordId = 'o' + now.toString(36) + '-' + (++counter).toString(36); } while (user[kind].some(item => item.id === recordId));
           const record = { id: recordId, ...checked.value, createdAt: existing?.createdAt ?? now, updatedAt: now };
@@ -220,7 +228,7 @@
     event.preventDefault();
     const user = actor(), error = $office('#office-form-error');
     if (!user || !editing || user.id !== editing.owner) { error.textContent = 'Le compte actif a changé. Fermez cette fenêtre puis réessayez.'; tell(error.textContent, { kind: 'error', title: 'Enregistrement non effectué' }); return; }
-    const result = store.upsert(user.id, editing.kind, { ...formValues(), id: editing.id });
+    const result = store.upsert(user.id, editing.kind, { ...formValues(), id: editing.id }, editing.version);
     if (!result.ok) { error.textContent = result.error; const target = result.key && event.target.elements.namedItem(result.key); if (target) { target.setAttribute('aria-invalid', 'true'); target.focus(); } tell(result.error, { kind: 'error', title: 'Enregistrement non effectué', returnFocus: target || document.activeElement }); return; }
     close(true); refresh(); tell('Élément enregistré dans votre bureau.');
   });
@@ -240,21 +248,21 @@
       const label = data.officeDelete === 'tasks' ? 'cette tâche' : data.officeDelete === 'events' ? 'ce rendez-vous' : 'cette note';
       if (!root.confirm(`Supprimer ${label} de votre bureau personnel ?`)) return;
       const result = store.remove(user.id, data.officeDelete, data.officeId);
-      if (!result.ok) return tell(result.error);
+      if (!result.ok) { refresh(); return tell(result.error); }
       refresh(); return tell('Élément supprimé de votre bureau.');
     }
     if (data.officeComplete) {
       const task = store.getUser(user.id).tasks.find(item => item.id === data.officeComplete);
       if (!task) return;
       const result = store.upsert(user.id, 'tasks', { ...task, status: task.status === 'done' ? 'todo' : 'done' });
-      if (!result.ok) return tell(result.error);
+      if (!result.ok) { refresh(); return tell(result.error); }
       refresh(); return tell(task.status === 'done' ? 'Tâche rouverte.' : 'Tâche terminée.', { kind: 'success' });
     }
     if (data.officePin) {
       const note = store.getUser(user.id).notes.find(item => item.id === data.officePin);
       if (!note) return;
       const result = store.upsert(user.id, 'notes', { ...note, pinned: !note.pinned });
-      if (!result.ok) return tell(result.error);
+      if (!result.ok) { refresh(); return tell(result.error); }
       refresh(); return tell(note.pinned ? 'Note désépinglée.' : 'Note épinglée.', { kind: 'success' });
     }
     if (data.officeDay) { state.day = data.officeDay; state.filter = 'all'; refresh(); return; }
@@ -286,7 +294,7 @@
     }
   });
   root.addEventListener('storage', event => {
-    if (event.key !== KEY) return;
+    if (event.key !== KEY && event.key !== null) return;
     store.reload();
     if (hasUnsaved()) tell('Le bureau a changé dans un autre onglet. Votre saisie reste ouverte.'); else refresh();
   });

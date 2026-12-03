@@ -41,12 +41,15 @@
       if (!text(node.value)) throw Error('Une saisie dépasse la capacité de protection automatique.');
       return { ...fieldKey(node), value: node.value, checked: Boolean(node.checked), type: String(node.type || '').toLowerCase() };
     });
+    const workflowType = module === 'workflow' ? values.find(field => field.kind === 'id' && field.key === 'siga-wftype')?.value ?? (typeof SIGA_WORKFLOW_TYPE === 'string' ? SIGA_WORKFLOW_TYPE : 'conge') : null;
+    if (workflowType !== null && (typeof T === 'undefined' || !Object.hasOwn(T, workflowType))) throw Error('Le type de circuit sélectionné est inconnu.');
     const selectedFile = app()?.querySelector('input[data-dfile]')?.files?.[0];
     if (selectedFile && (typeof LIBF === 'undefined' || !LIBF.data || LIBF.name !== selectedFile.name)) throw Error('Attendez la fin du chargement de la pièce avant la mise à jour.');
     const focusIndex = nodes.indexOf(document.activeElement);
     const focus = focusIndex < 0 ? null : { index: focusIndex, start: nodes[focusIndex].selectionStart, end: nodes[focusIndex].selectionEnd };
     return {
       version: 1, kind: 'siga-module', userId: U.id, module,
+      ...(module === 'workflow' ? { workflowType } : {}),
       adminTab: adminTabs.includes(SIGA_ADMIN_TAB) ? SIGA_ADMIN_TAB : 'cadre',
       staffEditId: SIGA_STAFF_EDIT_ID === null ? null : String(SIGA_STAFF_EDIT_ID),
       staffTransferId: typeof SIGA_STAFF_TRANSFER_ID === 'undefined' || SIGA_STAFF_TRANSFER_ID === null ? null : String(SIGA_STAFF_TRANSFER_ID),
@@ -66,12 +69,16 @@
       const transferId = snapshot.staffTransferId ?? null, deleteId = snapshot.staffDeleteId ?? null;
       if ([transferId, deleteId].some(id => id !== null && !identity(id)) || [snapshot.staffEditId, transferId, deleteId].filter(id => id !== null).length > 1 || (transferId !== null || deleteId !== null) && (U.role !== 'dir' || snapshot.module !== 'personnel')) throw Error('La fiche de mouvement du personnel n’est pas autorisée.');
       if (!Array.isArray(snapshot.fields) || snapshot.fields.length > 600 || snapshot.fields.some(field => !field || !['id', 'df', 'dg', 'dall'].includes(field.kind) || !text(field.key, 128) || field.kind !== 'dall' && !identity(field.key) || !text(field.value) || typeof field.checked !== 'boolean' || !text(field.type, 40) || ['password', 'file'].includes(field.type)) || !Array.isArray(snapshot.sections) || snapshot.sections.length > 600 || snapshot.sections.some(open => typeof open !== 'boolean')) throw Error('La structure des saisies SIGA est invalide.');
+      const workflowField = snapshot.fields.find(field => field.kind === 'id' && field.key === 'siga-wftype');
+      const workflowType = snapshot.module === 'workflow' ? snapshot.workflowType === undefined ? workflowField?.value ?? 'conge' : snapshot.workflowType : null;
+      if (snapshot.workflowType !== undefined && snapshot.module !== 'workflow' || snapshot.module === 'workflow' && (typeof workflowType !== 'string' || typeof T === 'undefined' || !Object.hasOwn(T, workflowType) || workflowField && workflowField.value !== workflowType)) throw Error('Le type de circuit sauvegardé est inconnu ou incohérent.');
       if (snapshot.library && U.role !== 'sec') throw Error('La pièce sauvegardée est réservée au secrétariat.');
       const library = snapshot.library ? libraryDraft(snapshot.library) : null;
       const addingPerson = snapshot.fields.some(field => field.kind === 'id' && field.key === 'siga-new-name');
       if (addingPerson && (snapshot.module !== 'personnel' || !['sec', 'dir'].includes(U.role))) throw Error('La création de fiche n’est pas disponible dans cet espace.');
       base.dismiss();
       SIGA_MOD = snapshot.module; SIGA_ADMIN_TAB = snapshot.adminTab; SIGA_STAFF_EDIT_ID = snapshot.staffEditId;
+      if (workflowType !== null && typeof SIGA_WORKFLOW_TYPE !== 'undefined') SIGA_WORKFLOW_TYPE = workflowType;
       if (typeof SIGA_STAFF_TRANSFER_ID !== 'undefined') SIGA_STAFF_TRANSFER_ID = transferId;
       if (typeof SIGA_STAFF_DELETE_ID !== 'undefined') SIGA_STAFF_DELETE_ID = deleteId;
       V = { ...V, role: U.role, me: U.me || 'cb1', screen: 'list', tab: snapshot.tab, id: null };

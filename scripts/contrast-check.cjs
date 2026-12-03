@@ -55,6 +55,23 @@ async function signIn(id) {
   await audit('login-feedback-' + id + '-' + await evaluate(() => innerWidth + '-' + document.documentElement.dataset.theme));
   await evaluate(() => SigaFeedback.dismiss());
 }
+async function inspectNavigation(prefix, id) {
+  const allowed = await evaluate(() => sigaAvailableModules());
+  for (const [query,expected] of [['budget',id==='agent1'?[]:['finance']],['materiel',['resources']],['zzzintrouvable',[]]]) {
+    await evaluate(`(() => {const input=document.querySelector('[data-nav-query]');input.value=${JSON.stringify(query)};input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    assert.deepEqual(await evaluate(() => SigaNavigation.getState().keys), expected, 'Authorized navigation matches');
+    assert.equal(await evaluate(() => document.querySelector('[data-nav-empty]').hidden), expected.length!==0);
+    await audit(prefix+'-'+id+'-menu-'+query);
+  }
+  await evaluate(() => SigaNavigation.setQuery('materiel'));
+  await evaluate(() => document.querySelector('[data-nav-query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true})));
+  assert.equal(await evaluate(() => SIGA_MOD),'resources');
+  assert.equal(await evaluate(() => document.querySelector('[data-nav-query]').value),'materiel');
+  assert.equal(await evaluate(() => document.activeElement.tagName),'H2');
+  await click('[data-nav-clear]');
+  assert.equal(await evaluate(() => SigaNavigation.getState().keys.length),allowed.length);
+  await click('[data-siga="courrier"]');
+}
 function writeReport(error) {
   const unique = new Map();
   for (const result of results) for (const failure of result.failures) {
@@ -210,9 +227,10 @@ async function main() {
         await click(selector);
         assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), true);
         await audit(prefix + (width > 1100 ? '-sidebar-collapsed' : '-drawer-open'), true);
-        await click(width > 1100 ? selector : '.siga-sidebar [data-menu-toggle]');
+        await click(width > 1100 ? '[data-nav-search-open]' : '.siga-sidebar [data-menu-toggle]');
         assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), false);
       }
+      await inspectNavigation(prefix,id);
       const modules = await evaluate(() => sigaAvailableModules());
       const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources']);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);
@@ -334,6 +352,7 @@ async function main() {
       if (id === 'agent1' || id === 'sec1') {
         await click('[data-siga="courrier"]'); await click('[data-go="new"]');
         await waitFor(() => document.querySelector('#correspondence-dialog')?.open, 'new letter');
+        assert.equal(await evaluate(() => hasUnsaved()),false,'Opening a letter must not fabricate an unsaved change');
         await audit(prefix + '-' + id + '-letter-new', true);
         await inspectHover(prefix + '-' + id + '-letter-primary', '#correspondence-dialog [data-act="submit"]');
         await inspectHover(prefix + '-' + id + '-letter-secondary', '#correspondence-dialog [data-act="draft"]');
