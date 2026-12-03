@@ -127,14 +127,17 @@ async function inspectPersonnel(name, id) {
   for (const [action, cancel, field] of actions) {
     await click('[data-mx="' + action + '"][data-id="1408"]');
     assert.ok(await evaluate('!!document.querySelector(' + JSON.stringify(field) + ')'), action + ' form');
+    assert.ok(await evaluate(() => document.querySelector('#personnel-dialog')?.open), action + ' centered dialog');
+    assert.ok(await evaluate(() => { const dialog=document.querySelector('#personnel-dialog'),box=dialog.getBoundingClientRect();return dialog.contains(document.activeElement)&&box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight&&Math.abs(box.top+box.height/2-innerHeight/2)<12; }), action + ' visible with focus');
     await audit(name + '-' + action);
     await click('[data-mx="' + cancel + '"]');
     assert.equal(await evaluate('!!document.querySelector(' + JSON.stringify(field) + ')'), false, action + ' cancelled');
   }
   await click('[data-mx="person-add"]');
   assert.ok(await evaluate(() => !!document.querySelector('#siga-new-name')));
+  assert.ok(await evaluate(() => document.querySelector('#personnel-dialog')?.open && document.activeElement.id === 'siga-new-name'));
   await audit(name + '-new-person');
-  await click('[data-siga="personnel"]');
+  await click('[data-mx="staff-edit-cancel"]');
 }
 async function main() {
   let url = process.env.SIGA_QA_URL;

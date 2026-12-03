@@ -17,7 +17,7 @@ window.removeEventListener('resize', sigaScreenFit);
 window.addEventListener('resize', fit);
 const themeButton = () => `<button class="theme-toggle icon-button" data-theme-toggle type="button" aria-label="Changer le thème" aria-pressed="false"><span class="theme-moon">${icon('moon')}</span><span class="theme-sun">${icon('sun')}</span><span class="theme-label">Apparence</span></button>`;
 const sigaEditSnapshot = record => JSON.stringify(record, (key, value) => key === '_snapJson' ? undefined : value);
-const hasUnsaved = () => Boolean(V.screen === 'edit' && E && sigaEditSnapshot(E) !== editBaseline || reviewDirty || sigaServiceKeys.some(key => sigaService(key)?.hasUnsaved?.()));
+const hasUnsaved = () => Boolean(V.screen === 'edit' && E && sigaEditSnapshot(E) !== editBaseline || reviewDirty || window.SigaPersonnel?.hasUnsaved?.() || sigaServiceKeys.some(key => sigaService(key)?.hasUnsaved?.()));
 const confirmLeave = () => !hasUnsaved() || confirm('Des modifications ne sont pas enregistrées. Quitter cette fenêtre ?');
 function closeModal() { const modal = document.getElementById('modal'); if (!modal) return; modal.hidden = true; if (modal.open) modal.close(); }
 const sigaModuleNames = { courrier: 'Courriers', personnel: 'Personnel', organigramme: 'Organigramme', 'agent-bureau': 'Mon bureau', archives: 'Archives', workflow: 'Circuits de validation', reporting: 'Rapports & activité', administration: 'Administration', finance: 'Frais de fonctionnement', office: 'Organisation du bureau', decisions: 'Décisions et instructions', resources: 'Matériel et dotations' };
@@ -72,6 +72,7 @@ function sigaPostProcess(container) {
   window.SigaTables?.mount(container);
   window.SigaFocus?.mount(container);
   window.SigaBranches?.mount(container, { getRoster: () => [...(DB.staffDirectory || []).filter(person => person.active !== false), ...(typeof DANTIC_OFFCADRE !== 'undefined' ? DANTIC_OFFCADRE : [])] });
+  if (container.id === 'app') window.SigaPersonnel?.mount(container);
   sigaLibraryStatus();
   if (SIGA_MOD === 'administration' && SIGA_ADMIN_TAB === 'cadre') container.querySelectorAll('.siga-page > fieldset').forEach(fieldset => {
     const section = document.createElement('details'), summary = document.createElement('summary');
@@ -130,6 +131,7 @@ render = function () {
 function sigaNavigate(module, search = false) {
   if (!sigaActiveSession() || !sigaAvailableModules().includes(module) || !confirmLeave()) return;
   clearTimeout(SIGA_draftTimer); closeModal(); sigaCloseServices(); window.PalatinCorrespondence?.dismiss();
+  sigaCloseStaffActions();
   SIGA_MOD = module; V.screen = sigaServiceKeys.includes(module) ? module : 'list'; V.id = null; V.tab = 0; reviewDirty = false;
   if (module === 'administration') SIGA_ADMIN_TAB = 'cadre';
   render();
@@ -152,6 +154,10 @@ function sigaCommandResults(query) {
 document.addEventListener('click', event => {
   const button = event.target.closest('button'); if (!button) return;
   const d = button.dataset;
+  if (d.mx) {
+    window.SigaPersonnel?.remember(button);
+    if (['staff-edit-cancel', 'staff-transfer-cancel', 'staff-delete-cancel'].includes(d.mx) && window.SigaPersonnel?.confirmClose() === false || ['staff-save-contact', 'staff-save-grade', 'staff-transfer-save', 'staff-delete-confirm'].includes(d.mx) && window.SigaPersonnel?.verifyCurrent() === false) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  }
   if (button.hasAttribute('data-export-restricted-history')) { event.preventDefault(); event.stopImmediatePropagation(); if (!sigaActiveSession() || !['sec', 'dir'].includes(U.role)) return; const result = window.PalatinRecovery?.exportRestrictedDrafts?.(); if (!result?.ok) toast(result?.message || 'Aucune saisie conservée à exporter.'); return; }
   if (U && !sigaActiveSession()) {
     if (button.hasAttribute('data-export-revoked')) { event.preventDefault(); event.stopImmediatePropagation(); const result = window.PalatinRecovery?.exportDrafts(); if (result && !result.ok) toast(result.message); return; }
@@ -169,7 +175,7 @@ document.addEventListener('click', event => {
     if (!confirmLeave()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     clearTimeout(SIGA_draftTimer);
     if (d.open || d.go && !['list', 'report-request'].includes(d.go)) { if (sigaServiceKeys.includes(V.screen)) { SIGA_MOD = 'courrier'; V.screen = 'list'; render(); } window.PalatinCorrespondence?.begin(); }
-    if (d.act === 'logout') { sigaCloseServices(); closeModal(); window.PalatinCorrespondence?.dismiss(); SIGA_MOD = 'courrier'; reviewDirty = false; }
+    if (d.act === 'logout') { sigaCloseStaffActions(); sigaCloseServices(); closeModal(); window.PalatinCorrespondence?.dismiss(); SIGA_MOD = 'courrier'; reviewDirty = false; }
   }
 }, true);
 document.addEventListener('submit', event => { if (event.target.id !== 'lf' && U && !sigaActiveSession()) { event.preventDefault(); event.stopImmediatePropagation(); sigaLockRevokedSession(); } }, true);

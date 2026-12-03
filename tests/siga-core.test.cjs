@@ -81,3 +81,42 @@ test('requested report resumes its draft or returned response without creating d
 test('reporting links to the available office organizer',()=>{
  const{run}=setup();run("U=USERS.find(u=>u.role==='sec')");const html=run('sigaReporting()');assert.match(html,/data-siga="office"/);assert.doesNotMatch(html,/data-siga="absences"/);
 });
+
+function manualFields(f, values={}){
+ const defaults={name:'Agent local test',mat:'LOCAL 9 876',grade:'ATA1',func:'Agent administratif',div:'DIVISION DE TEST',bureau:'Bureau de test',category:'B',class:'2',echelon:'1',situation:'En fonction',date:'2026-12-01',email:'agent@example.test',tel:'+243 000'};
+ for(const [key,value] of Object.entries({...defaults,...values}))f.nodes['#siga-new-'+key]={value};
+}
+
+test('manual personnel creation validates matricules against both registers and preserves the open form on failure',()=>{
+ const f=setup();f.run("U=USERS.find(u=>u.role==='sec');sigaHandleMx({dataset:{mx:'person-add'}});var before=JSON.stringify(DB)");
+ manualFields(f,{mat:''});assert.equal(f.run('sigaAddPerson()'),false);assert.equal(f.run('JSON.stringify(DB)===before'),true);assert.equal(f.run('SIGA_STAFF_EDIT_ID'),'__new__');
+ manualFields(f,{mat:'507426'});assert.equal(f.run('sigaAddPerson()'),false);assert.match(f.nodes['#toast'].textContent,/matricule existe/);assert.equal(f.run('JSON.stringify(DB)===before'),true);
+ manualFields(f);f.context.localStorage.setItem=()=>{throw Error('quota')};assert.equal(f.run('sigaAddPerson()'),false);assert.equal(f.run('JSON.stringify(DB)===before'),true);assert.equal(f.run('SIGA_STAFF_EDIT_ID'),'__new__');assert.equal(f.nodes['#siga-new-name'].value,'Agent local test');
+});
+
+test('a manually created agent supports correction, grade, transfer and withdrawal after reloading',()=>{
+ const f=setup();f.run("U=USERS.find(u=>u.role==='sec');sigaHandleMx({dataset:{mx:'person-add'}})");manualFields(f);assert.equal(f.run('sigaAddPerson()'),true);assert.equal(f.run('SIGA_STAFF_EDIT_ID'),null);
+ const again=setup(f.storage);again.run("U=USERS.find(u=>u.role==='sec');var local=DB.personnel.find(p=>p.mat==='LOCAL 9 876');var staff=DB.staffDirectory.find(p=>p.personnelId===local.id);var staffCode=staff.code");
+ assert.equal(again.run('sigaCanManageAgent(staff)'),true);assert.match(again.run('sigaStaffRows(staffCode)'),/staff-delete-open|staff-edit-contact/);
+ again.nodes['#siga-staff-name']={value:'Agent local corrigé'};again.nodes['#siga-staff-phone']={value:'+243 12345'};again.run('sigaSaveStaffContact(staffCode)');
+ assert.equal(again.run('local.name'),'Agent local corrigé');assert.equal(again.run('staff.name'),'Agent local corrigé');assert.equal(again.run('local.tel'),'+243 12345');
+ again.run("U=USERS.find(u=>u.role==='dir')");again.nodes['#siga-staff-grade']={value:'ATA2'};again.run('sigaSaveStaffGrade(staffCode)');assert.equal(again.run('local.grade'),'ATA2');assert.equal(again.run('staff.grade'),'ATA2');
+ again.run("sigaHandleMx({dataset:{mx:'staff-transfer-open',id:staffCode}})");again.nodes['#siga-staff-destination']={value:again.run('encodeURIComponent(JSON.stringify([sigaBureauTargets()[0].bureau,sigaBureauTargets()[0].division]))')};assert.equal(again.run('sigaSaveStaffTransfer(staffCode)'),true);assert.equal(again.run('local.division===staff.division'),true);
+ again.run("sigaHandleMx({dataset:{mx:'staff-delete-open',id:staffCode}})");again.nodes['#siga-delete-reason']={value:'Décision de test'};assert.equal(again.run('sigaConfirmStaffDelete(staffCode)'),true);assert.equal(again.run('local.active'),false);assert.equal(again.run('staff.active'),false);assert.equal(again.run('sigaStaffRows(staffCode).includes(staffCode)'),false);assert.equal(again.run('sigaValidateBackup(DB).staffDirectory.find(p=>p.code===staffCode).deleteReason'),'Décision de test');
+ const persisted=setup(again.storage);assert.equal(persisted.run("DB.staffDirectory.find(p=>p.mat==='LOCAL 9 876').active"),false);assert.equal(persisted.run("DB.personnel.find(p=>p.mat==='LOCAL 9 876').active"),false);
+});
+
+test('old manual personnel records receive one stable editable link without matricule matching against empty identities',()=>{
+ const f=setup();f.run("DB.personnel.push({id:'AGT-9999',name:'Ancienne fiche',mat:'',grade:'ATA1',fonction:'Agent',division:'Test',bureau:'Test',source:'Saisie de démonstration',history:[]});save()");
+ const again=setup(f.storage);assert.equal(again.run("DB.staffDirectory.filter(p=>p.personnelId==='AGT-9999').length"),1);again.run('sigaInitStaffDirectory();sigaInitStaffDirectory()');assert.equal(again.run("DB.staffDirectory.filter(p=>p.personnelId==='AGT-9999').length"),1);
+ again.run("U=USERS.find(u=>u.role==='sec');var originalUserNames=JSON.stringify(USERS.map(u=>u.name))");again.nodes['#siga-staff-name']={value:'Ancienne fiche corrigée'};again.nodes['#siga-staff-phone']={value:'01'};again.run("sigaSaveStaffContact('local:AGT-9999')");assert.equal(again.run("DB.personnel.find(p=>p.id==='AGT-9999').name"),'Ancienne fiche corrigée');assert.equal(again.run('JSON.stringify(USERS.map(u=>u.name))===originalUserNames'),true);
+ again.run("var invalid=JSON.parse(JSON.stringify(DB));invalid.staffDirectory.find(p=>p.personnelId==='AGT-9999').personnelId='AGT-0001'");assert.throws(()=>again.run('sigaValidateBackup(invalid)'),/Lien de fiche personnel/);
+});
+
+test('personnel routes expose one dedicated panel, reset competing actions and retain role guards',()=>{
+ const f=setup();f.run("U=USERS.find(u=>u.role==='dir');sigaHandleMx({dataset:{mx:'staff-delete-open',id:'1408'}})");assert.match(f.run('sigaStaffDeleteHTML()'),/data-staff-panel="delete"/);
+ f.run("sigaHandleMx({dataset:{mx:'staff-edit-grade',id:'1408'}})");assert.equal(f.run('SIGA_STAFF_DELETE_ID'),null);assert.match(f.run('sigaStaffEditorHTML()'),/data-staff-panel="grade"/);
+ f.run("sigaHandleMx({dataset:{mx:'person-add'}})");assert.equal(f.run('SIGA_STAFF_EDIT_ID'),'__new__');assert.match(f.run('sigaStaffEditorHTML()'),/data-staff-panel="create"/);f.run("sigaHandleMx({dataset:{mx:'staff-edit-cancel'}})");assert.equal(f.run('sigaStaffEditorHTML()'),'');
+ f.run("U=USERS.find(u=>u.role==='sec');sigaHandleMx({dataset:{mx:'staff-edit-contact',id:'1408'}})");assert.match(f.run('sigaStaffEditorHTML()'),/data-staff-panel="contact"/);f.run("sigaHandleMx({dataset:{mx:'staff-delete-open',id:'1408'}})");assert.equal(f.run('SIGA_STAFF_DELETE_ID'),null);
+ f.run("sigaCloseStaffActions();U=USERS[0];sigaHandleMx({dataset:{mx:'person-add'}})");assert.equal(f.run('SIGA_STAFF_EDIT_ID'),null);
+});

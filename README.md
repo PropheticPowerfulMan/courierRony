@@ -20,6 +20,8 @@ Le logiciel et les métadonnées du projet portent le nom **SIGA**. L’URL hist
 
 ## Présentation
 
+Les actions du personnel ouvrent une fenêtre centrée et accessible, avec focus immédiat, annulation et protection des saisies non enregistrées. La création d’une fiche l’ajoute au répertoire : elle peut ensuite être corrigée par le secrétariat, puis promue, transférée ou retirée par la direction selon les droits existants. Les fiches locales restent distinctes du document PDF de référence ; le retrait conserve l’historique. Une modification distante de la même fiche empêche l’enregistrement d’un formulaire périmé.
+
 La recherche intégrée au menu filtre les seules rubriques autorisées pour le profil, avec accents et synonymes usuels (agenda, budget, matériel…). Elle fonctionne au clavier, dans le menu réduit et sur mobile ; elle conserve les formulaires ouverts et se réinitialise au changement de compte. `Ctrl/Cmd K` garde son rôle de recherche globale des modules et courriers.
 
 Les propositions de circuits sont chargées selon le modèle choisi ; les brouillons de réponses aux demandes de rapports sont repris sans doublon. L’impression de l’organigramme ouvre une vraie vue imprimable du personnel actif. Les saisies des frais et du bureau sont conservées en cas de conflit entre onglets ; une version périmée ou un registre financier corrompu ne peut plus écraser les données existantes.

@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-actions-1';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-personnel-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -50,6 +50,8 @@ const SHELL_FILES = [
   "assets/resources.js",
   "assets/navigation.css",
   "assets/navigation.js",
+  "assets/personnel.css",
+  "assets/personnel.js",
   "assets/fonts/v9-source-sans-3-latin.woff2",
   "assets/fonts/v9-source-sans-3-latin-ext.woff2",
   "assets/fonts/v9-plus-jakarta-sans-latin.woff2",

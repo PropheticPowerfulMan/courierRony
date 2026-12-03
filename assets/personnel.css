@@ -1,0 +1,16 @@
+@media screen {
+  .siga-personnel-dialog { position:fixed; inset:0; margin:auto; width:min(760px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); padding:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-pop); }
+  .siga-personnel-dialog::backdrop { background:#11172280; backdrop-filter:blur(7px); }
+  .siga-personnel-tools { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 22px; border-bottom:1px solid var(--line); background:var(--surface-raised); }
+  .siga-personnel-tools > span { color:var(--mut); font-size:12px; font-weight:600; letter-spacing:1px; }
+  .siga-personnel-tools > button { font-size:25px; width:40px; height:40px; flex-shrink:0; }
+  .siga-personnel-dialog [data-staff-panel] { margin:0; padding:22px; border:0; border-radius:0; box-shadow:none; background:transparent; }
+  .siga-personnel-dialog legend { float:left; width:100%; padding:0; margin:0 0 16px; font-size:21px; line-height:1.4; color:var(--ink); }
+  .siga-personnel-dialog legend + * { clear:both; }
+  .siga-personnel-dialog .siga-actions { position:sticky; bottom:-22px; z-index:1; margin:20px -22px -22px; padding:14px 22px; border-top:1px solid var(--line); background:var(--surface-raised); }
+  .siga-personnel-dialog .siga-actions button { min-height:44px; }
+  body:has(.siga-personnel-dialog[open]) { overflow:hidden; }
+  @media(max-width:600px) { .siga-personnel-dialog { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); } .siga-personnel-dialog .two { grid-template-columns:minmax(0,1fr); } .siga-personnel-dialog input,.siga-personnel-dialog select,.siga-personnel-dialog textarea { font-size:16px; min-height:44px; } .siga-personnel-dialog .siga-actions button { flex:1 1 130px; } }
+  @media(prefers-reduced-motion:no-preference) { .siga-personnel-dialog[open] { animation:siga-personnel-enter 220ms cubic-bezier(.2,.7,.3,1); } @keyframes siga-personnel-enter { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } } }
+}
+@media print { .siga-personnel-dialog { display:none!important; } }
