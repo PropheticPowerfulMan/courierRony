@@ -143,13 +143,18 @@ async function main() {
   if (!endpoint) {
     profile = fs.mkdtempSync(path.join(os.tmpdir(), 'siga-contrast-'));
     const chrome = process.env.CHROME_PATH || (process.platform === 'win32' ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe') : '/usr/bin/google-chrome');
-    browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disk-cache-size=10485760', '--disable-features=OptimizationHints,OptimizationGuideOnDeviceModel,OptimizationGuideModelDownloading,MediaRouter', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'pipe', windowsHide: true });
+    browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disk-cache-size=10485760', '--disable-features=OptimizationHints,OptimizationGuideOnDeviceModel,OptimizationGuideModelDownloading,MediaRouter', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'pipe', windowsHide: true });
+    let launchLog = '', launchExit = null;
+    const readLaunch = chunk => { launchLog = (launchLog + chunk).slice(-8000); endpoint ||= launchLog.match(/DevTools listening on (ws:\/\/\S+)/)?.[1]; };
+    browser.stderr.on('data', readLaunch); browser.stdout.on('data', readLaunch);
+    browser.once('exit', (code, signal) => { launchExit = {code, signal}; });
     browser.once('error', error => errors.push(String(error)));
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 300; i++) {
+      if (endpoint || launchExit) break;
       try { const [port, suffix] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); endpoint = 'ws://127.0.0.1:' + port + suffix; break; } catch {}
       await sleep(100);
     }
-    assert.ok(endpoint, 'Chrome did not start: ' + errors.join('\n'));
+    assert.ok(endpoint, 'Chrome did not start: ' + JSON.stringify(launchExit) + '\n' + errors.join('\n') + '\n' + launchLog);
   }
   ws = new WebSocket(endpoint);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
