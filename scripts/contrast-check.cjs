@@ -255,7 +255,9 @@ async function main() {
     browser.stderr.on('data', readLaunch); browser.stdout.on('data', readLaunch);
     browser.once('exit', (code, signal) => { launchExit = {code, signal}; });
     browser.once('error', error => errors.push(String(error)));
-    for (let i = 0; i < 300; i++) {
+    // Hosted runners may need more than 30 seconds to initialize Chromium.
+    // This only extends startup; all screen and assertion checks remain mandatory.
+    for (let i = 0; i < 900; i++) {
       if (endpoint || launchExit) break;
       try { const [port, suffix] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').trim().split(/\r?\n/); endpoint = 'ws://127.0.0.1:' + port + suffix; break; } catch {}
       await sleep(100);
