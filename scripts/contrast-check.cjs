@@ -69,8 +69,8 @@ function call(method, params = {}, sid = session) {
     ws.send(JSON.stringify({ id, method, params, ...(sid ? { sessionId: sid } : {}) }));
   });
 }
-async function evaluate(fn) {
-  const result = await call('Runtime.evaluate', { expression: typeof fn === 'function' ? '(' + fn.toString() + ')()' : fn, awaitPromise: true, returnByValue: true });
+async function evaluate(fn, userGesture = false) {
+  const result = await call('Runtime.evaluate', { expression: typeof fn === 'function' ? '(' + fn.toString() + ')()' : fn, awaitPromise: true, returnByValue: true, userGesture });
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   return result.result.value;
 }
@@ -78,8 +78,8 @@ async function waitFor(test, label) {
   for (let i = 0; i < 150; i++) { if (await evaluate(test)) return; await sleep(100); }
   throw Error('Timeout: ' + label);
 }
-async function click(selector) {
-  await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el)throw Error('Missing '+${JSON.stringify(selector)}); el.click(); })()`);
+async function click(selector, userGesture = false) {
+  await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el)throw Error('Missing '+${JSON.stringify(selector)}); el.click(); })()`, userGesture);
 }
 async function shot(name) {
   if (process.env.SIGA_QA_SCREENSHOTS === '0') return;
@@ -377,14 +377,28 @@ async function main() {
           if (id === 'sec1') {
             await click('#resources-dialog [data-res-action="print"]');
             await audit(name+'-handover-preview');
-            await evaluate(() => { window.__sigaOriginalPrint = window.print; window.__sigaResourcePrint = null; window.print = () => { const sheet=document.querySelector('.resources-print-sheet'), dialog=document.querySelector('#resources-dialog');window.__sigaResourcePrint={sheet:!!sheet,visibility:sheet&&getComputedStyle(sheet).visibility,color:sheet&&getComputedStyle(sheet).color,background:getComputedStyle(dialog).backgroundColor,body:getComputedStyle(document.body).backgroundColor}; }; });
+            await evaluate(() => {
+              window.__sigaOriginalOpen=window.open;window.__sigaResourcePopup=null;window.__sigaResourcePrint=null;
+              window.open=function(...args){
+                const popup=window.__sigaOriginalOpen.apply(window,args);window.__sigaResourcePopup=popup;
+                if(popup)popup.print=()=>{
+                  const sheet=popup.document.querySelector('.resources-print-sheet'),seal=popup.__SIGA_DOCUMENT_SEAL__;
+                  window.__sigaResourcePrint={sheet:!!sheet,visibility:sheet&&popup.getComputedStyle(sheet).visibility,display:sheet&&popup.getComputedStyle(sheet).display,body:popup.getComputedStyle(popup.document.body).backgroundColor,ready:popup.__SIGA_PRINT_READY__===true,seal:seal?{type:seal.type,uuid:seal.uuid,oid:seal.oid,sha256:seal.sha256,token:seal.token}:null};
+                };
+                return popup;
+              };
+            });
             try {
-              await call('Emulation.setEmulatedMedia', {media:'print'});
-              await click('#resources-dialog [data-res-action="print-now"]');
+              await click('#resources-dialog [data-res-action="print-now"]',true);
+              assert.equal(await evaluate(() => !!window.__sigaResourcePopup),true,'Handover popup opened');
+              await waitFor(() => !!window.__sigaResourcePrint || window.__sigaResourcePopup?.__SIGA_DOCUMENT_ERROR__ === true || window.__sigaResourcePopup?.closed === true,'Handover sealed popup print ready');
               const printed = await evaluate(() => window.__sigaResourcePrint);
               assert.ok(printed?.sheet, 'Handover print requested');
-              assert.equal(printed.visibility,'visible'); assert.equal(printed.background,'rgb(255, 255, 255)'); assert.equal(printed.body,'rgb(255, 255, 255)');
-            } finally { await evaluate(() => {window.print=window.__sigaOriginalPrint;delete window.__sigaOriginalPrint;});await call('Emulation.setEmulatedMedia',{media:'screen',features:[{name:'prefers-reduced-motion',value:'reduce'}]}); }
+              assert.equal(printed.ready,true);assert.equal(printed.visibility,'visible');assert.notEqual(printed.display,'none');assert.equal(printed.body,'rgb(255, 255, 255)');
+              assert.equal(printed.seal?.type,'handover');assert.match(printed.seal.oid,/^2\.25\.[0-9]{1,39}$/);assert.match(printed.seal.uuid,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);assert.match(printed.seal.sha256,/^[a-f0-9]{64}$/);
+              const checked=await evaluate('SigaDocumentSeal.verifyToken('+JSON.stringify(printed.seal.token)+')');
+              assert.equal(checked.valid,true,'Handover popup carries a coherent signature');assert.equal(checked.oid,printed.seal.oid);
+            } finally { await evaluate(() => {window.open=window.__sigaOriginalOpen;if(window.__sigaResourcePopup&&!window.__sigaResourcePopup.closed)window.__sigaResourcePopup.close();delete window.__sigaOriginalOpen;delete window.__sigaResourcePopup;delete window.__sigaResourcePrint;}); }
             await evaluate(() => SigaResources.close(true));
             await click('[data-res-action="view"][data-res-id="'+record+'"]');
           }
