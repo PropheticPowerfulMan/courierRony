@@ -43,21 +43,33 @@
   // Compare complete candidates only: common leet substitutions do not ban words within a passphrase.
   const predictableCandidate = value => folded(value.replace(/[\p{N}\p{P}\p{S}\s]+$/gu, '').replace(/[@$013457!]/g, character => ({ '@':'a', '$':'s', '0':'o', '1':'i', '3':'e', '4':'a', '5':'s', '7':'t', '!':'i' })[character]));
   function passwordPolicy(value, account) {
-    const normalized = normalizePassword(value), length = normalized ? [...normalized].length : typeof value === 'string' ? [...value].length : 0;
-    const reasons = [], suggestions = [];
-    if (length > 128 || normalized === null && length > 0 || value !== undefined && value !== null && typeof value !== 'string') reasons.push('Utilisez au maximum 128 caractères Unicode valides.');
-    if (length < 15) reasons.push('Utilisez au moins 15 caractères.');
-    if (normalized && /[\x00-\x1f\x7f]/u.test(normalized)) reasons.push('N’utilisez pas de caractères de contrôle, comme une tabulation ou un retour à la ligne.');
-    const simple = normalized ? folded(normalized) : '';
+    const normalized = normalizePassword(value), candidate = normalized || (typeof value === 'string' && value.length <= 512 ? value.normalize('NFC') : ''), points = [...candidate], length = candidate ? points.length : typeof value === 'string' ? [...value].length : 0;
+    const entered = typeof value === 'string' && value.length > 0;
+    const simple = candidate ? folded(candidate) : '';
     const contextual = [account?.u, account?.username, account?.name, ...(String(account?.name || '').split(/\s+/)), account?.prof?.mat, 'SIGA', 'DANTIC', 'Présidence'].map(folded).filter(item => item.length >= 3);
-    const base = simple.replace(/\d+$/, ''), predictable = normalized ? predictableCandidate(normalized) : '';
-    if (normalized && (COMMON.has(simple) || COMMON.has(base) || COMMON.has(predictable) || contextual.some(item => simple === item || base === item || predictable === item))) reasons.push('Évitez les mots de passe courants et ceux dérivés de votre compte ou de SIGA.');
-    if (normalized && (/^(.{1,32})\1{2,}$/u.test(normalized) || /^(0123456789|1234567890|123456789|9876543210|987654321|azerty|qwerty)+$/i.test(simple) || simple.length >= 15 && ['abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba', '012345678901234567890123456789', '987654321098765432109876543210'].some(run => run.includes(simple)))) reasons.push('Évitez les répétitions et les suites prévisibles.');
-    if (reasons.length) suggestions.push('Choisissez une phrase longue et personnelle, différente de vos informations de compte.');
-    else suggestions.push('Gardez cette phrase privée et utilisez un gestionnaire de mots de passe.');
-    let score = length < 8 ? 0 : length < 15 ? 1 : length < 20 ? 2 : length < 28 ? 3 : 4;
-    if (reasons.length) score = Math.min(score, 1);
-    return { valid: reasons.length === 0, score, label: ['Très faible', 'À renforcer', 'Acceptable', 'Solide', 'Très longue'][score], reasons, suggestions, length };
+    const base = simple.replace(/\d+$/, ''), predictable = candidate ? predictableCandidate(candidate) : '';
+    const sequence = candidate ? folded(candidate.replace(/[\p{N}\p{P}\p{S}\s]+$/gu, '')) || simple : '';
+    const repeated = candidate && (/(.)\1\1/iu.test(candidate) || /^(.{1,32})\1{2,}$/iu.test(sequence) || /^(0123456789|1234567890|123456789|9876543210|987654321|azerty|qwerty)+$/i.test(simple) || sequence.length >= 15 && ['abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba', '012345678901234567890123456789', '987654321098765432109876543210'].some(run => run.includes(sequence)));
+    const common = candidate && (COMMON.has(simple) || COMMON.has(base) || COMMON.has(predictable));
+    const identityMatch = candidate && contextual.some(item => simple === item || base === item || predictable === item);
+    // These are requirements for NEW passwords. authenticate() deliberately keeps
+    // verifying existing credentials independently of the current creation policy.
+    const checks = [
+      { key: 'length', label: '15 à 128 caractères Unicode', passed: length >= 15 && length <= 128, reason: length < 15 ? 'Utilisez au moins 15 caractères.' : 'Utilisez au maximum 128 caractères Unicode valides.' },
+      { key: 'lower', label: 'Une lettre minuscule', passed: /\p{Ll}/u.test(candidate), reason: 'Ajoutez au moins une lettre minuscule.' },
+      { key: 'upper', label: 'Une lettre majuscule', passed: /[\p{Lu}\p{Lt}]/u.test(candidate), reason: 'Ajoutez au moins une lettre majuscule.' },
+      { key: 'number', label: 'Un chiffre décimal', passed: /\p{Nd}/u.test(candidate), reason: 'Ajoutez au moins un chiffre décimal.' },
+      { key: 'symbol', label: 'Un caractère spécial', passed: /[\p{P}\p{S}]/u.test(candidate), reason: 'Ajoutez une ponctuation ou un symbole, par exemple !, ?, #. Un espace ou un accent ne suffit pas.' },
+      { key: 'unicode', label: 'Aucun caractère de contrôle', passed: Boolean(candidate) && !/[\x00-\x1f\x7f]/u.test(candidate) && !points.some(point => { const code = point.codePointAt(0); return code >= 0xd800 && code <= 0xdfff; }), reason: 'Utilisez des caractères Unicode valides, sans caractère de contrôle comme une tabulation ou un retour à la ligne.' },
+      { key: 'repeat', label: 'Sans répétition ou suite prévisible', passed: !repeated, reason: 'Évitez les triples répétitions, les motifs répétés et les suites prévisibles.' },
+      { key: 'common', label: 'Aucun mot de passe courant', passed: !common, reason: 'Évitez les mots de passe courants et leurs variantes prévisibles.' },
+      { key: 'identity', label: 'Pas de dérivé du compte ou de SIGA', passed: !identityMatch, reason: 'Évitez les mots de passe dérivés de votre compte ou de SIGA.' }
+    ].map(check => ({ ...check, passed: entered && Boolean(check.passed) }));
+    const passed = checks.filter(check => check.passed).length, percent = entered ? Math.round(passed / checks.length * 100) : 0;
+    const valid = entered && normalized !== null && checks.every(check => check.passed), score = !entered ? 0 : valid ? 4 : Math.min(3, Math.floor(percent / 25));
+    const reasons = !entered && (value === undefined || value === null || typeof value === 'string') ? ['Utilisez au moins 15 caractères.'] : checks.filter(check => !check.passed).map(check => check.reason);
+    const suggestions = [valid ? 'Gardez cette phrase unique à ce compte et utilisez un gestionnaire de mots de passe.' : 'Choisissez plusieurs mots sans lien, une majuscule, un nombre et une ponctuation ; les espaces peuvent être conservés.'];
+    return { valid, score, percent, passed, total: checks.length, label: !entered ? 'À renseigner' : valid ? 'Conforme aux règles' : 'À compléter', reasons, suggestions, length, checks };
   }
   function createAuth(options = {}) {
     const storage = options.storage, sessionStorage = options.sessionStorage, crypto = options.crypto || root.crypto;

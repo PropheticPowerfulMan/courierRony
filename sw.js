@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-03-siga-account-documents-1';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-04-siga-office-shortcuts-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -63,6 +63,8 @@ const SHELL_FILES = [
   "assets/account-bridge.js",
   "assets/account.js",
   "assets/account.css",
+  "assets/keyboard.js",
+  "assets/keyboard.css",
   "assets/workspace-hub.js",
   "assets/workspace-hub.css",
   "assets/print-kit.js",

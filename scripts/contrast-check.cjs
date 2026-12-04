@@ -127,6 +127,21 @@ async function inspectNavigation(prefix, id) {
   assert.equal(await evaluate(() => SigaNavigation.getState().keys.length),allowed.length);
   await click('[data-siga="courrier"]');
 }
+async function inspectKeyboard(prefix, id) {
+  await click('.workspace-topbar [data-keyboard-help]');
+  await waitFor(() => document.querySelector('#keyboard-dialog')?.open,'keyboard help');
+  assert.equal(await evaluate(() => document.querySelector('#app').contains(document.querySelector('#keyboard-dialog'))),false,'Keyboard help preserves the active business form');
+  const rect=await evaluate(() => {const r=document.querySelector('#keyboard-dialog').getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height,w:innerWidth,h:innerHeight};});
+  assert.ok(Math.abs(rect.x+rect.width/2-rect.w/2)<12&&Math.abs(rect.y+rect.height/2-rect.h/2)<12,'Keyboard help is centered');
+  for(const tab of ['keys','exports']) {
+    await click('#keyboard-dialog [data-keyboard-tab="'+tab+'"]');
+    assert.equal(await evaluate(() => SigaKeyboard.getState().open),true);
+    assert.equal(await evaluate(() => document.activeElement?.closest('#keyboard-dialog')!==null),true,'Replacing a keyboard tab keeps focus inside the dialog');
+    await audit(prefix+'-'+id+'-keyboard-'+tab,tab==='keys'&&id==='agent1');
+  }
+  await evaluate(() => SigaKeyboard.close());
+  assert.equal(await evaluate(() => document.querySelector('#keyboard-dialog').open),false);
+}
 async function inspectAccount(prefix, id, allowed) {
   // Only DOM checker examples: no credential change or preference save in this tour.
   const before=await evaluate(() => localStorage.getItem(SigaAccountAuthModel.KEY));
@@ -144,7 +159,22 @@ async function inspectAccount(prefix, id, allowed) {
       await evaluate(() => {const f=document.querySelector('#account-new-password');f.value='court';f.dispatchEvent(new Event('input',{bubbles:true}));});
       assert.equal(await evaluate(() => SigaAccountAuth.checkPassword(document.querySelector('#account-new-password').value).valid),false);
       await audit(prefix+'-'+id+'-account-checker-invalid');
-      await evaluate(() => {const value='Des lanternes accompagnent la rivière paisible';for(const key of ['account-new-password','account-confirmation']){const f=document.getElementById(key);f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}));}});
+      if(id==='agent1') {
+        const examples=[
+          ['upper','des lanternes près du fleuve 47!'],
+          ['lower','DES LANTERNES PRÈS DU FLEUVE 47!'],
+          ['number','Des lanternes près du fleuve !'],
+          ['symbol','Des lanternes près du fleuve 47'],
+          ['repeat','AzertyAzertyAzerty9!'],
+          ['common','Administrateur2026!']
+        ];
+        for(const [missing,value] of examples) {
+          await evaluate(`(() => {const f=document.querySelector('#account-new-password');f.value=${JSON.stringify(value)};f.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+          assert.equal(await evaluate(`SigaAccountAuth.checkPassword(document.querySelector('#account-new-password').value).checks.find(check=>check.key===${JSON.stringify(missing)}).passed`),false,'Specific password criterion remains visible');
+          await audit(prefix+'-'+id+'-account-checker-'+missing);
+        }
+      }
+      await evaluate(() => {const value='Des lanternes accompagnent la rivière paisible 47!';for(const key of ['account-new-password','account-confirmation']){const f=document.getElementById(key);f.value=value;f.dispatchEvent(new Event('input',{bubbles:true}));}});
       assert.equal(await evaluate(() => SigaAccountAuth.checkPassword(document.querySelector('#account-new-password').value).valid),true);
       assert.equal(await evaluate(() => document.querySelector('#account-password-match').dataset.match),'true');
       await audit(prefix+'-'+id+'-account-checker-valid');
@@ -391,6 +421,7 @@ async function main() {
         assert.equal(await evaluate(width > 1100 ? () => document.body.classList.contains('nav-collapsed') : () => document.body.classList.contains('mobile-nav-open')), false);
       }
       await inspectNavigation(prefix,id);
+      await inspectKeyboard(prefix,id);
       const modules = await evaluate(() => sigaAvailableModules());
       const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources','pilotage','guides'],id==='sec1'?['attendance']:[]);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);

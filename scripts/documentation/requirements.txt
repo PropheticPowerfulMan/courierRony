@@ -1,0 +1,4 @@
+# Tooling for the training guide only; not browser/application dependencies.
+reportlab==4.4.9
+Pillow==13.0.0
+pypdf==6.21.4

@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createHash } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function requireAsset(asset) {
@@ -24,4 +25,13 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest
 if (manifest.id !== '/courierRony/' || manifest.scope !== './' || manifest.display !== 'standalone') throw new Error('Identité PWA SIGA incohérente.');
 for (const icon of manifest.icons) requireAsset(icon.src);
 requireAsset('offline.html');
+requireAsset('assets/docs/SIGA-guide-autonomie.pdf');
+requireAsset('docs/guide-SIGA-autonomie.md');
+requireAsset('docs/guide-SIGA-edition.json');
+if (fs.readFileSync(path.join(root,'assets/docs/SIGA-guide-autonomie.pdf')).subarray(0,5).toString('ascii') !== '%PDF-') throw new Error('Le manuel de formation doit être un véritable PDF.');
+const guideEdition = JSON.parse(fs.readFileSync(path.join(root,'docs/guide-SIGA-edition.json'),'utf8'));
+for (const [field,file] of [['sourceSha256','docs/guide-SIGA-autonomie.md'],['pdfSha256','assets/docs/SIGA-guide-autonomie.pdf']]) {
+  const digest = createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  if (guideEdition[field] !== digest) throw new Error('Le manuel et ses sources ont changé : régénérez et vérifiez le PDF avant publication.');
+}
 console.log('JavaScript, polices, ressources et identité PWA vérifiés.');
