@@ -143,6 +143,11 @@ test('exports respect roles and expose only currently available formats',()=>{
   assert.deepEqual(exportSpecs(metadata({active:false,role:'sec'},available)),[]);
 });
 
+test('the existing Priorities CSV is offered to each active role and never to an inactive context',()=>{
+  for(const role of ['agent','sec','hier','dir'])assert.deepEqual(exportSpecs(metadata({module:'pilotage',role},['[data-hub-export]'])).map(({id,selector,format})=>({id,selector,format})),[{id:'priorities-csv',selector:'[data-hub-export]',format:'csv'}]);
+  assert.deepEqual(exportSpecs(metadata({module:'pilotage',role:'agent',active:false},['[data-hub-export]'])),[]);
+});
+
 test('the export chooser executes only the selected format and rejects a changed originating view',async()=>{
   for(const changed of [false,true]){
     const f=fixture({module:'decisions',role:'sec'},['[data-decisions-export="csv"]','[data-decisions-export="json"]']);f.api.openExports();
