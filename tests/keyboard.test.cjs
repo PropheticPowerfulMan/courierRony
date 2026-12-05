@@ -123,6 +123,19 @@ test('search focuses a unique current-surface field and otherwise preserves nati
   const g=fixture({surfaceId:'office-dialog',module:'office'}),native=key('f');await g.api.handle(native);assert.equal(native.defaultPrevented,false);
 });
 
+test('Formation search is focused without loading or exporting a manual',async()=>{
+  const f=fixture({module:'training'}),field=f.node('input');let selected=0;field.select=()=>selected++;f.map.set('#training-query',[field]);
+  const event=key('f');await f.api.handle(event);assert.equal(event.defaultPrevented,true);assert.equal(f.doc.activeElement,field);assert.equal(selected,1);assert.equal(f.state.actions.length,0);
+});
+
+test('the manuals button closes keyboard help before requesting Formation and never saves beneath it',async()=>{
+  let opened=0;const f=fixture({surfaceId:'office-dialog'},['#office-form'],{openTraining(){assert.equal(f.api.getState().open,false);opened++;}});
+  f.api.openHelp();assert.match(f.dialog().innerHTML,/data-keyboard-training/);assert.doesNotMatch(f.dialog().innerHTML,/href="\.\/assets\/docs/);
+  const button=f.node('button',{'data-keyboard-training':''});button.closest=()=>button;await f.events.click({target:button});
+  assert.equal(opened,1);assert.equal(f.state.actions.length,0);
+  f.api.openHelp();f.state.active=false;await f.events.click({target:button});assert.equal(opened,1);assert.equal(f.api.getState().open,true);
+});
+
 test('print selects a sole existing PDF, offers choice for several and preserves native print without a document',async()=>{
   const f=fixture({module:'administration',role:'sec'},['[data-mx="annual-print"]']);await f.api.handle(key('p'));assert.equal(f.state.actions[0].id,'calendar-pdf');
   const g=fixture({module:'attendance',role:'sec'},['[data-att-action="print-list"]','[data-att-action="print-pack"]']);const event=key('p');await g.api.handle(event);assert.equal(g.api.getState().open,true);assert.equal(g.api.getState().tab,'exports');assert.equal(g.state.actions.length,0);assert.equal(g.api.getState().exports.length,2);

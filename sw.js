@@ -1,6 +1,6 @@
 /* Courier Rony only: no other app's caches or requests are touched. */
 const CACHE_PREFIX = 'courier-rony-';
-const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-04-siga-office-shortcuts-1';
+const CACHE_NAME = CACHE_PREFIX + 'shell-2026-12-05-siga-training-1';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -67,6 +67,17 @@ const SHELL_FILES = [
   "assets/keyboard.css",
   "assets/workspace-hub.js",
   "assets/workspace-hub.css",
+  "assets/training.js",
+  "assets/training.css",
+  "assets/docs/training/catalog.json",
+  "assets/docs/training/covers/manuel-complet.webp",
+  "assets/docs/training/covers/volume-1.webp",
+  "assets/docs/training/covers/volume-2.webp",
+  "assets/docs/training/covers/volume-3.webp",
+  "assets/docs/training/covers/volume-4.webp",
+  "assets/docs/training/covers/volume-5.webp",
+  "assets/vendor/pdfjs-6.5.438/pdf.mjs",
+  "assets/vendor/pdfjs-6.5.438/pdf.worker.mjs",
   "assets/print-kit.js",
   "assets/vendor/pdfmake-0.3.15.min.js",
   "assets/print-content.js",
@@ -115,7 +126,7 @@ self.addEventListener('message', event => {
 function isAppNavigation(request, url) {
   const pathMatches = url.pathname === BASE_URL.pathname || url.href.split('?')[0] === INDEX_URL;
   const allowedQuery = [...url.searchParams.entries()].every(([key, value]) =>
-    (key === 'source' && ['courier-rony-pwa', 'courier-rony-shortcut'].includes(value)) || (key === 'section' && ['finance', 'office', 'attendance'].includes(value)));
+    (key === 'source' && ['courier-rony-pwa', 'courier-rony-shortcut'].includes(value)) || (key === 'section' && ['finance', 'office', 'attendance', 'training'].includes(value)));
   return request.mode === 'navigate' && pathMatches && allowedQuery;
 }
 

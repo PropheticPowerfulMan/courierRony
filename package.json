@@ -1,12 +1,13 @@
 {
   "name": "siga-dantic",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "private": true,
   "description": "SIGA — gestion administrative DANTIC, améliorations intégrées du prototype v13",
   "scripts": {
     "dev": "node scripts/serve.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:contrast": "node scripts/contrast-check.cjs",
+    "test:training": "node scripts/training-browser-check.cjs",
     "check": "node scripts/check.cjs",
     "build": "node scripts/build.cjs"
   },

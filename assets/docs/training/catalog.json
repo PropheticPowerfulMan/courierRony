@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "version": "3.7.0",
+  "editionDate": "2026-12-04",
+  "language": "fr-CD",
+  "documents": [
+    {
+      "id": "manuel-complet",
+      "kind": "complete",
+      "volume": null,
+      "featured": true,
+      "title": "Manuel d’utilisation complet",
+      "description": "Le manuel de référence : 100 procédures pour les quatre profils, 128 captures 4K, sommaire cliquable et fiches pas à pas. Il réunit tout le contenu des cinq volumes thématiques.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-detaille.pdf",
+      "cover": "assets/docs/training/covers/manuel-complet.webp",
+      "pages": 220,
+      "bytes": 84206478,
+      "sha256": "e989517c805a98053a81fbbea88c869964c6a1c81913619a7eb5dbd588d8670c",
+      "sectionLabels": [
+        "Bien démarrer et choisir son espace",
+        "Se repérer, rechercher et adapter l’affichage",
+        "Préparer et suivre ses courriers",
+        "Traiter le circuit de courrier",
+        "Pièces et rapports demandés",
+        "Personnel, structures et repères",
+        "Gérer les frais de fonctionnement",
+        "Organiser son bureau",
+        "Suivre les décisions et instructions",
+        "Gérer le matériel et les dotations",
+        "Listes de présence et pointage",
+        "Archives, activité et administration",
+        "Régler son compte et protéger sa session",
+        "Installer SIGA, travailler hors ligne et mettre à jour",
+        "Lire, conserver et contrôler les documents",
+        "Réagir aux messages et préserver son travail"
+      ]
+    },
+    {
+      "id": "volume-1",
+      "kind": "volume",
+      "volume": 1,
+      "featured": false,
+      "title": "Volume 1 - Prise en main et rédaction des courriers",
+      "description": "Connexion, navigation, recherche, raccourcis et préparation des courriers : modèles, brouillons, corrections et suivi.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-volume-1.pdf",
+      "cover": "assets/docs/training/covers/volume-1.webp",
+      "pages": 62,
+      "bytes": 20941839,
+      "sha256": "9a77542cff5ed32cc643b32f0ad63df8fc577c7db771d32167da76f26a3cf86e",
+      "sectionLabels": [
+        "Bien démarrer et choisir son espace",
+        "Se repérer, rechercher et adapter l’affichage",
+        "Préparer et suivre ses courriers"
+      ]
+    },
+    {
+      "id": "volume-2",
+      "kind": "volume",
+      "volume": 2,
+      "featured": false,
+      "title": "Volume 2 - Circuit, pièces, rapports et personnel",
+      "description": "Traitement selon les responsabilités, visas et signatures, pièces jointes, demandes de rapports, personnel et structures.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-volume-2.pdf",
+      "cover": "assets/docs/training/covers/volume-2.webp",
+      "pages": 49,
+      "bytes": 17939041,
+      "sha256": "cab44d70d9fd7e3ce853c7f70fd2f4eb59c008bbf2148faaadd72e13347c6b5f",
+      "sectionLabels": [
+        "Traiter le circuit de courrier",
+        "Pièces et rapports demandés",
+        "Personnel, structures et repères"
+      ]
+    },
+    {
+      "id": "volume-3",
+      "kind": "volume",
+      "volume": 3,
+      "featured": false,
+      "title": "Volume 3 - Frais et organisation du bureau",
+      "description": "Budgets, dépenses et conversion CDF/USD, puis tâches, agenda, notes et annuaire pour organiser le bureau.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-volume-3.pdf",
+      "cover": "assets/docs/training/covers/volume-3.webp",
+      "pages": 48,
+      "bytes": 19527535,
+      "sha256": "5c317611660f6c5dace102eef8eb03b9cb25222ae93f19e57f7aea42f05e8cc1",
+      "sectionLabels": [
+        "Gérer les frais de fonctionnement",
+        "Organiser son bureau"
+      ]
+    },
+    {
+      "id": "volume-4",
+      "kind": "volume",
+      "volume": 4,
+      "featured": false,
+      "title": "Volume 4 - Décisions, matériel et présences",
+      "description": "Suivi des décisions et instructions, inventaire et dotations, listes de présence, réceptions et pointage.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-volume-4.pdf",
+      "cover": "assets/docs/training/covers/volume-4.webp",
+      "pages": 46,
+      "bytes": 16712944,
+      "sha256": "8263f0f9d064372db8f6de8f158879d702ef0501acf7b0710d62dedfeded4a73",
+      "sectionLabels": [
+        "Suivre les décisions et instructions",
+        "Gérer le matériel et les dotations",
+        "Listes de présence et pointage"
+      ]
+    },
+    {
+      "id": "volume-5",
+      "kind": "volume",
+      "volume": 5,
+      "featured": false,
+      "title": "Volume 5 - Administration, compte, PWA, PDF et aide",
+      "description": "Archives, administration et sauvegardes, réglages du compte, PWA, lecture et vérification des PDF, dépannage.",
+      "href": "assets/docs/training/SIGA-manuel-utilisation-volume-5.pdf",
+      "cover": "assets/docs/training/covers/volume-5.webp",
+      "pages": 50,
+      "bytes": 15491124,
+      "sha256": "7ae92c64adb1fece2ea7e442f75c70d1762ea96fec49f553c08b57f0acaeabe1",
+      "sectionLabels": [
+        "Archives, activité et administration",
+        "Régler son compte et protéger sa session",
+        "Installer SIGA, travailler hors ligne et mettre à jour",
+        "Lire, conserver et contrôler les documents",
+        "Réagir aux messages et préserver son travail"
+      ]
+    }
+  ]
+}

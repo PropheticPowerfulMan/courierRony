@@ -2,7 +2,7 @@
   "id": "/courierRony/",
   "name": "SIGA — Gestion administrative",
   "short_name": "SIGA",
-  "description": "Le bureau administratif DANTIC : courriers, frais, tâches, présences et pointage.",
+  "description": "Le bureau administratif DANTIC : courriers, frais, tâches, présences, pointage et formation du personnel.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./?source=courier-rony-pwa",
@@ -42,6 +42,12 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "Formation du personnel",
+      "short_name": "Formation",
+      "url": "./?source=courier-rony-shortcut&section=training",
+      "description": "Manuel complet, cinq volumes et lecture dans SIGA pour chaque profil."
+    },
     {
       "name": "Présences et pointage",
       "short_name": "Présences",

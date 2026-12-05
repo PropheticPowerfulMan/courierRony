@@ -20,3 +20,19 @@ La bibliothèque construit localement de vrais symboles QR ; aucun service de g�
 - Licence **MIT**, texte original conservé dans `pdfmake-0.3.15-LICENSE` ; les notices intégrées à la distribution restent présentes.
 
 Le moteur compose les pages dans le navigateur, avec les polices et l’emblème hébergés dans SIGA. Aucun service externe ne reçoit le document et aucun générateur PDF distant n’est utilisé. Le moteur PDF refuse les téléchargements d’URL ; les seules ressources chargées par SIGA sont les fichiers locaux approuvés et les images déjà incorporées au corps du document.
+
+## Lecture PDF locale de la documentation
+
+- Projet : [Mozilla PDF.js](https://github.com/mozilla/pdf.js), version **6.5.438**, distribution **legacy**.
+- Distribution officielle : <https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-legacy-dist.zip>, proposée par la [documentation Mozilla](https://mozilla.github.io/pdf.js/getting_started/).
+- Archive : **6 911 254 octets** ; SHA-256 **`55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844`**, comparé avec le digest publié par l’API de la release Mozilla sur GitHub avant extraction.
+- Licence **Apache-2.0**, texte intégral original conservé dans `pdfjs-6.5.438/LICENSE`. Les commentaires de licence et attributions contenus dans les modules sont conservés.
+- Les trois fichiers suivants sont extraits sans modification de leurs octets. La provenance et les empreintes sont aussi disponibles dans `pdfjs-6.5.438/provenance.json`.
+
+| Fichier local | Octets | SHA-256 |
+| --- | ---: | --- |
+| `pdfjs-6.5.438/pdf.mjs` | 1 098 939 | `49f16195d418122d8f91a41da3361667fc7d34405d186860e1bb8af4683d6006` |
+| `pdfjs-6.5.438/pdf.worker.mjs` | 2 436 164 | `8336aabf764cb08c818555a2fd2545e4fed10837146de927564875c93b3c4f83` |
+| `pdfjs-6.5.438/LICENSE` | 10 174 | `0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594` |
+
+Les modules et leur worker sont hébergés dans SIGA pour la lecture des PDF de formation. Aucun CDN d’exécution n’est nécessaire. Le lecteur de SIGA utilise sa propre interface ; le viewer HTML générique de Mozilla et ses fichiers annexes ne sont pas distribués ici.

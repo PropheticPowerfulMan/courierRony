@@ -1,0 +1,37 @@
+{
+  "project": "Mozilla PDF.js",
+  "version": "6.5.438",
+  "build": "legacy",
+  "license": "Apache-2.0",
+  "checkedAt": "2026-12-05",
+  "releaseURL": "https://github.com/mozilla/pdf.js/releases/tag/v6.5.438",
+  "documentationURL": "https://mozilla.github.io/pdf.js/getting_started/",
+  "archive": {
+    "url": "https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-legacy-dist.zip",
+    "bytes": 6911254,
+    "sha256": "55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844",
+    "publishedDigest": "sha256:55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844"
+  },
+  "unmodified": true,
+  "runtimeCDN": false,
+  "files": [
+    {
+      "file": "pdf.mjs",
+      "archivePath": "build/pdf.mjs",
+      "bytes": 1098939,
+      "sha256": "49f16195d418122d8f91a41da3361667fc7d34405d186860e1bb8af4683d6006"
+    },
+    {
+      "file": "pdf.worker.mjs",
+      "archivePath": "build/pdf.worker.mjs",
+      "bytes": 2436164,
+      "sha256": "8336aabf764cb08c818555a2fd2545e4fed10837146de927564875c93b3c4f83"
+    },
+    {
+      "file": "LICENSE",
+      "archivePath": "LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    }
+  ]
+}

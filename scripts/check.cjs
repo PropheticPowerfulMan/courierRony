@@ -34,4 +34,6 @@ for (const [field,file] of [['sourceSha256','docs/guide-SIGA-autonomie.md'],['pd
   const digest = createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
   if (guideEdition[field] !== digest) throw new Error('Le manuel et ses sources ont changé : régénérez et vérifiez le PDF avant publication.');
 }
-console.log('JavaScript, polices, ressources et identité PWA vérifiés.');
+require('./training-check.cjs').verifyTraining({root}).then(result => {
+  console.log('JavaScript, polices, ressources et identité PWA vérifiés ; '+result.documents+' manuels contrôlés en flux, sans précache PDF.');
+}).catch(error => { console.error(error.message); process.exitCode = 1; });

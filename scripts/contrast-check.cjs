@@ -12,7 +12,7 @@ const { createSeal } = require('../assets/document-seal.js');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, '.preview', 'contrast');
 fs.mkdirSync(out, { recursive: true });
-let ws, session, context, sequence = 0, browser, server, profile;
+let ws, session, context, sequence = 0, browser, server, profile, trainingPDFRequests = 0;
 const pending = new Map(), errors = [], results = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function verificationFixtures() {
@@ -141,6 +141,40 @@ async function inspectKeyboard(prefix, id) {
   }
   await evaluate(() => SigaKeyboard.close());
   assert.equal(await evaluate(() => document.querySelector('#keyboard-dialog').open),false);
+}
+async function inspectTraining(prefix, id) {
+  const requestsBefore = trainingPDFRequests;
+  const importsBefore = await evaluate(() => performance.getEntriesByType('resource').filter(item => item.name.includes('/vendor/pdfjs-')).length);
+  await waitFor(() => SigaTraining.getState().status === 'ready' && SigaTraining.getState().catalogCount === 6, 'training catalog');
+  assert.equal(await evaluate(() => document.querySelectorAll('[data-training-open]').length), 6, 'All approved manuals are offered');
+  const downloads = await evaluate(() => [...document.querySelectorAll('[data-training-download]')].map(node => ({ href:node.href, download:node.getAttribute('download') })));
+  assert.equal(downloads.length, 6, 'Each manual has its own native download');
+  assert.equal(downloads.every(item => /\/assets\/docs\/training\/[^/?#]+\.pdf$/.test(item.href) && item.download?.endsWith('.pdf')), true);
+  await audit(prefix+'-'+id+'-training-library', id === 'agent1');
+  await evaluate(() => { const input=document.querySelector('#training-query');input.value='zzintrouvable';input.dispatchEvent(new Event('input',{bubbles:true})); });
+  assert.match(await evaluate(() => document.querySelector('#training-volumes-results').textContent), /Aucun volume/);
+  await audit(prefix+'-'+id+'-training-empty');
+  await click('.training-search [data-training-action="clear-query"]');
+  await evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',ctrlKey:true,bubbles:true,cancelable:true})));
+  assert.equal(await evaluate(() => document.activeElement.id), 'training-query', 'Ctrl+F searches the training library');
+  assert.equal(trainingPDFRequests, requestsBefore, 'Entering or searching Formation never requests a PDF');
+  assert.equal(await evaluate(() => performance.getEntriesByType('resource').filter(item => item.name.includes('/vendor/pdfjs-')).length), importsBefore, 'PDF.js is not imported by the library');
+  if (id !== 'agent1') return;
+  // Exercise the real viewer error/fallback controls without transferring a large manual.
+  // The CDP handler below fails only training-PDF requests, before response bytes arrive.
+  assert.equal(await evaluate(() => SigaTraining.open('volume-1')), false, 'A failed PDF is never announced as loaded');
+  await waitFor(() => SigaTraining.getState().view === 'reader' && SigaTraining.getState().status === 'error', 'training PDF error');
+  assert.ok(trainingPDFRequests > requestsBefore, 'The explicit read action reached the intercepted PDF request');
+  await evaluate(() => SigaFeedback.dismiss());
+  assert.equal(await evaluate(() => document.querySelector('[data-training-external]').href.endsWith('/SIGA-manuel-utilisation-volume-1.pdf')), true);
+  assert.equal(await evaluate(() => document.querySelector('[data-training-download]').getAttribute('download')), 'SIGA-manuel-utilisation-volume-1.pdf');
+  await audit(prefix+'-'+id+'-training-reader-error', true);
+  await click('[data-training-action="contents"]');
+  assert.equal(await evaluate(() => document.querySelector('#training-contents').hidden), false);
+  await audit(prefix+'-'+id+'-training-reader-contents');
+  await click('[data-training-action="library"]');
+  await waitFor(() => SigaTraining.getState().view === 'library' && !SigaTraining.getState().loaded, 'training viewer disposed');
+  assert.equal(await evaluate(() => document.querySelectorAll('#training-root canvas').length), 0);
 }
 async function inspectAccount(prefix, id, allowed) {
   // Only DOM checker examples: no credential change or preference save in this tour.
@@ -371,6 +405,11 @@ async function main() {
     else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
     else if (message.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true }).catch(error => errors.push(String(error)));
     else if (message.method === 'Fetch.requestPaused') {
+      if (/\/assets\/docs\/training\/[^/?#]+\.pdf(?:[?#]|$)/.test(message.params.request.url)) {
+        trainingPDFRequests++;
+        call('Fetch.failRequest', { requestId:message.params.requestId, errorReason:'InternetDisconnected' }).catch(error => errors.push(String(error)));
+        return;
+      }
       // Stable rate fixture: contrast checks must also work without the external provider.
       const body = Buffer.from(JSON.stringify({ result: 'success', base_code: 'USD', time_last_update_unix: Math.floor(Date.now()/1000), time_next_update_unix: Math.floor(Date.now()/1000)+86400, rates: { USD: 1, CDF: 2275 } })).toString('base64');
       call('Fetch.fulfillRequest', { requestId: message.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body }).catch(error => errors.push(String(error)));
@@ -382,7 +421,7 @@ async function main() {
   await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
   await call('DOM.enable'); await call('CSS.enable');
   await call('Network.setBypassServiceWorker', { bypass: true });
-  await call('Fetch.enable', { patterns: [{ urlPattern: 'https://open.er-api.com/*' }] });
+  await call('Fetch.enable', { patterns: [{ urlPattern: 'https://open.er-api.com/*' }, { urlPattern:'*/assets/docs/training/*.pdf*' }] });
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await call('Page.addScriptToEvaluateOnNewDocument', { source: `if(!localStorage.length) (${seedContrastFixtures.toString()})({testContext:true});` });
   await call('Page.navigate', { url });
@@ -423,13 +462,14 @@ async function main() {
       await inspectNavigation(prefix,id);
       await inspectKeyboard(prefix,id);
       const modules = await evaluate(() => sigaAvailableModules());
-      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources','pilotage','guides'],id==='sec1'?['attendance']:[]);
+      const expected = (id === 'agent1' ? ['courrier','agent-bureau','office'] : ['cb1','cb2'].includes(id) ? ['courrier','organigramme','finance','office'] : ['courrier','personnel','organigramme','archives','workflow','reporting','administration','finance','office']).concat(['decisions','resources','pilotage','guides','training'],id==='sec1'?['attendance']:[]);
       assert.deepEqual(modules, expected, 'Module coverage: ' + id);
       await inspectAccount(prefix,id,modules);
       for (const module of modules) {
         await click('[data-siga="' + module + '"]');
         const name = prefix + '-' + id + '-' + module;
         await audit(name, id === 'agent1' && module === 'agent-bureau');
+        if (module === 'training') await inspectTraining(prefix,id);
         if (module === 'finance') {
           const sections = await evaluate(() => [...document.querySelectorAll('[data-finance-jump]')].map(x=>x.dataset.financeJump));
           assert.equal(new Set(sections).size, 4, 'Financial section coverage');

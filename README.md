@@ -19,6 +19,7 @@ Le logiciel et les métadonnées du projet portent le nom **SIGA**. L’URL hist
 - Présences et pointage, réservés au Secrétariat : quatre listes hebdomadaires, corrections, impressions, bordereaux locaux de transmission, réceptions par division et synthèses mensuelles.
 - Priorités & échéances : vue paginée des actions et rendez-vous autorisés, recherche, filtres de période et de rubrique, relances conseillées et export CSV. Les registres conservent leurs circuits et leurs droits.
 - Guides pratiques : étapes courtes par profil, recherche et accès aux fonctions concernées, avec diagnostic local dans les réglages.
+- Formation du personnel : bibliothèque commune à tous les profils, manuel complet de 220 pages en premier, cinq volumes thématiques, recherche et lecteur PDF intégré sur ordinateur, tablette et mobile, téléchargement des originaux.
 - Réglages de chaque compte : identité en lecture seule, mot de passe local personnalisé, préférences d’apparence, densité, accueil et mouvements réduits.
 - **Le module Absences est retiré de la navigation et de ses anciens onglets**, à la demande de l’utilisateur. Les modèles de congé, de disponibilité et leurs calculs restent présents.
 
@@ -84,7 +85,28 @@ Ces protections restent **locales à une application de démonstration**. Elles 
 
 L’aide clavier est accessible dans la barre supérieure, avec `F1` ou `Ctrl/Cmd + /`. `Ctrl/Cmd + S` enregistre le formulaire actif lorsqu’un enregistrement explicite est disponible. Les transmissions, visas, paiements, retraits et autres opérations de validation gardent leurs commandes dédiées. `Ctrl/Cmd + K` ouvre la recherche globale ; `Ctrl/Cmd + F` et `Ctrl/Cmd + P` utilisent la recherche et le document du contexte lorsque celui-ci le permet. Les commandes natives de sélection, copie, collage, annulation et mise en forme restent disponibles. L’aide indique les formats d’export réellement proposés par la rubrique pour `Ctrl/Cmd + Maj + S`.
 
-Le [manuel pédagogique PDF](assets/docs/SIGA-guide-autonomie.pdf), également proposé dans **Guides pratiques**, explique l’architecture, la séparation du prototype en modules, les exercices de modification et le parcours de tests puis de publication. Sa [source éditable](docs/guide-SIGA-autonomie.md) accompagne le projet. Sa première ouverture depuis l’application nécessite une connexion ; il peut ensuite être téléchargé dans le lecteur PDF.
+Le [guide technique PDF](assets/docs/SIGA-guide-autonomie.pdf), proposé dans **Guides pratiques**, explique l’architecture, la séparation du prototype en modules, les exercices de modification et le parcours de tests puis de publication. Sa [source éditable](docs/guide-SIGA-autonomie.md) accompagne le projet. Il reste distinct des manuels d’utilisation destinés au personnel.
+
+## Formation du personnel
+
+Chaque tableau de bord dispose de son bouton **Formation du personnel · Manuels & parcours**, identifiable dans une rubrique dédiée du menu. Un accès est aussi proposé sur l’accueil, dans les guides, l’aide des raccourcis et l’assistance des réglages. La recherche du menu et `Ctrl + K` permettent de retrouver cet espace. Le raccourci PWA ouvre directement `?source=courier-rony-shortcut&section=training` après connexion.
+
+**Commencer ici : Manuel d’utilisation complet** est le document de référence. Les cinq volumes sont des découpes thématiques du même manuel, pour retrouver rapidement un sujet :
+
+| Document | Contenu | Pages |
+| --- | --- | ---: |
+| Manuel complet | Ensemble des 100 procédures et 128 captures 4K | 220 |
+| Volume 1 | Prise en main et rédaction des courriers | 62 |
+| Volume 2 | Circuit, pièces, rapports et personnel | 49 |
+| Volume 3 | Frais et organisation du bureau | 48 |
+| Volume 4 | Décisions, matériel et présences | 46 |
+| Volume 5 | Administration, compte, PWA, PDF et aide | 50 |
+
+Le lecteur affiche une page à la fois dans le tableau de bord : pagination, zoom, sommaire et accès au fichier original. Les fichiers PDF approuvés du 4 décembre 2026 sont conservés sans recomposition ni modification des octets ; leurs tailles et empreintes SHA-256 sont vérifiées par `npm run check` à partir du catalogue `assets/docs/training/catalog.json`. L’accès à la documentation ne modifie aucun droit sur les registres métier.
+
+`npm run test:training` ouvre un navigateur jetable pour contrôler les cinq profils représentatifs (Agent, Secrétariat, Chef de bureau, Chef de division et Directeur), les formats ordinateur/tablette/mobile en clair et sombre, la lecture des vrais PDF, leurs liens internes, le téléchargement, les erreurs réseau et le retour hors ligne. La CI exécute ce parcours avant toute publication ; le rapport et quelques captures sont conservés dans l’artefact `siga-formation`.
+
+Le catalogue et ses couvertures sont légers. Les **175 Mo de PDF ne sont jamais précachés par le service worker** et aucun manuel n’est demandé à l’ouverture de la bibliothèque : la lecture ou le téléchargement doit être choisi. Une connexion est nécessaire pour charger un document qui n’est pas disponible dans le navigateur ; le téléchargement volontaire permet de conserver son fichier sur l’appareil. Le lecteur utilise la distribution officielle locale PDF.js sous Apache-2.0, documentée dans [la notice des dépendances](assets/vendor/NOTICE.md), sans CDN d’exécution. Les requêtes PDF restent hors du service worker pour préserver les transferts HTTP par plages lorsque l’hébergeur les propose.
 
 ## Données et limites
 
